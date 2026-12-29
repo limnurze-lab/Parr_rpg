@@ -49,12 +49,17 @@ def blade(L,ts):
         a,b=max(0,i-1),min(len(L)-1,i+1);v=(T[b]-T[a])/max(1e-3,ts[b]-ts[a]);sp=np.linalg.norm(v);w=np.clip((sp-2.5)/4,0,1);q=dict(q);s=unit(-V(*q['flat'])*(1-w)+(unit(v)+V(0,-.35,0))*w+1e-6);q['flat']=tuple(-s);o.append(q)
     return o
 ACT=('parry','parryB')
+parry('parryB',RB,(.225,.31,.50),RR,.20,.80,x=-.04,z=-.08,rise=14.,yaw=12.)     # anim6 と同じ振りを、体の向きだけ変えて
+def face(q,w):
+    """刃の面をカメラへ向ける(刃先は下向き)。w=効かせる度合い"""
+    d=unit(V(*q['sword']));v=unit(V(1.05,2.05,5.7)-V(*q['grip'])-d*.7);s=np.cross(d,v);s=unit(s)*(1 if s[1]<0 else -1);f=V(*q['flat']);a=-unit(f-d*(f@d));return dict(q,flat=tuple(-unit(a*(1-w)+s*w)))
 SL=dict(charge=(.30,1,0),strike=(.30,0,4),parry=(.26,0,4),parryB=(.32,0,4),land=(.18,1,3),leap=(.2,0,0))   # 振る時は柄の刃寄りを持つ(長さ, 始めと終わりで持ち替えるコマ数)
 def slide(n,i,m):
     v,a,b=SL.get(n,(0,0,0));return v*min(1,(i+1)/(a+1) if a else 1,(m-1-i)/b if b else 1)
 for n in S:
     qs=[f[0] for f in S[n]]
     if n in ACT:qs=blade(qs,np.cumsum(DUR[n]))
+    if n=='parryB':m=len(qs);qs=[face(q,.92*min(1,max(0,(m-2-i)/4))) for i,q in enumerate(qs)]
     S[n]=[(hold(q),)+tuple(f[1:]) for q,f in zip(qs,S[n])]
     for i,f in enumerate(S[n]):f[0]['slide']=slide(n,i,len(S[n]))
     if n=='parryB':     # 右へ伸びきる分だけ左に立つ
