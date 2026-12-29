@@ -50,7 +50,7 @@ if __name__=='__main__':
             for i,x in enumerate(F):o[i//nc*h:i//nc*h+h,i%nc*w:i%nc*w+w]=x
             save(o,f'{D}/atlas_{t}.png')
     for f in glob.glob(D+'/*.bin'):os.remove(f)
-    if CINE:json.dump({'cam':[c[3] for c in CF],'dur':[c[4] for c in CF],'hit':anim.CINE_HIT,'short':anim.CINE_SHORT},open(D+'/cine.json','w'));print(len(FR),os.path.getsize(D+'/atlas_x.png')//1024,'KB');sys.exit()
+    if CINE:json.dump({'cam':[c[3] for c in CF],'dur':[c[4] for c in CF],'hit':anim.CINE_HIT,'short':anim.CINE_SHORT,'join':getattr(anim,'CINE_JOIN',-1),'step':getattr(anim,'CINE_STEP',-1)},open(D+'/cine.json','w'));print(len(FR),os.path.getsize(D+'/atlas_x.png')//1024,'KB');sys.exit()
     j={};
     for i,f in enumerate(FR):j.setdefault(f[0],[]).append(i)
     json.dump(j,open(D+'/anim.json','w'));json.dump(getattr(anim,'DUR',{}),open(D+'/dur.json','w'));print(len(FR),[os.path.getsize(f'{D}/atlas_{t}.png')//1024 for t in 'fc'],'KB')
