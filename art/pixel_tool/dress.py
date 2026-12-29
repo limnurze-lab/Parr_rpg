@@ -1,10 +1,12 @@
 """着せ替えの試験: 別のモデルの服だけを取り出し、体型の違う共通の素体に合わせて着せる(見本はCC0のVita)
 使い方: VITA=Vita.vrm BODY=素体.glb UAL2=.. KK=.. MOTION=anim6 python3 dress.py three.min.js 作業フォルダ [コマ名_番号 ...]
+LOOK=reaper のように書くと、塗り替えと追加の飾りをそのファイルから読む(なければVitaの服のまま)
 手順: 骨の位置と長さをそろえる → 服を素体の表面まで動かす(隣同士でならす) → 素体の骨の重みを移す → 服の下に隠れる体を消す"""
-import os,numpy as np
+import os,importlib,numpy as np
 import vita as M
 from vita import V,unit
 GV,OV=M.G,M.O;PAL={k:getattr(M,k) for k in('BLACK','GOLD_','GLOW','IVORY','HAIRHI')};EX=M.extras;bv=lambda n:OV['J_Bip_'+n]
+LK=importlib.import_module(os.environ['LOOK']) if os.environ.get('LOOK') else None
 CL=[];HD=[]     # 服 / 頭と髪
 MP={m['name']:m['textureProperties'].get('_MainTex') for m in GV.j['extensions']['VRM']['materialProperties']}
 for i,x in enumerate(GV.n):
@@ -21,7 +23,12 @@ for i,x in enumerate(GV.n):
 # 服の絵から肌の部分を抜く
 for t in{q['t'] for q in CL}:
     o=GV.j['bufferViews'][GV.j['images'][t]['bufferView']];s=o.get('byteOffset',0);import io;from PIL import Image
-    c=np.array(Image.open(io.BytesIO(GV.b[s:s+o['byteLength']])).convert('RGB'),float)/255;cool=(c[...,2]>c[...,0]+.03)|(c[...,1]>c[...,0]+.005);TX=M.TEX[t];TX[...,3]=np.where(cool,TX[...,3],0)
+    raw=np.array(Image.open(io.BytesIO(GV.b[s:s+o['byteLength']])).convert('RGBA'),float)/255;c=raw[...,:3]
+    if LK:M.TEX[t]=LK.paint(raw,[q for q in CL if q['t']==t][0]['mt']);continue
+    cool=(c[...,2]>c[...,0]+.03)|(c[...,1]>c[...,0]+.005);TX=M.TEX[t];TX[...,3]=np.where(cool,TX[...,3],0)
+if LK:
+    LK.cut(CL)
+    for t in{q['t'] for q in HD if q['id']==4}:M.TEX[t]=LK.hair(np.array(Image.open(io.BytesIO((lambda o:GV.b[o.get('byteOffset',0):o.get('byteOffset',0)+o['byteLength']])(GV.j['bufferViews'][GV.j['images'][t]['bufferView']]))).convert('RGBA'),float)/255)
 import holy as H
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
@@ -76,18 +83,20 @@ for q in CL:
     else:
         d=KT.query(q['x'])[0];far=np.clip((d-.03)/.05,0,1)[:,None];hp=np.zeros(len(H.BN));hp[H.IX['C_Hips']]=1;low=(q['x'][:,1]<1.15)[:,None];w=np.where(low,w*(1-far)+hp*far,w)
     q['W']=w;s=((q['x']-BT[i])*NT[i]).sum(1);q['pen']=(s<0)&(d_:=KT.query(q['x'])[0]<.05) if not q['shoe'] else np.zeros(len(w),bool)
+if LK:LK.finish(CL,H,M,W,keep)
 STAT={q['mt']+('/'+str(k)):(len(q['x']),int(q['pen'].sum())) for k,q in enumerate(CL)}
 def body(P):
     out=[];A=np.array([P['T']['J_Bip_'+k][0] for k in H.BN]);t=np.array([P['T']['J_Bip_'+k][2] for k in H.BN]);b=t-np.einsum('kij,kj->ki',A,oT)
     for q in CL:
-        x=np.einsum('vk,kij,vj->vi',q['W'],A,q['x'])+q['W']@b;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],2))
+        x=np.einsum('vk,kij,vj->vi',q['W'],A,q['x'])+q['W']@b;x=LK.drape(q,x,P,H,M) if LK else x;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],2))
     a,o,t_=P['T']['J_Bip_C_Head']
-    for q in HD:x=(q['v']-bv('C_Head')+V(0,.040,0))@a.T+t_;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],q['id']))
+    for q in HD:x=((q['v']-bv('C_Head'))*(LK.HEAD if LK else 1)+V(0,.040,0))@a.T+t_;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],q['id']))
     return out
 DECO=os.environ.get('DECO','1')=='1'
 def extras(P,ph):
     A,b=H.mats(P);out=[]
     for v,f,c,w,i in H.PIECES:x=np.einsum('vk,kij,vj->vi',w,A,v)+w@b;n=H.nrm(x,f);out.append((x[f].reshape(-1,3),n[f].reshape(-1,3),np.repeat(c,3,0),i))
+    if LK:return out+LK.extras(P,ph,H,M)
     e=EX(P,ph);nb=len(M.blade(P['grip'],P['d'],P['flat']))
     if DECO:return out+e
     return out+[z for k,z in enumerate(e) if k<nb or z[3]==4]   # 剣と髪だけ
