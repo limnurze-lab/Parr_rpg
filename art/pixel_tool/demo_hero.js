@@ -33,6 +33,37 @@ const full=ch!==null&&t-ch>=st.ct;if(cur==='hit'&&el<.12)hm.uniforms.k.value.set
 const jx=ch!==null&&cur==='charge'?Math.round((Math.random()-.5)*2*Math.min(1,(t-ch)/st.ct)):0,sw=Math.round(w*K),sh=Math.round(h*K),x=Math.round(a[0]*rw-sw*400/1024)+jx,y=Math.round(a[1]*rh-sh*(1-1330/1536));
 hq.scale.set(sw/rw,sh/rh,1);hq.position.set((x+sw/2)/rw,(y+sh/2)/rh,0);
 R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(hs,cam);R.setRenderTarget(null);fm.uniforms.t.value=rt2.texture;rr(fs,cam)};
+// ---- 決め技の専用カット。時間 t を止めて流すので、判定の長さは変わらない
+if(CINE){const N=CINE.dur.length,ct=new THREE.Texture(),im=new Image();im.onload=()=>{ct.image=im;ct.needsUpdate=true};im.src=CINE.src;ct.minFilter=ct.magFilter=THREE.NearestFilter;ct.generateMipmaps=false;
+const sty=document.createElement('style');sty.textContent='body.cine #cue,body.cine #win,body.cine #aim,body.cine #ring{visibility:hidden}';document.head.appendChild(sty);
+const fr=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{a:{value:0},s:{value:new THREE.Vector2()},k:{value:0}},vertexShader:vs,fragmentShader:`uniform float a,k;uniform vec2 s;varying vec2 u;void main(){vec2 p=(floor(u*s)+.5)/s-vec2(.5,.52);float r=length(p*vec2(.8,1.)),g=floor(atan(p.y,p.x)*26.),h=fract(sin(g*12.9+k*7.7)*43758.5);if(r<.30+h*.35||h<.55||a<.01)discard;gl_FragColor=vec4(1.,.86,.93,a);}`}),fs2=quad(fr);
+let i=-1,e=0,seen=0,z0=0,y0=0,boom=0;const len=CINE.dur;
+const start=()=>{i=seen&&ehp>dmg(35)?CINE.short:0;seen=1;e=0;boom=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
+const end=()=>{i=-1;zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();if(ch!==null)go('charge');else{let s=0;for(let k=0;k<DUR.landHold;k++)s+=DUR.land[k];go('land',s)}};
+const sp1=setPose;setPose=(p,d)=>{const f=fin,was=i;sp1(p,d);if(was<0&&f&&p==='parry'&&br>=100)start()};
+addEventListener('pointerdown',x=>{if(i>=0&&!(x.target.closest&&x.target.closest('button'))){held=true;x.preventDefault();x.stopImmediatePropagation()}},true);
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,x=>{if(i>=0){held=false;down=null;x.stopImmediatePropagation()}},true));
+['keydown','keyup'].forEach(n=>addEventListener(n,x=>{if(i>=0&&/^(Space|Arrow)/.test(x.code)){if(x.code==='Space')held=n==='keydown';x.preventDefault();x.stopImmediatePropagation()}},true));
+const hero0=R.render;let lr=performance.now();window.cineAt=()=>i;
+R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lr)/1000);lr=now;if(i<0||!ct.image)return hero0(s,c);
+e+=rd;while(i<N&&e>=len[i]){e-=len[i];i++;if(i===CINE.hit){t=fin+.001;stop=0;boom=1}}
+if(i>=N){end();return hero0(s,c)}
+if(boom===1&&stop>.05){boom=2;sparks.forEach(q=>{if(q.v.lengthSq()){q.m.position.add(new THREE.Vector3(-.1,-.6,-1.7));q.life=.7}else{q.m.position.set(.1,1.2,-1.1);q.life=.3}})}
+if(!(boom===1))stop=.1;
+if(i>=CINE.hit){const d=rd*(i<CINE.hit+2?.25:1);sparks.forEach(q=>{q.m.position.addScaledVector(q.v,d);q.life-=d})}
+const m=CINE.cam[i],back=i>=CINE.hit?Math.min(1,(i-CINE.hit)/8):0,B=over?1:Math.sin(back*Math.PI*.75);
+if(i<CINE.hit){E.position.y+=(-.75-E.position.y)*.3;eb.rotation.x=.65;E.position.z=-1.8;ea.rotation.x=-.05}else{eb.rotation.x=over?.65-1.55*back:.65-1.0*B;E.position.z=over?-1.8-1.5*back:-1.8-.7*B;if(over)E.position.y=-.75*(1-back);ea.rotation.x=over?.8*back:.4*B}
+E.position.x*=.8;eb.rotation.y=0;blade.material.color.set('#8f86b8');blade.material.emissive.set('#000');
+const sh=i>=CINE.hit?.10*Math.exp(-(i-CINE.hit)*.45):0,j=()=>(Math.random()-.5)*sh;
+C.fov=m.f;C.near=.05;C.updateProjectionMatrix();C.position.set(m.p[0]+j(),m.p[1]+j(),m.p[2]);C.lookAt(m.l[0],m.l[1],m.l[2]);C.rotateZ(m.r);C.updateMatrixWorld();
+if(rh!==422){rh=422;rw=Math.round(422*innerWidth/innerHeight);[rt1,rt2].forEach(q=>q.dispose());const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter};rt1=new THREE.WebGLRenderTarget(rw,rh,o);rt2=new THREE.WebGLRenderTarget(rw,rh,o)}
+const row=Math.ceil(N/8),x=Math.round((rw-270)/2);hm.uniforms.t.value=ct;hm.uniforms.r.value.set((i%8)/8,1-(Math.floor(i/8)+1)/row,1/8,1/row);hm.uniforms.k.value.set(1,1,1,i===CINE.hit?.55:0);
+hq.scale.set(270/rw,1,1);hq.position.set((x+135)/rw,.5,0);
+fr.uniforms.a.value=i>=22&&i<=CINE.hit+1?.75:0;fr.uniforms.k.value=i;fr.uniforms.s.value.set(rw,rh);
+R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(fs2,cam);rr(hs,cam);R.setRenderTarget(null);fm.uniforms.t.value=rt2.texture;rr(fs,cam);R.autoClear=true}}
+// ---- JUSTパリィ: 0.1秒だけ寄って火花を増やす。輪の位置は動かさない
+let punch=0,lp=performance.now();const pa0=parry;parry=p=>{pa0(p);if(p){punch=1;for(let k=0;k<16;k++){const a=Math.random()*6.28,m=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.4),new THREE.MeshBasicMaterial({color:k%3?'#fff2b0':'#fff'})),v=new THREE.Vector3(Math.cos(a),Math.sin(a),.4).multiplyScalar(5+Math.random()*4);m.position.set(.1,1.75,.2);m.lookAt(m.position.clone().add(v));S.add(m);sparks.push({m,v,life:.22})}}};
+const r9=R.render;R.render=(s,c)=>{const now=window.__now||performance.now(),d=Math.min(.05,(now-lp)/1000);lp=now;if(punch>0){punch-=d/(punch>.55?.22:.13);const u=Math.max(0,Math.min(1,punch*1.8));C.fov=50-9*u*u*(3-2*u);C.updateProjectionMatrix();r9(s,c);C.fov=50;C.updateProjectionMatrix()}else r9(s,c)};
 const mk=(b,f)=>{const e=document.createElement('button');e.style.cssText='position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + '+b+'px);z-index:7;padding:10px 12px;font-size:13px;background:#171a33cc;color:#fff;border:1px solid #8f7bff';document.body.appendChild(e);['pointerdown','pointerup'].forEach(k=>e.addEventListener(k,q=>q.stopPropagation()));e.onclick=()=>f(e,1);f(e,0)};
 let line=0;
 mk(96,(e,c)=>{if(c){mode=mode==='f'?'c':'f';rw=0}e.textContent='ドット: '+(mode==='f'?'細かめ':'粗め')});

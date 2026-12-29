@@ -7,7 +7,7 @@ from scipy.ndimage import binary_dilation
 import importlib
 anim=importlib.import_module(os.environ.get('MOTION','anim'))   # MOTION=anim2 で動きの改良版
 model=importlib.import_module(os.environ.get('HERO','model'))   # HERO=model_cross で衣装案を切り替え
-T,D=sys.argv[1:3];PICK=[a for a in sys.argv[3:] if a!='--post']
+T,D=sys.argv[1:3];PICK=[a for a in sys.argv[3:] if a[:2]!='--'];CINE='--cine' in sys.argv   # --cine: 決め技の専用カットだけを作る
 hx=lambda s:[[int(c[i:i+2],16) for i in(0,2,4)] for c in s.split()]
 RAMP=np.array([hx(s) for s in('000000 000000 000000 000000 000000',
  '5a2c4a a3546a d98a7a f3bd98 ffe6c4','0c0920 171433 262452 3f4582 8696d0','3a0a2c 7a1236 b8213f e2474a ff8a6a','5b4668 9c8296 d3b9ae f1e0c6 fffbe8','4c4268 857896 bfb2b8 e8dccf fffaf0',
@@ -32,18 +32,25 @@ def post(a):
     fade=tr&(l+d*5<.30)&((np.arange(h)[:,None]+np.arange(w))%2==0);al[fade]=0   # 剣の跡の尾は市松で抜く
     body=on&~tr;   # 輪郭線はこの1色だけに使い、表示側で消せるようにする
     out=binary_dilation(body)&~on;c[out]=(14,9,30);al[out]=255;return np.dstack([c,al]).round().astype(np.uint8)
+def save(o,f):   # 色数が少ないので、色番号の画像にして軽くする
+    a=o.copy();a[a[...,3]==0]=0;u,ix=np.unique(a.reshape(-1,4),axis=0,return_inverse=True);assert len(u)<=256
+    im=Image.fromarray(ix.reshape(a.shape[:2]).astype(np.uint8),'P');im.putpalette(u[:,:3].astype(np.uint8).tobytes());im.save(f,optimize=True,transparency=bytes(u[:,3].astype(np.uint8)))
 if __name__=='__main__':
     os.makedirs(D,exist_ok=True)
     POST='--post' in sys.argv   # 3Dの描画は前回のまま、色付けだけやり直す
-    for f in [] if POST else glob.glob(D+'/*.bin')+glob.glob(D+'/*_[fc][01].png'):os.remove(f)
+    for f in [] if POST else glob.glob(D+'/*.bin')+glob.glob(D+'/*_[fcx][01].png'+'' ):os.remove(f)
     FR=[f for f in anim.FR if not PICK or any(f'{f[0]}_{f[1]:02d}'==x for x in PICK)]
+    CF=getattr(anim,'CINE',[]) if CINE else []
+    if CINE:FR=[('cine',i,*c[:3]) for i,c in enumerate(CF) if not PICK or str(i) in PICK]
+    json.dump({f'cine_{i:02d}':c[3] for i,c in enumerate(CF)},open(D+'/cams.json','w'))
     with Pool(4) as P:
         if not POST:P.map(mk,FR,chunksize=2);subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'render.js'),T,D],check=True)
-        for t in 'fc':
+        for t in('x' if CINE else 'fc'):
             F=P.map(post,[(f[0],f[1],t) for f in FR]);h,w=F[0].shape[:2];nc=8;o=np.zeros((h*((len(F)+nc-1)//nc),w*nc,4),np.uint8)
             for i,x in enumerate(F):o[i//nc*h:i//nc*h+h,i%nc*w:i%nc*w+w]=x
-            Image.fromarray(o).save(f'{D}/atlas_{t}.png',optimize=True)
+            save(o,f'{D}/atlas_{t}.png')
     for f in glob.glob(D+'/*.bin'):os.remove(f)
+    if CINE:json.dump({'cam':[c[3] for c in CF],'dur':[c[4] for c in CF],'hit':anim.CINE_HIT,'short':anim.CINE_SHORT},open(D+'/cine.json','w'));print(len(FR),os.path.getsize(D+'/atlas_x.png')//1024,'KB');sys.exit()
     j={};
     for i,f in enumerate(FR):j.setdefault(f[0],[]).append(i)
     json.dump(j,open(D+'/anim.json','w'));json.dump(getattr(anim,'DUR',{}),open(D+'/dur.json','w'));print(len(FR),[os.path.getsize(f'{D}/atlas_{t}.png')//1024 for t in 'fc'],'KB')

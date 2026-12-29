@@ -75,6 +75,7 @@ class Move:
                             d=x[i]-ce;l=np.linalg.norm(d)
                             if l<ra:x[i]=ce+(d/l if l>1e-6 else V(0,0,1))*ra
                         x[i][1]=max(x[i][1],.10)
+                        if c!='hair':x[i][1]=min(x[i][1],r[c][1]-.105*i)   # 腰布は腰より上へめくれない
                     x[0]=r[c]
                 o[c]=x.copy()
             s.log.append(o)
