@@ -27,6 +27,7 @@ R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-
 // 振り始めの3コマは停止中も進め、振り抜いた形で止める
 el+=(cur==='strike'||cur==='land')&&el<.103?rd:dt;
 if(over&&fin){const q=C.aspect<.7?.6:0,j=()=>(Math.random()-.5)*shake;C.position.set(1.05-zoom*.15+j(),2.05-zoom*.12+j(),4.1-zoom*.3+q);C.lookAt(.15,1.25,-.6)}
+if(cur==='strike'&&DUR.strikeDrop&&el>=DUR.strikeDrop&&el-dt<DUR.strikeDrop){shake=Math.max(shake,.07);beep(90,.16,'triangle',.12)}   // 剣が床に落ちる重み(見た目と音だけ)
 C.updateMatrixWorld();fit();const f=frameOf(),[w,h]=SZ[mode],row=Math.ceil(NF/NC),a=pr3(side*(side>0?.4:.55),0,1),b=pr3(side*(side>0?.4:.55),1,1);let K=(b[1]-a[1])*2/bh;if(Math.abs(K-1)<.04)K=1;
 hm.uniforms.t.value=tx[mode];hm.uniforms.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row);
 const full=ch!==null&&t-ch>=st.ct;if(cur==='hit'&&el<.12)hm.uniforms.k.value.set(1,.2,.3,.6);else if(full&&Math.floor(T*16)%2)hm.uniforms.k.value.set(1,.85,.5,.3);else hm.uniforms.k.value.set(1,1,1,0);
