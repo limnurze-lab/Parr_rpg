@@ -1,0 +1,9 @@
+"""使い方: python3 demo_build.py 作業フォルダ 出力.html → 本編のindex.htmlを写し、主人公だけ差し替えた試作を作る(本編は変えない)"""
+import sys,os,re,base64
+D,O=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));h=open(H+'/../../index.html',encoding='utf-8').read()
+b=lambda t:'data:image/png;base64,'+base64.b64encode(open(f'{D}/atlas_{t}.png','rb').read()).decode()
+a="reset();hitT=Infinity;$('msg').textContent='';requestAnimationFrame(frame);";assert h.count(a)==1
+h=h.replace(a,f"const ATLAS={{f:'{b('f')}',c:'{b('c')}'}},ANIM={open(D+'/anim.json').read()};\n"+open(H+'/demo_hero.js',encoding='utf-8').read()+a)
+h=h.replace('<title>パリィ手応えデモ</title>','<title>主人公モーション試作</title>').replace('<b>タップで開始</b>','<b>タップで開始</b><small>試作版: 主人公だけ作り込み。敵と背景は仮</small>')
+h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。3Dから作ったドット絵の女剣士を操作し、パリィ、溜め、反撃、決め技、回避の動きを確かめられる。ドットの細かさを切り替えられる。スマホ縦画面向けのゲーム。">',h)
+open(O,'w',encoding='utf-8').write(h)
