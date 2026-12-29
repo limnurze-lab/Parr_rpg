@@ -8,6 +8,15 @@ from poses import BODY as B
 from scipy.interpolate import PchipInterpolator as PC
 B.update(leg=.505,lift=.075,head=.90,shoulder=.195)
 LAG={'footR':0,'footL':0,'kneeR':0,'kneeL':0,'toeR':0,'toeL':0,'hip':0,'hipR':0,'waist':.012,'chest':.016,'chestR':.022,'headR':.010,'handL':.040,'elbL':.034,'handR':.034,'elbR':.030,'grip':.034,'sword':.040,'flat':.040}
+B.update(waist_r=.076)
+def spine(q,side=15,twist=38,bend=34):
+    """背骨を1本のしなりとして組み直す。腰と胸の角度差を人体の範囲に収め、胸の位置と腰のくびれは骨盤と肋骨の向きから決める。
+    side=横曲げ twist=ひねり bend=前後 の上限(度)。上限に近づくほど効く"""
+    q=dict(q);h=np.array(q['hipR'],float);c=np.array(q['chestR'],float);d=c-h;m=np.array([twist,bend,side],float);e=m*np.tanh(d/m);x=d-e
+    c-=x*np.array([.5,.6,.65]);h+=x*np.array([.5,.4,.35]);Rh,Rc=rot(*h),rot(*c);uh,uc=Rh[:,1],Rc[:,1];o=np.array(q['chest'],float);L=np.clip(np.linalg.norm(o),.35,.38)
+    di=unit(uh+uc);v=unit(di*.75+unit(o)*.25*np.array([.35,1,1]))*L          # 骨盤から真っすぐ出て、肋骨へ真っすぐ入る
+    a=uh*.1;b=v-uc*.16;w=(a*2+uh*.06+b*2-uc*.06)/4-(a+b)/2-Rh[:,2]*.022        # くびれ: 横には折らず、腰を軽く反らす
+    q['hipR'],q['chestR'],q['chest'],q['waist']=tuple(h),tuple(c),tuple(v),tuple(w);return q
 I=K['idle']
 def pose(b,**k):q=copy.deepcopy(K[b] if isinstance(b,str) else b);q.update(k);q.setdefault('waist',(0,0,0));return q
 def rs(a,m):a=np.array(a,float);u=np.linspace(0,len(a)-1,m);return np.array([a[int(x)]*(1-x%1)+a[min(int(x)+1,len(a)-1)]*(x%1) for x in u])
@@ -23,6 +32,7 @@ class Move:
         for c,l in LAG.items():
             # 始めと終わりは遅れをなくし、前後の絵とつなげる
             u=t-l*s.lag*min(1,max(0,(s.end-t)/.12));q[c]=tuple(s.f[c](np.clip(u,s.k[0][0],s.end)))
+        q=spine(q)
         for n,sg in(('L',-1),('R',1)):      # 肩: 手を上げた向きへ肩ごとせり出す
             d=V(*q['hand'+n])-(V(*q['hip'])+V(*q['chest'])+rot(*q['chestR'])@V(sg*.185,.115,0));up=np.clip(d[1]/.45,-.4,1);q['sh'+n]=tuple(unit(d)*.030*max(0,up)+V(-sg*.022*max(0,up),.036*up,0))
         return q
@@ -87,4 +97,6 @@ for n in('parry','parryB'):
     back=pose(q,hair=[(x+.05*sg*j,y-.02*j,z+.03*j) for j,(x,y,z) in enumerate(q['hair'])],hip=sh('hip',-.02*sg,-.055,.075),hipR=sh('hipR',5*sg,8,0),chest=sh('chest',-.03*sg,-.01,.05),chestR=sh('chestR',14*sg,13,4*sg),headR=sh('headR',0,6,0),handR=sh('handR',-.05*sg,-.05,.13),handL=sh('handL',-.05*sg,-.05,.13),grip=sh('grip',-.05*sg,-.05,.13),sword=tuple(unit(V(*q['sword']))+V(-.14*sg,.10,.22)))
     push_=pose(q,hip=sh('hip',0,.015,-.03),chestR=sh('chestR',-4*sg,-4,0))
     M=Move([(-.2,q),(-.01,hitq),(.09,back),(.21,push_),(.30,q),(.46,sink),(.60,pose(I))],1.);d=[.05]*3+[.055]*5+[.055]*3;c=np.cumsum([0]+d);bake(n,M,d,[0]+[c[i]+d[i]/2 for i in range(1,11)])
+for n in S:
+    if n not in('strike','parry','parryB'):S[n]=[(spine(q),p,t) for q,p,t in S[n]]
 FR=[(n,i,*f) for n,s in S.items() for i,f in enumerate(s)]
