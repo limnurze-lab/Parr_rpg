@@ -22,10 +22,14 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 #cut.on{animation:cut 1s ease-out}
 @keyframes cut{0%{opacity:0;transform:translateX(100%) skewY(-8deg)}15%,75%{opacity:1;transform:translateX(0) skewY(-8deg)}100%{opacity:0;transform:translateX(-40%) skewY(-8deg)}}
 small{font-size:12px}
+#arr{position:fixed;width:96px;height:64px;background:#ff2b2b;pointer-events:none;display:none;clip-path:polygon(0 30%,55% 30%,55% 0,100% 50%,55% 100%,55% 70%,0 70%)}
+#cue{position:fixed;top:40%;width:100%;text-align:center;font-size:34px;font-weight:900;pointer-events:none;color:#ffd23f;text-shadow:2px 2px 0 #171a33;display:none}
+#start{position:fixed;inset:0;z-index:4;background:#171a33b3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;text-align:center;line-height:1.8}
+#start b{font-size:30px}
 </style></head><body>
 <div class="ui" id="top"><small>敵の体力</small><div class="bar"><i id="eh" style="background:#9f7bff"></i></div><small>敵の体勢</small><div class="bar"><i id="br"></i></div><small style="color:#7dffb0">自分の体力</small><div class="bar"><i id="hp" style="background:#7dffb0"></i></div></div>
-<div id="pick" style="display:none;position:fixed;inset:0;z-index:5;background:#171a33d9;flex-direction:column;justify-content:center;gap:12px;padding:24px"></div><div id="cut">聖絶一閃</div><button id="retry" style="display:none;position:fixed;left:50%;top:55%;transform:translateX(-50%);z-index:6;padding:18px 36px;font-size:20px;font-weight:700;background:#ff4d8d;color:#fff;border:0">もう一度戦う</button><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div>
-<div class="ui" id="bot">白い輪はタップ、赤い輪はスワイプ<br><small>全部さばいたら長押しで反撃。離し遅れると被弾</small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
+<div id="pick" style="display:none;position:fixed;inset:0;z-index:5;background:#171a33d9;flex-direction:column;justify-content:center;gap:12px;padding:24px"></div><div id="cut">聖絶一閃</div><button id="retry" style="display:none;position:fixed;left:50%;top:55%;transform:translateX(-50%);z-index:6;padding:18px 36px;font-size:20px;font-weight:700;background:#ff4d8d;color:#fff;border:0">もう一度戦う</button><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="arr"></div><div id="cue">長押し!</div><div id="start"><div>白い輪はタップ<br>赤い輪は矢印の方向へスワイプ<br>全部さばいたら長押しで反撃</div><b>タップで開始</b></div><div id="msg"></div>
+<div class="ui" id="bot">白い輪はタップ、赤い輪は矢印へスワイプ<br><small>全部さばいたら長押しで反撃。離し遅れると被弾</small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -102,40 +106,44 @@ const GIFTS=[['追撃の呪印','ジャストパリィで敵に追撃',()=>st.fo
 const dmg=x=>x*st.pow/(1+.25*(round-1));
 function showPick(){const box=$('pick');box.innerHTML='<b style="text-align:center;font-size:22px">権能を1つ選ぶ</b>';box.style.display='flex';$('msg').textContent='';
 GIFTS.slice().sort(()=>Math.random()-.5).slice(0,3).forEach(([a,b,f])=>{const el=document.createElement('button');el.innerHTML='<b style="font-size:20px">'+a+'</b><br>'+b;el.style.cssText='padding:16px;background:#2b3060;color:#fff;border:2px solid #ffd23f;font:inherit';el.onclick=()=>{f();box.style.display='none';round++;br=0;ehp=100;over=false;fin=0;combo=0;target=POSE.idle;poseEnd=0;msgT=0;next();say('第'+round+'陣 '+T().name,1.4);bars()};box.appendChild(el)})}
-function hit(wait){hitT=t+wait+dur;red=Math.random()<.3;feint=(round-1)%3===2&&dur>.7&&Math.random()<.65;$('ring').style.borderColor=red?'#ff2b2b':'#fff'}
-let feint=false;
+function hit(wait){hitT=t+wait+dur;red=Math.random()<.3;rdir=Math.random()<.5?-1:1;cued=false;soft=null;eb.scale.x=red?-rdir:1;if(red&&dur<.65){dur=.65;hitT=t+wait+dur}feint=(round-1)%3===2&&dur>.7&&Math.random()<.65;$('ring').style.borderColor=red?'#ff2b2b':'#fff'}
+let feint=false,rdir=1,cued=false,soft=null,softT=0,held=false,started=false; // rdir:赤の回避方向 soft:スワイプかもしれない未確定のタッチ held:指を置いたまま
 const TYPES=[{name:'重装の戦士',c:'#4a1f4f',s:1.18,n:[1,2],d:[1.4,1.2],f:[.85,1],dm:28},{name:'連撃の剣士',c:'#0f6b6b',s:.92,n:[3,4],d:[.85,.75],f:[.42,.52],dm:14},{name:'幻惑の道化',c:'#8a1c3c',s:1,n:[1,3],d:[1.3,1.1],f:[.8,.95],dm:20}];
 const T=()=>TYPES[(round-1)%3],pickOf=a=>a[Math.random()*a.length|0],speed=()=>Math.max(.8,1-.03*(round-1));
 function next(){const e=T(),[a,b]=e.n;n=a+(Math.random()*(b-a+1)|0);clean=true;open=0;ch=null;brk=0;dur=pickOf(e.d)*speed();eb.children[0].material.color.set(e.c);ea.children[0].material.color.set(e.c);E.scale.setScalar(e.s);hit(.7);if(n>1)say(n+'連撃',.6)}
 function done(){if(--n>0){dur=pickOf(T().f)*speed();hit(.15)}else if(clean)counter();else next()}
-function dodge(dir){if(over||fin||open||!red||t<lock)return;const d=Math.abs(t-hitT);side=dir*1.1;
-if(d<.24){const p=d<.09;say(p?'JUST回避!':'回避');beep(700,.25,'triangle',.2);zoom=p?1:.4;stop=p?.14:.05;done()}else{lock=t+.35;beep(250,.1,'sine')}}
+function dodge(dir){if(!started||over||fin||open||brk||t<lock&&!soft)return;soft=null;lock=0;const d=Math.abs(t-hitT);side=dir*1.1;
+if(red&&dir!==rdir){lock=t+.35;say('逆!',.4);beep(250,.1,'sine');return}
+if(d<.24){const p=d<.09;say(p?'JUST回避!':'回避');beep(700,.25,'triangle',.2);zoom=p?1:.4;stop=p?.14:.05;if(!(red&&p&&gain(15)))done()}else{lock=t+.35;beep(250,.1,'sine')}}
 function counter(){hitT=Infinity;open=t+1.2}
+function gain(x){br=Math.min(100,br+x*st.ga);bars();if(br<100)return false;brk=1;hitT=Infinity;stop=.3;shake=.2;beep(150,.6,'sawtooth',.2);return true}
 function strike(){if(ch===null)return;const full=t-ch>=st.ct;ch=null;ehp=Math.max(0,ehp-dmg(full?22:7));
 setPose('parry2',.45);burst(full?50:12,full?pink:'#fff');stop=full?.2:.06;shake=full?.18:.05;zoom=full?1.3:.3;$('fl').style.opacity=full?.5:.1;
-beep(full?400:700,full?.45:.15,'sawtooth',.2);say(full?'渾身の一撃!':'反撃');open=0;hitT=Infinity;bars();if(!ehp)fin=t+.4;else next()}
+beep(full?400:700,full?.45:.15,'sawtooth',.2);say(full?'渾身の一撃!':'反撃');open=0;hitT=Infinity;bars();if(!ehp)fin=t+.4;else if(!gain(full?25:8))next()}
 function reset(){hp=100;br=0;ehp=100;over=false;fin=0;combo=0;round=1;pickAt=0;st={fol:0,ct:.6,pow:1,ga:1,w:0};target=POSE.idle;next();bars()}
 function bars(){$('hp').style.width=hp+'%';$('br').style.width=br+'%';$('eh').style.width=ehp+'%'}
 function say(s,d=.7){$('msg').textContent=s;msgT=d}
 function setPose(p,d){target=POSE[p];poseEnd=t+d}
-function parry(perfect){combo++;br=Math.min(100,br+(perfect?20:9)*st.ga);if(perfect)ehp=Math.max(0,ehp-dmg(st.fol));stop=perfect?.16:.07;shake=perfect?.12:.05;zoom=perfect?1:.4;
+function parry(perfect){combo++;if(perfect)ehp=Math.max(0,ehp-dmg(st.fol));stop=perfect?.16:.07;shake=perfect?.12:.05;zoom=perfect?1:.4;
 setPose(combo%2?'parry':'parry2',.45);burst(perfect?34:14,perfect?'#ffd23f':'#fff');$('fl').style.opacity=perfect?.6:.2;
 say((perfect?'JUST!':'GOOD')+(combo>1?' ×'+combo:''));beep(perfect?1800:900,.18);beep(perfect?2600:500,.3,'triangle');
-if(!ehp){fin=t+.4;hitT=Infinity}else if(br>=100){brk=1;hitT=Infinity;stop=.3;shake=.2;beep(150,.6,'sawtooth',.2)}else done();bars()}
-function hurt(why){combo=0;hp=Math.max(0,hp-T().dm);br=Math.max(0,br-10);shake=.18;setPose('hit',.5);beep(120,.3,'sawtooth',.2);say(why||(red?'赤はスワイプ！':'被弾'));bars();
+if(!ehp){fin=t+.4;hitT=Infinity}else if(!gain(perfect?20:9))done();bars()}
+function hurt(why){combo=0;hp=Math.max(0,hp-T().dm);br=Math.max(0,br-10);shake=.18;setPose('hit',.5);beep(120,.3,'sawtooth',.2);say(why||(red?'赤は矢印へ！':'被弾'));bars();
 if(!hp){over=true;say('敗北',1e9);$('retry').style.display='block'}else{clean=false;done()}}
+function whiff(){const s=soft;soft=null;if(s==='red'){say('スワイプ!',.4);beep(300,.1,'sine')}else if(s){setPose('parry',.15);beep(300,.08,'sine')}}
 function tap(e){if(e.target.closest&&e.target.closest('#pick,#retry'))return;e.preventDefault();ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
-if(over)return;
+if(!started){started=true;$('start').style.display='none';next();return}
+held=true;if(over)return;
 if(fin)return;if(e.clientX!==undefined)down={x:e.clientX};
 if(brk){brk=0;fin=t+.25;setPose('parry',.3);return}
 if(open){ch=t;setPose('fin',9);return}
-if(red||t<lock)return;const d=Math.abs(t-hitT);
-if(d<.075+st.w)parry(true);else if(d<.16+st.w)parry(false);else{lock=t+.3;setPose('parry',.15);beep(300,.08,'sine')}}
+if(t<lock)return;if(red){if(hitT-t<dur)soft='red';return}const d=Math.abs(t-hitT);
+if(d<.16+st.w){down=null;parry(d<.075+st.w)}else{lock=t+.3;soft='white';softT=t+.15}}
 addEventListener('pointerdown',tap);
 addEventListener('pointermove',e=>{if(down&&Math.abs(e.clientX-down.x)>18){const dir=Math.sign(e.clientX-down.x);down=null;dodge(dir)}});
-const up=()=>{down=null;strike()};addEventListener('pointerup',up);addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)tap(e);if(e.code==='ArrowLeft')dodge(-1);if(e.code==='ArrowRight')dodge(1)});
-addEventListener('keyup',e=>{if(e.code==='Space')strike()});
+const up=()=>{down=null;held=false;whiff();strike()};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)tap(e);if(e.repeat)return;if(e.code==='ArrowLeft')dodge(-1);if(e.code==='ArrowRight')dodge(1)});
+addEventListener('keyup',e=>{if(e.code==='Space')up()});
 
 const v=new THREE.Vector3();let last=performance.now();
 function frame(now){requestAnimationFrame(frame);
@@ -146,8 +154,11 @@ if(stop>0){stop-=dt;dt=0}t+=dt;
 if(fin&&t>fin&&!over&&br>=100&&ehp>dmg(35)){fin=0;br=0;ehp-=dmg(35);setPose('fin',.8);burst(70,pink);stop=.3;shake=.22;zoom=1.5;$('fl').style.opacity=.8;beep(2200,.5);say('決め技!');cut();bars();counter()}
 if(fin&&t>fin&&!over){over=true;ehp=0;bars();setPose('fin',1e9);burst(90,pink);stop=.35;shake=.25;zoom=1.6;$('fl').style.opacity=.9;beep(2200,.6);beep(90,.8,'sawtooth',.25);say('撃破！',1e9);pickAt=t+1.2}
 if(pickAt&&t>pickAt){pickAt=0;showPick()}
-if(!over&&t>hitT+(red?.24:.16+st.w))hurt();
-if(open&&!over){if(ch!==null){const c=Math.min(1,(t-ch)/st.ct);shake=Math.max(shake,c*.03);$('msg').textContent=c<1?'溜め '+Math.round(c*100)+'%':'離せ!';msgT=.1;if(t>open){ch=null;n=1;clean=false;open=0;hurt('離し遅れ！')}}else{if(msgT<=0){say('長押し!',.1)}if(t>open)next()}}
+if(soft==='white'&&t>softT)whiff();
+if(!over&&t>hitT+Math.max(.24,.16+st.w))hurt();
+if(open&&!over&&ch===null&&held&&t>open-.95){ch=open-1.2;setPose('fin',9)}
+if(open&&!over){if(ch!==null){const c=Math.min(1,(t-ch)/st.ct);shake=Math.max(shake,c*.03);$('msg').textContent=c<1?'溜め '+Math.round(c*100)+'%':'離せ!';msgT=.1;if(t>open){ch=null;n=1;clean=false;open=0;hurt('離し遅れ！')}}else if(t>open)next()}
+$('cue').style.display=open&&!over&&ch===null?'block':'none';
 $('win').style.width=open&&!over?Math.max(0,(open-t)/1.2*100)+'%':'0';
 motes.forEach((m,i)=>{m.position.y=(m.position.y+dt*(.15+i%5*.04))%5});
 side*=Math.exp(-dt*5);P.position.x=side;
@@ -164,12 +175,15 @@ if(!over&&left<dur){if(left>.14){arm=left>dur*.55?1.8:2.9;lean=-.15}else{arm=1;l
 if(brk){arm=.05;lean=.65;z=-1.8;zoom=Math.max(zoom,.6);$('msg').textContent='タップで決め技！';msgT=.1}
 E.position.y+=((brk||fin&&!over?-.75:0)-E.position.y)*Math.min(1,dt*10);
 if(fin&&over){arm=-.8;lean=-.9;z=-3.2}
+const sx2=red&&!over&&!brk&&left<dur?-rdir:0;E.position.x+=(sx2*.3-E.position.x)*Math.min(1,dt*12);eb.rotation.z=E.position.x*(left<.14?1.1:-.5);
 ea.rotation.x=-arm;eb.rotation.x=lean;E.position.z+=(z-E.position.z)*Math.min(1,dt*20);
 const ring=$('ring'),aim=$('aim');
 v.set(0,1.9,-1.4).project(C);const px=(v.x+1)/2*innerWidth,py=(1-v.y)/2*innerHeight;
 const show=!over&&!open&&left<dur&&left>-.2;
 const fake=feint&&left<.65&&left>.28;if(fake&&!brk){arm=1.5;lean=.1;ea.rotation.x=-arm;eb.rotation.x=lean}
 [[ring,70+(fake?.55:Math.max(0,left))/dur*200],[aim,70]].forEach(([el,d])=>{el.style.position='fixed';el.style.display=show?'block':'none';el.style.width=el.style.height=d+'px';el.style.left=px-d/2+'px';el.style.top=py-d/2+'px'});
+const arr=$('arr');arr.style.display=show&&red?'block':'none';arr.style.left=px-48+'px';arr.style.top=py-32+'px';arr.style.transform='scaleX('+rdir+')';
+if(show&&red&&!cued){cued=true;beep(1200,.22,'triangle',.18)}
 aim.style.border='3px solid #ffd23f';aim.style.borderRadius='50%';aim.style.boxSizing='border-box';aim.style.pointerEvents='none';
 sparks.forEach(s=>{s.m.position.addScaledVector(s.v,dt);s.life-=dt;if(s.life<=0)S.remove(s.m)});
 for(let i=sparks.length;i--;)if(sparks[i].life<=0){sparks[i].m.geometry.dispose();sparks[i].m.material.dispose();sparks.splice(i,1)}
@@ -180,5 +194,5 @@ C.lookAt(f?0:.15,1.25,-.6);
 R.render(S,C)}
 $('retry').onclick=()=>{$('retry').style.display='none';$('msg').textContent='';msgT=0;stop=0;down=null;side=0;reset()};
 window.onerror=(m,u,l)=>{$('msg').style.fontSize='14px';$('msg').textContent='エラー: '+m+' ('+l+')';msgT=1e9};
-reset();requestAnimationFrame(frame);
+reset();hitT=Infinity;$('msg').textContent='';requestAnimationFrame(frame);
 </script></body></html>
