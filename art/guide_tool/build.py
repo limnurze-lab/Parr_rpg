@@ -3,7 +3,7 @@
 import sys,json,numpy as np
 from multiprocessing import Pool
 from skimage.measure import marching_cubes
-from poses import POSES
+from poses import POSES,BODY as B
 V=lambda *a:np.array(a,float)
 def rot(yaw,pitch,roll):
     y,p,r=np.radians([yaw,pitch,roll]);c,s=np.cos,np.sin
@@ -61,28 +61,33 @@ def sword(g,d,flat):
     fl=(fn*ce).sum(1)<0;f[fl]=f[fl][:,::-1];fn[fl]*=-1;nn=np.zeros_like(v)
     for i in range(3):nn[f[:,i]]=fn/(np.linalg.norm(fn,axis=1)[:,None]+1e-9)
     return v,f,nn,np.array(c)
+def lift(q):   # 脚を長くした分だけ、腰から上をまとめて持ち上げる
+    u=lambda p:(p[0],p[1]+B['lift'],p[2])
+    for k in('hip','handL','handR','grip'):q[k]=u(q[k])
+    for k in('hair','clothL','clothR'):q[k]=[u(p) for p in q[k]]
+    return q
 def build(it):
-    name,q=it;H=V(*q['hip']);Rh=rot(*q['hipR']);Ch=H+V(*q['chest']);Rc=rot(*q['chestR']);Rn=rot(*q['headR'])
+    name,q=it;q=lift(dict(q));H=V(*q['hip']);Rh=rot(*q['hipR']);Ch=H+V(*q['chest']);Rc=rot(*q['chestR']);Rn=rot(*q['headR'])
     h=lambda x,y,z:H+Rh@V(x,y,z);c=lambda x,y,z:Ch+Rc@V(x,y,z)
     nb=c(0,.17,.0);hd=nb+unit(Rc@V(0,1,0)+Rn@V(0,1,0))*.17;hh=lambda x,y,z:hd+Rn@V(x,y,z)
     waist=(h(0,.1,0)+c(0,-.16,0))/2+V(*q.get('waist',(0,0,0)))
     P=[];add=lambda a,b,r1,r2,col:P.append((np.array(a),np.array(b),r1,r2,col))
-    add(h(-.045,.02,0),h(.045,.02,0),.112,.112,SUIT);[add(h(s*.075,-.045,.035),h(s*.085,-.01,.02),.098,.09,SUIT) for s in(-1,1)]
-    add(h(0,.08,0),waist,.10,.083,SUIT);add(waist,c(0,-.08,0),.083,.105,SUIT)
+    w=B['hip_w'];add(h(-w*.6,.02,0),h(w*.6,.02,0),B['hip_r'],B['hip_r'],SUIT);[add(h(s*w,-.045,.025),h(s*w*1.05,-.005,.012),B['hip_r']*.92,B['hip_r']*.84,SUIT) for s in(-1,1)]
+    add(h(0,.08,0),waist,.10,B['waist_r'],SUIT);add(waist,c(0,-.08,0),B['waist_r'],.105,SUIT)
     [add(c(s*.045,-.05,0),c(s*.07,.07,.01),.095,.092,SUIT) for s in(-1,1)];[add(c(s*.065,.0,-.075),c(s*.07,.01,-.08),.066,.064,SUIT) for s in(-1,1)]
     add(c(0,.12,0),hd,.052,.042,SKIN)
     J=dict(hip=H,chest=Ch,waist=waist,head=hd,neck=nb)
     for s,n in((-1,'L'),(1,'R')):
         sh=c(s*.185,.115,.0)+V(*q.get('sh'+n,(0,0,0)));ha=V(*q['hand'+n]);el=ik(sh,ha,.285,.27,q['elb'+n]);J['sh'+n]=sh;J['hand'+n]=ha
         add(c(s*.07,.1,.01),sh,.075,.058,SUIT);add(sh,el,.056,.041,SKIN);add(sh+(sh-c(0,.05,0))*.08,sh+(el-sh)*.16,.071,.064,PINK)
-        add(el,el+(ha-el)*.35,.041,.045,SUIT);add(el+(ha-el)*.35,ha+(el-ha)*.12,.046,.03,SUIT);add(el+(ha-el)*.68,el+(ha-el)*.8,.041,.041,WHITE)
+        add(el,el+(ha-el)*.35,.041,.045,SUIT);add(el+(ha-el)*.35,ha+(el-ha)*.12,.046,.026,SUIT);add(el+(ha-el)*.68,el+(ha-el)*.8,.041,.041,WHITE)
         k=unit(ha-el);add(ha,ha+k*.05,.036,.032,SUIT)
-        hj=h(s*.095,-.05,0);an=V(*q['foot'+n]);kn=ik(hj,an,.46,.46,q['knee'+n]);J['hj'+n]=hj;J['foot'+n]=an
-        add(hj,hj+(kn-hj)*.42,.114,.096,SUIT);add(hj+(kn-hj)*.42,kn,.09,.058,SKIN);add(hj+(kn-hj)*.40,hj+(kn-hj)*.46,.096,.094,PINK)
+        hj=h(s*B['hip_w']*1.12,-.05,0);an=V(*q['foot'+n]);kn=ik(hj,an,B['leg'],B['leg'],q['knee'+n]);J['hj'+n]=hj;J['foot'+n]=an
+        add(hj,hj+(kn-hj)*.42,B['thigh'],B['thigh']*.86,SUIT);add(hj+(kn-hj)*.42,kn,B['thigh']*.80,.060,SKIN);add(hj+(kn-hj)*.40,hj+(kn-hj)*.46,B['thigh']*.865,B['thigh']*.84,PINK)
         cb=np.cross(np.cross(an-kn,kn-hj),an-kn);cb=unit(-cb) if np.linalg.norm(cb)>1e-4 else V(0,0,1)
         if cb@unit(hj-kn+an-kn)<0:cb=-cb
-        add(kn,kn+(an-kn)*.32+cb*.014,.06,.066,WHITE);add(kn+(an-kn)*.32+cb*.014,an,.064,.037,WHITE);add(kn,kn+(an-kn)*.05,.066,.064,PINK)
-        toe=an+unit(V(*q['toe'+n]))*.17;heel=an+unit(an-kn)*.05;add(heel,toe,.036,.028,WHITE);add(heel,heel+unit(an-kn)*.035,.026,.018,PINK)
+        add(kn,kn+(an-kn)*.32+cb*.014,.061,B['calf'],WHITE);add(kn+(an-kn)*.32+cb*.014,an,B['calf']*.97,B['ankle'],WHITE);add(kn,kn+(an-kn)*.05,.066,.064,PINK)
+        toe=an+unit(V(*q['toe'+n]))*.17;heel=an+unit(an-kn)*.05;add(heel,toe,B['ankle']*1.05,.024,WHITE);add(heel,heel+unit(an-kn)*.035,.026,.018,PINK)
     add(hh(0,.02,-.01),hh(0,-.045,-.045),.1,.066,SKIN);add(hh(0,-.03,-.10),hh(0,-.032,-.105),.014,.01,SKIN)
     meshes=[sdf_mesh(P,.028)]
     # 髪: 頭を包む部分 + しっぽ状の長い房
@@ -93,7 +98,7 @@ def build(it):
             r=lambda t:sc*(.062*np.sin(np.pi*min(1,.28+t*.75))**.8+.004);K.append((L[i],L[i+1],r(i/(n-1)),r((i+1)/(n-1)),HAIR))
     K.append((hh(0,.07,.085),hh(0,.075,.1),.05,.046,PINK));meshes.append(sdf_mesh(K,.02))
     for s,n in((-1,'L'),(1,'R')):
-        p=[h(s*.125,.05,.08),h(s*.155,-.08,.13)]+[V(*x) for x in q['cloth'+n]];meshes.append(ribbon(p,Rh@V(1,0,.0),.045,.095,PINK))
+        p=[h(s*.13,.06,.125),h(s*.165,-.08,.165)]+[V(*x) for x in q['cloth'+n]];meshes.append(ribbon(p,Rh@V(1,0,.0),.045,.095,PINK))
     J['grip']=V(*q['grip']);meshes.append(sword(J['grip'],q['sword'],q['flat']));J['tip']=J['grip']+unit(V(*q['sword']))*1.25
     out=sys.argv[1];o=0;vs,ns,cs,fs=[],[],[],[]
     for v,f,n,cc in meshes:vs.append(v);ns.append(n);cs.append(cc);fs.append(f+o);o+=len(v)
