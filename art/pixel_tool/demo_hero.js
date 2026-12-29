@@ -1,6 +1,6 @@
 // 試作用: 主人公をドット絵のコマで表示し、画面全体を同じドットの大きさで描く。判定とタイミングは本編のまま
 (()=>{P.visible=false;
-const SZ={f:[256,384,4],c:[160,240,6.4]},NC=8,NF=Object.values(ANIM).flat().length;let mode='f',rt1,rt2,rw,rh,dot;
+const SZ={f:[320,384,4],c:[200,240,6.4]},NC=8,NF=Object.values(ANIM).flat().length;let mode='f',rt1,rt2,rw,rh,dot;
 const tx={};for(const m in ATLAS){const i=new Image(),t=tx[m]=new THREE.Texture();i.onload=()=>{t.image=i;t.needsUpdate=true};i.src=ATLAS[m];t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false}
 const cam=new THREE.OrthographicCamera(0,1,1,0,-1,1),quad=m=>{const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);q.position.set(.5,.5,0);q.frustumCulled=false;s.add(q);return s};
 const vs='varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -18,7 +18,7 @@ const sp0=setPose;setPose=(p,d)=>{sp0(p,d);if(p==='hit')go('hit');else if(striki
 const st0=strike;strike=()=>{striking=ch!==null;st0();striking=false};
 const dg0=dodge;dodge=d=>{const s=side;dg0(d);if(side!==s&&side===d*1.1)go(d>0?'dodgeR':'dodgeL')};
 function frameOf(){if(cur==='idle')return ANIM.idle[Math.floor(T*9)%12];const D=DUR[cur];let e=el,i=0;while(i<D.length&&e>=D[i])e-=D[i++];
-if(cur==='charge'){if(ch===null)go('idle');if(i>=3)return ANIM.charge[3+Math.floor(e/((t-(ch||0))>=st.ct?.035:.075))%4];return ANIM.charge[i]}
+if(cur==='charge'){if(ch===null)go('idle');if(i>=D.length)return ANIM.charge[D.length+Math.floor(e/((t-(ch||0))>=st.ct?.035:.075))%4];return ANIM.charge[i]}
 if(cur==='land'&&over)i=Math.min(i,DUR.landHold||5);if(i>=D.length){go('idle');return ANIM.idle[Math.floor(T*9)%12]}return ANIM[cur][i]}
 const v3=new THREE.Vector3(),pr3=(x,y,z)=>{v3.set(x,y,z).project(C);return[(v3.x+1)/2,(v3.y+1)/2]};
 const bc=new THREE.PerspectiveCamera(50,390/844,.1,60);bc.position.set(1.05,2.05,4.7);bc.lookAt(.15,1.25,-.6);bc.updateMatrixWorld();const bh=new THREE.Vector3(0,1,1).project(bc).y-new THREE.Vector3(0,0,1).project(bc).y;
@@ -31,7 +31,7 @@ if(cur==='strike'&&DUR.strikeDrop&&el>=DUR.strikeDrop&&el-dt<DUR.strikeDrop){sha
 C.updateMatrixWorld();fit();const f=frameOf(),[w,h]=SZ[mode],row=Math.ceil(NF/NC),a=pr3(side*(side>0?.4:.55),0,1),b=pr3(side*(side>0?.4:.55),1,1);let K=(b[1]-a[1])*2/bh;if(Math.abs(K-1)<.04)K=1;
 hm.uniforms.t.value=tx[mode];hm.uniforms.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row);
 const full=ch!==null&&t-ch>=st.ct;if(cur==='hit'&&el<.12)hm.uniforms.k.value.set(1,.2,.3,.6);else if(full&&Math.floor(T*16)%2)hm.uniforms.k.value.set(1,.85,.5,.3);else hm.uniforms.k.value.set(1,1,1,0);
-const jx=ch!==null&&cur==='charge'?Math.round((Math.random()-.5)*2*Math.min(1,(t-ch)/st.ct)):0,sw=Math.round(w*K),sh=Math.round(h*K),x=Math.round(a[0]*rw-sw*400/1024)+jx,y=Math.round(a[1]*rh-sh*(1-1330/1536));
+const jx=ch!==null&&cur==='charge'?Math.round((Math.random()-.5)*2*Math.min(1,(t-ch)/st.ct)):0,sw=Math.round(w*K),sh=Math.round(h*K),x=Math.round(a[0]*rw-sw*656/1280)+jx,y=Math.round(a[1]*rh-sh*(1-1330/1536));
 hq.scale.set(sw/rw,sh/rh,1);hq.position.set((x+sw/2)/rw,(y+sh/2)/rh,0);
 R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(hs,cam);R.setRenderTarget(null);fm.uniforms.t.value=rt2.texture;rr(fs,cam)};
 // ---- 決め技の専用カット。時間 t を止めて流すので、判定の長さは変わらない
