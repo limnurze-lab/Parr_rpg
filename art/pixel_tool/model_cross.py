@@ -35,7 +35,7 @@ def cross(c,up,rt,out,s):
     c=c+out*.012;return [(c-up*s*1.5,c+up*s,.004,.015*s/.08,GOLD),(c-rt*s*.62+up*s*.25,c+rt*s*.62+up*s*.25,.012*s/.08,.012*s/.08,GOLD),(c+up*s*.25,c+up*s*.26,.024*s/.08,.024*s/.08,GOLD)]
 def model(q,ph=0.,trail=None):
     q=lift(dict(q));H=V(*q['hip']);Rh=rot(*q['hipR']);Ch=H+V(*q['chest']);Rc=rot(*q['chestR']);Rn=rot(*q['headR'])
-    h=lambda x,y,z:H+Rh@V(x,y,z);c=lambda x,y,z:Ch+Rc@V(x,y,z);nb=c(0,.17,0);hd=nb+unit(Rc@V(0,1,0)+Rn@V(0,1,0))*.17;hh=lambda x,y,z:hd+Rn@V(x,y,z)
+    h=lambda x,y,z:H+Rh@V(x,y,z);c=lambda x,y,z:Ch+Rc@V(x,y,z);nb=c(0,.17,0);hd=nb+unit(Rc@V(0,1,0)+Rn@V(0,1,0))*.17;hs=B.get('head',1);sw_=B.get('shoulder',.185);hh=lambda x,y,z:hd+Rn@V(x,y,z)*hs
     wa=(h(0,.1,0)+c(0,-.16,0))/2+V(*q.get('waist',(0,0,0)));w=B['hip_w'];P=[];add=lambda a,b,r1,r2,m:P.append((np.array(a),np.array(b),r1,r2,m))
     add(h(-w*.6,.02,0),h(w*.6,.02,0),B['hip_r'],B['hip_r'],SUIT)
     for s in(-1,1):add(h(s*w,-.045,.02),h(s*w*1.05,-.005,.01),B['hip_r']*.93,B['hip_r']*.85,SUIT)
@@ -45,7 +45,7 @@ def model(q,ph=0.,trail=None):
     add(c(0,.13,0),nb+(hd-nb)*.35,.06,.05,LEATHER);add(nb+(hd-nb)*.3,hd,.046,.042,SKIN)
     core=list(P);D2=[];TR=[];SL=[]
     for s,n in((-1,'L'),(1,'R')):
-        sh=c(s*.185,.115,0)+V(*q.get('sh'+n,(0,0,0)));ha=V(*q['hand'+n]);el=ik(sh,ha,.285,.27,q['elb'+n]);U=el-sh;F=ha-el
+        sh=c(s*sw_,.115,0)+V(*q.get('sh'+n,(0,0,0)));ha=V(*q['hand'+n]);el=ik(sh,ha,.285,.27,q['elb'+n]);U=el-sh;F=ha-el
         add(c(s*.07,.1,.01),sh,.075,.056,LEATHER);add(sh,sh+U*.32,.058,.054,SKIN);add(sh+U*.32,el-U*.12,.051,.042,SKIN);add(el-U*.14,el+F*.4,.048,.049,SUIT);add(el+F*.4,ha,.047,.029,SUIT);k=unit(F);add(ha-k*.01,ha+k*.035,.04,.037,SUIT)
         ou=unit(-unit(U)+unit(F)+V(0,0,1e-3));eo=unit(unit(U)-unit(F)+V(0,0,.25))
         D2+=[(el-U*.20+eo*.052,el+F*.10+eo*.034,.006,.030,GOLD),(el+F*.06+eo*.03,el+F*.62+eo*.026,.036,.026,STEEL),(el-U*.13,el-U*.10,.055,.054,GOLD),(ha-F*.17,ha-F*.12,.043,.042,GOLD)]
@@ -56,7 +56,7 @@ def model(q,ph=0.,trail=None):
         SL.append((G,A,T,n))
         TR+=[(sh+bk*.066+o*.0+V(0,.012,0),sh+bk*.076+V(0,.012,0),.030,.026,GOLD),(sh+bk*.078+V(0,.012,0),sh+bk*.09+V(0,.012,0),.013,.012,RED)]
         hj=h(s*w*1.12,-.05,0);an=V(*q['foot'+n]);kn=ik(hj,an,B['leg'],B['leg'],q['knee'+n]);T_=B['thigh'];D=kn-hj
-        add(hj,hj+D*.42,T_,T_*.86,SUIT);add(hj+D*.42,hj+D*.66,T_*.80,T_*.68,SKIN);add(hj+D*.66,kn,T_*.70,.061,SUIT)
+        add(hj,hj+D*.17,T_,T_*.95,SUIT);add(hj+D*.17,hj+D*.42,T_*.94,T_*.85,SKIN);add(hj+D*.42,hj+D*.66,T_*.82,T_*.68,SKIN);add(hj+D*.66,kn,T_*.70,.061,SUIT)
         cb=np.cross(np.cross(an-kn,D),an-kn);cb=unit(-cb) if np.linalg.norm(cb)>1e-4 else V(0,0,1)
         if cb@unit(hj-kn+an-kn)<0:cb=-cb
         m=kn+(an-kn)*.32+cb*.016;add(kn,m,.060,B['calf'],SUIT);add(m,an,B['calf']*.97,.034,SUIT)
@@ -96,7 +96,7 @@ def model(q,ph=0.,trail=None):
         G=push(body,G.reshape(-1,3),.014).reshape(NT,19,3);hm=.72+.26*(1-torn(A,4,9+s));mt=np.full((NT,19),float(CLOTH));mt[T>.42]=RED;ms.append(sheet(G,mt,T[:,None]<hm[None]))
     for G,A,T2,n in SL:G=push(core,G.reshape(-1,3),.010).reshape(G.shape);ms.append(sheet(G,np.full(G.shape[:2],float(RED)),T2[:,None]<(.62+.38*(1-torn(A,6,5)))[None]))
     # 髪: 高い位置の一つ結び。肩甲骨までの長さ
-    K=[(hh(0,.045,.012),hh(0,.0,.035),.112,.10,HAIR),(hh(0,.03,.05),hh(0,.085,.08),.09,.05,HAIR)];K+=[(hh(s*.092,.04,-.05),hh(s*.108,-.15,-.03),.026,.004,HAIR) for s in(-1,1)]+[(hh(s*.07,-.06,.05),hh(s*.085,-.17,.05),.022,.003,HAIR) for s in(-1,1)]
+    K=[(hh(0,.045,.012),hh(0,.0,.035),.112*hs,.10*hs,HAIR),(hh(0,.03,.05),hh(0,.085,.08),.09*hs,.05*hs,HAIR)];K+=[(hh(s*.092,.04,-.05),hh(s*.108,-.15,-.03),.026,.004,HAIR) for s in(-1,1)]+[(hh(s*.07,-.06,.05),hh(s*.085,-.17,.05),.022,.003,HAIR) for s in(-1,1)]
     root=hh(0,.135,.085);KP=[root+(V(*x)-root)*np.array([.60,.62,.72]) for x in q['hair']];KP[0]=KP[0]+V(0,.035,.035);sd=unit(np.cross(KP[-1]-root,V(0,.3,1)));SV=[]
     for i in range(9):
         a=i/9*2*np.pi;le=[1,.74,.93,.68,.86,.80,.97,.70,.9][i];sp=.018+.012*(i%3);L=[root]

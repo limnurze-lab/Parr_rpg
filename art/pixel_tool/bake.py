@@ -4,7 +4,8 @@ import sys,os,json,subprocess,glob,numpy as np
 from multiprocessing import Pool
 from PIL import Image
 from scipy.ndimage import binary_dilation
-import anim,importlib
+import importlib
+anim=importlib.import_module(os.environ.get('MOTION','anim'))   # MOTION=anim2 で動きの改良版
 model=importlib.import_module(os.environ.get('HERO','model'))   # HERO=model_cross で衣装案を切り替え
 T,D=sys.argv[1:3];PICK=[a for a in sys.argv[3:] if a!='--post']
 hx=lambda s:[[int(c[i:i+2],16) for i in(0,2,4)] for c in s.split()]
@@ -45,4 +46,4 @@ if __name__=='__main__':
     for f in glob.glob(D+'/*.bin'):os.remove(f)
     j={};
     for i,f in enumerate(FR):j.setdefault(f[0],[]).append(i)
-    json.dump(j,open(D+'/anim.json','w'));print(len(FR),[os.path.getsize(f'{D}/atlas_{t}.png')//1024 for t in 'fc'],'KB')
+    json.dump(j,open(D+'/anim.json','w'));json.dump(getattr(anim,'DUR',{}),open(D+'/dur.json','w'));print(len(FR),[os.path.getsize(f'{D}/atlas_{t}.png')//1024 for t in 'fc'],'KB')

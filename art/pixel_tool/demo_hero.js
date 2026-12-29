@@ -12,7 +12,7 @@ const hm=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{t:
 const fm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null}},vertexShader:vs,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}'});
 const qs=quad(qm),hs=quad(hm),fs=quad(fm),hq=hs.children[0];
 function fit(){const pr=R.getPixelRatio();dot=Math.max(1,Math.round(SZ[mode][2]/2*innerHeight/844*pr))/pr;const w=Math.ceil(innerWidth/dot),h=Math.ceil(innerHeight/dot);if(w===rw&&h===rh)return;rw=w;rh=h;[rt1,rt2].forEach(r=>r&&r.dispose());const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter};rt1=new THREE.WebGLRenderTarget(w,h,o);rt2=new THREE.WebGLRenderTarget(w,h,o)}
-const DUR={parry:[.05,.05,.07,.07,.07,.05,.05,.05],charge:[.045,.045,.05],strike:[.034,.034,.034,.09,.08,.1,.12,.05,.05,.05],leap:[.05,.06,.06,9],land:[.034,.034,.034,.1,.12,.36,.06,.06,.06],dodgeR:[.05,.05,.1,.07,.07],hit:[.06,.1,.1,.08,.08]};DUR.parryB=DUR.parry;DUR.dodgeL=DUR.dodgeR;
+const DUR={parry:[.05,.05,.07,.07,.07,.05,.05,.05],charge:[.045,.045,.05],strike:[.034,.034,.034,.09,.08,.1,.12,.05,.05,.05],leap:[.05,.06,.06,9],land:[.034,.034,.034,.1,.12,.36,.06,.06,.06],dodgeR:[.05,.05,.1,.07,.07],hit:[.06,.1,.1,.08,.08]};DUR.parryB=DUR.parry;DUR.dodgeL=DUR.dodgeR;Object.assign(DUR,DUR2);
 let cur='idle',el=0,flip=0,T=0,lastR=performance.now(),lastT=0,striking=false;const go=(n,e=0)=>{cur=n;el=e};
 const sp0=setPose;setPose=(p,d)=>{sp0(p,d);if(p==='hit')go('hit');else if(striking)go('strike');else if(p==='fin')go(ch!==null?'charge':'land');else if(fin)go('leap');else{flip^=1;go(flip?'parry':'parryB',d<.2?.17:0)}};
 const st0=strike;strike=()=>{striking=ch!==null;st0();striking=false};
