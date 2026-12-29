@@ -1,5 +1,6 @@
 """アニメ調モデル案。VRoid公式のCC0見本「Vita」を大人の体型に直し、黒・深紅・金に塗り替えて、大剣・一つ結び・垂れ布・リボンを付ける(デザインは未確定の比較用)
-使い方: VITA=Vita.vrm UAL2=.. KK=.. python3 vita.py three.min.js 作業フォルダ 出力の頭 [コマ名_番号 ...]"""
+使い方: VITA=Vita.vrm UAL2=.. KK=.. MOTION=anim6 python3 vita.py three.min.js 作業フォルダ [コマ名_番号 ...] [--cine]
+出力は bake.py と同じ(atlas_f/atlas_c/anim.json、--cine なら atlas_x/cine.json)"""
 import sys,os,io,json,subprocess,importlib,numpy as np
 from PIL import Image
 from model import *
@@ -8,7 +9,11 @@ from mocap import Glb
 from model_cross import push,torn
 HX=lambda s:np.array([int(s[i:i+2],16) for i in(0,2,4)],float)/255
 BLACK,INK2,CRIM,RUBY,GOLD_,PALE,WHITE,GLOW=[HX(c) for c in('17131f','2c2438','8e1230','d3223f','e0a848','ffe9b0','f4f0fa','ff5a6e')]
-G=Glb(os.environ['VITA']);RP={x['name']:None for x in G.n}
+G=Glb(os.environ['VITA']);_a=G.acc;_c={}
+def acc(i):
+    if i not in _c:_c[i]=_a(i)
+    return _c[i]
+G.acc=acc;RP={x['name']:None for x in G.n}
 def rest():
     from mocap import qm
     W={}
@@ -53,7 +58,7 @@ def pose(q):
         put(n+'_Hand',AH,h1)
         pc=h1+AH@(ex*.075+V(0,-.026,0))
         if n=='R':gp=pc
-        ang=(75,150,205) if hold else (18,42,62)
+        ang=(75,150,205) if hold else (34,85,115)
         for fi in('Index','Middle','Ring','Little'):
             t0=h1+AH@(bn(f'{n}_{fi}1')-bn(n+'_Hand'));
             for i in(1,2,3):
@@ -184,49 +189,70 @@ def extras(P,ph):
         for a0,le,w in((.9,.15,.016),(.45,.12,.014),(.05,.085,.012)):dr=unit(xa*k*np.cos(a0)+u_*np.sin(a0)+za*.15);p,n,c=tube([b_+dr*.03,b_+dr*le*.6,b_+dr*le],lambda u,w=w:w*(1-u)**.6+.002,lambda u:GOLD_*(1-u*.0)+(PALE-GOLD_)*u);out.append((p,n,c,3))
     h=lambda x,y,z:H+Rh@V(x,y-.05,z);cl={k:[V(*x)+dy for x in q['cloth'+k]] for k in 'LR'};mid=[(a+b)/2 for a,b in zip(cl['L'],cl['R'])];X=Rh@V(1,0,0);ex=lambda l,k:l+[l[-1]+(l[-1]-l[-2])*k]
     tl=lambda x,k,m:ex([h(x*.6,.10,.115),h(x,.0,.155)]+[a*(1-m)+b*m+Rh@V(x*.35,0,.03) for a,b in zip(cl[k],mid)],2.2)
-    out.append((*panel(tl(.0,'L',1.),X,.105,.150,.98,P['cap'],0.,ph,True),2))
-    out.append((*panel(tl(-.13,'L',.1),X,.055,.095,1.10,P['cap'],.9,ph+1),2));out.append((*panel(tl(.13,'R',.1),X,.050,.075,.74,P['cap'],-.9,ph+2),2))
+    out.append((*panel(tl(.0,'L',1.),X,.125,.150,.96,P['cap'],0.,ph,True),2))
+    out.append((*panel(tl(-.12,'L',.45),X,.050,.080,1.02,P['cap'],.9,ph+1),2));out.append((*panel(tl(.13,'R',.1),X,.050,.075,.74,P['cap'],-.9,ph+2),2))
     k0=[h(.05,.10,.14)]+[a+Rh@V(.10,.05,.10)+V(.05*i,.035*i,.05*i) for i,a in enumerate(ex(cl['R'],1.6))];out.append((*ribbon(k0,.017,RUBY,GLOW,ph,X),2))
-    k1=[h(-.05,.10,.14)]+[a+Rh@V(-.12,.03,.12)+V(-.05*i,.02*i,.05*i) for i,a in enumerate(ex(cl['L'],1.2))];out.append((*ribbon(k1,.014,RUBY,CRIM,ph+2,X),2))
+    k1=[h(-.05,.10,.14)]+[a+Rh@V(-.02,.03,.12)+V(-.015*i,.0,.05*i) for i,a in enumerate(ex(cl['L'],1.2))];out.append((*ribbon(k1,.014,RUBY,CRIM,ph+2,X),2))
     k2=[root]+[x+V(.05,.05,.05)+sd*(.05+.05*i) for i,x in enumerate(KP[:-1])];out.append((*ribbon(k2,.012,RUBY,GLOW,ph+1,X),2))
     p,n,m=mesh([(h(-.045,.10,.150),h(.045,.10,.150),.022,.022,1)],.002);out.append((p,n,np.tile(GOLD_,(len(p),1)),3));return out
 def export(q,ph,f,trail=None):
     P=pose(q);bd=body(P);ex=extras(P,ph)
     if trail:
-        g=[(V(a[0],a[1]+B['lift'],a[2])+P['dy'],unit(V(*b))) for a,b in trail];g[0]=(P['grip'],P['d']);n=len(g);v=[];ff=[];c=[]
-        for i,(a,b) in enumerate(g):u=i/(n-1);v+=[a+b*(1.36-.7*u**1.2),a+b*1.38];c+=[(WHITE*(1-u)+RUBY*u)]*2
+        g=[(V(a[0],a[1]+B['lift'],a[2])+P['dy'],unit(V(*b))) for a,b in trail][::-1];g[0]=(P['grip'],P['d']);n=len(g);v=[];ff=[];c=[]
+        for i,(a,b) in enumerate(g):u=i/(n-1);v+=[a+b*(1.36-.7*u**1.2),a+b*1.38];c+=[(WHITE*max(0,1-u*2.2)+HX('ff4f86')*min(1,u*2.2))]*2
         for i in range(n-1):ff+=[[2*i,2*i+1,2*i+3],[2*i,2*i+3,2*i+2]]
         ex.append((*smooth(v,ff,c),8))
     grp=[];buf=[]
     for v,n,uv,t,i in bd:grp.append(dict(n=len(v),tex=t,id=i));buf.append(np.concatenate([v.ravel(),n.ravel(),np.c_[uv,np.zeros(len(uv))].ravel()]))
     for v,n,c,i in ex:grp.append(dict(n=len(v),tex=-1,id=i));buf.append(np.concatenate([v.ravel(),n.ravel(),c.ravel()]))
     np.concatenate(buf).astype('f4').tofile(f+'.vbin');json.dump(grp,open(f+'.vjson','w'))
-JS=r'''const {chromium}=require('playwright'),fs=require('fs');const[,,THREEJS,DIR,...N]=process.argv;(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()=='error')console.log(m.text().slice(0,400))});
+JS=r'''const {chromium}=require('playwright'),fs=require('fs');const[,,THREEJS,DIR]=process.argv;(async()=>{const J=JSON.parse(fs.readFileSync(DIR+'/jobs.json')),b=await chromium.launch();await Promise.all([0,1,2].map(async w=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()=='error')console.log(m.text().slice(0,400))});
 await p.route('http://x/**',r=>{const f=r.request().url().slice(9);f?r.fulfill({body:fs.readFileSync(DIR+'/'+f),contentType:f.endsWith('png')?'image/png':'application/octet-stream'}):r.fulfill({body:'<body>',contentType:'text/html'})});await p.goto('http://x/');await p.addScriptTag({path:THREEJS});
-await p.evaluate(()=>{const W=1280,H=1536;window.R=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W,H);R.setClearColor(0);window.C=new THREE.PerspectiveCamera(50,780/1688,1,12);C.position.set(1.05,2.05,4.7);C.lookAt(.15,1.25,-.6);C.updateMatrixWorld();const q=new THREE.Vector3(0,0,1).project(C),F=[(q.x+1)/2*780,(1-q.y)/2*1688];C.setViewOffset(780,1688,F[0]-656,F[1]-1330,W,H);
-window.go=async n=>{const g=await(await fetch('/'+n+'.vjson')).json(),a=await(await fetch('/'+n+'.vbin')).arrayBuffer(),S=new THREE.Scene(),ms=[];let o=0;const tx={};for(const k of g){const G=new THREE.BufferGeometry();['position','normal','uv3'].forEach((s,i)=>G.setAttribute(s,new THREE.BufferAttribute(new Float32Array(a,o+i*k.n*12,k.n*3),3)));o+=k.n*36;
+await p.evaluate(()=>{window.R=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setClearColor(0);window.C=new THREE.PerspectiveCamera(50,780/1688,1,12);C.position.set(1.05,2.05,4.7);C.lookAt(.15,1.25,-.6);C.updateMatrixWorld();const q=new THREE.Vector3(0,0,1).project(C),F=[(q.x+1)/2*780,(1-q.y)/2*1688];C.setViewOffset(780,1688,F[0]-656,F[1]-1330,1280,1536);window.tx={};
+window.go=async(n,sz,cm)=>{if(cm){C.clearViewOffset();C.near=.05;C.aspect=sz[0][1]/sz[0][2];C.fov=cm.f;C.updateProjectionMatrix();C.position.set(...cm.p);C.lookAt(...cm.l);C.rotateZ(cm.r);C.updateMatrixWorld()}const g=await(await fetch('/'+n+'.vjson')).json(),a=await(await fetch('/'+n+'.vbin')).arrayBuffer(),S=new THREE.Scene(),ms=[];let o=0;for(const k of g){const G=new THREE.BufferGeometry();['position','normal','uv3'].forEach((s,i)=>G.setAttribute(s,new THREE.BufferAttribute(new Float32Array(a,o+i*k.n*12,k.n*3),3)));o+=k.n*36;
 if(k.tex>=0&&!tx[k.tex]){const t=tx[k.tex]=await new THREE.TextureLoader().loadAsync('/tex'+k.tex+'.png');t.flipY=false;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping}
 const M=new THREE.ShaderMaterial({side:2,uniforms:{D:{value:0},id:{value:k.id},T:{value:tx[k.tex]||null},u:{value:k.tex>=0?1:0}},vertexShader:`attribute vec3 uv3;varying vec3 N,P,c;varying float z;void main(){c=uv3;N=normal;vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;vec4 v=viewMatrix*w;z=-v.z;gl_Position=projectionMatrix*v;}`,
 fragmentShader:`uniform float D,id,u;uniform sampler2D T;varying vec3 N,P,c;varying float z;void main(){vec4 a=u>.5?texture2D(T,c.xy):vec4(c,1.);if(a.a<.5)discard;if(D<.5){gl_FragColor=vec4(a.rgb,1.);return;}if(D>1.5){float d=clamp((z-1.)/8.,0.,1.)*255.;gl_FragColor=vec4(floor(d)/255.,fract(d),0.,1.);return;}
 vec3 V=normalize(cameraPosition-P),n=normalize(N);if(dot(n,V)<0.)n=-n;vec3 L=normalize(vec3(-.55,.72,.62)),H=normalize(L+V);float l=dot(n,L)*.5+.5,sp=pow(max(dot(n,H),0.),id==3.?18.:40.),r=pow(1.-max(dot(n,V),0.),2.4)*smoothstep(.0,.5,dot(n,normalize(vec3(.85,.35,-.35))));gl_FragColor=vec4(id*20./255.,clamp(l,0.,1.),clamp(r*1.6,0.,.49)+(sp>.45?.5:0.),1.);}`});const m=new THREE.Mesh(G,M);m.frustumCulled=false;m.position.z=1;S.add(m);ms.push(M)}
-const r=[];for(const d of[0,1,2]){ms.forEach(m=>m.uniforms.D.value=d);R.render(S,C);r.push(R.domElement.toDataURL())}return r}});
-for(const n of N){const o=await p.evaluate(n=>go(n),n);o.forEach((u,d)=>fs.writeFileSync(`${DIR}/${n}_v${d}.png`,Buffer.from(u.split(',')[1],'base64')))}await b.close()})()'''
-def post(f):
+const r=[];for(const[t,W,H]of sz){R.setSize(W,H);for(const d of[0,1,2]){ms.forEach(m=>m.uniforms.D.value=d);R.render(S,C);r.push([t+d,R.domElement.toDataURL()])}}S.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});return r}});
+for(let i=w;i<J.length;i+=3){const o=await p.evaluate(a=>go(...a),J[i]),n=J[i][0];o.forEach(([t,u])=>fs.writeFileSync(`${DIR}/${n}_${t}.png`,Buffer.from(u.split(',')[1],'base64')));fs.unlinkSync(DIR+'/'+n+'.vbin')}}));await b.close()})()'''
+def post(f,t):
     """影は2段、影色は赤紫寄り。ドットは材質ごとの平均色でぼかさずに作る"""
-    A,L,Z=[np.array(Image.open(f'{f}_v{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)
+    A,L,Z=[np.array(Image.open(f'{f}_{t}{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)
     ID=np.round(L[...,0]/20).astype(int);l=L[...,1]/255;sp=L[...,2]>=127;r=np.where(sp,0,L[...,2]/255);c=A/255;sh=l<np.choose(np.clip(ID,0,9),[0,.50,.55,.45,.52,0,0,0,0,.25]);dk=(l<.27)&(ID!=9)&(ID!=8)
-    sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));k=np.where((ID==8)[...,None],1.,k);c=c*k
+    sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));c=c*k
     glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX('b79ad8')*.4,c);c=c+(r>.30)[...,None]*V(.20,.13,.26)*(ID!=8)[...,None]
     I=bk(ID)[...,0];cnt=np.stack([(I==i).sum(-1) for i in range(10)],-1).astype(float);on=cnt[...,1:].sum(-1)>=7;cnt[...,0]=0;cnt[...,3]*=1.4;K=cnt.argmax(-1);m=(I==K[...,None])[...,None];C=(bk(c)*m).sum(2)/np.maximum(m.sum(2),1)
     # 材質内で一番近い実際の色を拾い、線をくっきり残す
     df=np.abs(bk(c)-C[:,:,None]).sum(-1)+(~m[...,0])*9;C=np.take_along_axis(bk(c),df.argmin(-1)[...,None,None],2)[:,:,0]*.7+C*.3
     z=bk(Z[...,0]+Z[...,1]/255)[...,0];z=np.where(on,(z*m[...,0]).sum(-1)/np.maximum(m[...,0].sum(-1),1),99);dz=np.zeros((h,w))
     for s in((0,1),(0,-1),(1,0),(-1,0)):dz=np.maximum(dz,np.where(on,z-np.roll(z,s,(0,1)),0))
-    C=np.where(((dz>1.3)&(K!=8))[...,None],C*[.55,.42,.60],C);from scipy.ndimage import binary_dilation;im=Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)).quantize(72,method=Image.Quantize.MEDIANCUT,dither=0).convert('RGB');C=np.array(im).astype(np.uint8);al=np.where(on,255,0).astype(np.uint8)
-    out=binary_dilation(on&(K!=8))&~on;C[out]=(30,12,34);al[out]=255;return np.dstack([C,al])
+    C=np.where(((dz>1.3)&(K!=8))[...,None],C*[.55,.42,.60],C);from scipy.ndimage import binary_dilation;C=(np.clip(C,0,1)*255).astype(np.uint8);al=np.where(on,255,0).astype(np.uint8)
+    tail=(K==8)&(C[...,1]<100)&((np.arange(h)[:,None]+np.arange(w))%2==0);al[tail]=0   # 剣の跡の尾は市松で抜く
+    out=binary_dilation(on&(K!=8))&~on;C[out]=(14,9,30);al[out]=255
+    for i in range(3):os.remove(f'{f}_{t}{i}.png')
+    return np.dstack([C,al])
+def ex1(a):export(*a)
+def ps1(a):return post(*a)
+def atlas(F,f):
+    """全コマ共通の色数にそろえて、ちらつきを防ぐ"""
+    from bake import save;from scipy.spatial import cKDTree;px=np.concatenate([x[x[...,3]>0][:,:3][::7] for x in F]);px=px[:len(px)//512*512].reshape(-1,512,3);pal=np.array(Image.fromarray(px).quantize(150,method=Image.Quantize.MEDIANCUT,dither=0).getpalette()[:450]).reshape(-1,3);pal=np.vstack([pal,[[14,9,30]]]);T=cKDTree(pal);h,w=F[0].shape[:2];o=np.zeros((h*((len(F)+7)//8),w*8,4),np.uint8)
+    for i,x in enumerate(F):y=x.copy();m=x[...,3]>0;y[m,:3]=pal[T.query(x[m][:,:3])[1]];o[i//8*h:i//8*h+h,i%8*w:i%8*w+w]=y
+    save(o,f)
 if __name__=='__main__':
-    T3,D,*N=sys.argv[1:];os.makedirs(D,exist_ok=True);an=importlib.import_module(os.environ.get('MOTION','anim6'));FR={f'{f[0]}_{f[1]:02d}':f for f in an.FR}
-    for n in N:_,_,q,ph,t=FR[n];export(q,ph,f'{D}/{n}',t)
+    from multiprocessing import Pool
+    T3,D,*N=[a for a in sys.argv[1:] if a[:2]!='--'];CN='--cine' in sys.argv;os.makedirs(D,exist_ok=True);an=importlib.import_module(os.environ.get('MOTION','anim6'))
+    FR=[(f'cine_{i:02d}',*c[:3]) for i,c in enumerate(an.CINE)] if CN else [(f'{f[0]}_{f[1]:02d}',*f[2:]) for f in an.FR]
+    ix=[i for i,f in enumerate(FR) if not N or f[0] in N];FR=[FR[i] for i in ix]
+    body(pose(FR[0][1]))
     for i,a in TEX.items():Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(f'{D}/tex{i}.png')
-    open(D+'/r.js','w').write(JS);subprocess.run(['node',D+'/r.js',T3,D]+N,check=True)
-    for n in N:Image.fromarray(post(f'{D}/{n}')).save(f'{D}/{n}.png')
+    json.dump([[f[0],[['x',1080,1688]] if CN else [['f',1280,1536],['c',800,960]],an.CINE[i][3] if CN else None] for i,f in zip(ix,FR)],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(JS)
+    with Pool(4) as P:
+        P.map(ex1,[(q,ph,f'{D}/{n}',t) for n,q,ph,t in FR],chunksize=2);subprocess.run(['node',D+'/r.js',T3,D],check=True)
+        for t in('x' if CN else 'fc'):atlas(P.map(ps1,[(f'{D}/{f[0]}',t) for f in FR]),f'{D}/atlas_{t}.png')
+    if CN:json.dump({'cam':[c[3] for c in an.CINE],'dur':[c[4] for c in an.CINE],'hit':an.CINE_HIT,'short':an.CINE_SHORT,'join':an.CINE_JOIN,'step':an.CINE_STEP},open(D+'/cine.json','w'))
+    else:
+        j={}
+        for i,f in enumerate(FR):j.setdefault(f[0].rsplit('_',1)[0],[]).append(i)
+        json.dump(j,open(D+'/anim.json','w'));json.dump(an.DUR,open(D+'/dur.json','w'))
+    print(len(FR),[os.path.getsize(f'{D}/atlas_{t}.png')//1024 for t in('x' if CN else 'fc')],'KB')

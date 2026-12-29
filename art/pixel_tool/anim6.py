@@ -62,7 +62,7 @@ SH=V(.0,1.50,-2.46)    # 踏む肩の位置
 APEX=[(.76,up(1.44,-1.62,1.62)),(.88,up(1.48,-1.50,1.80)),(1.0,up(1.50,-1.36,1.66))]
 drop=seg(U,CB,1.52,1.73,1.015,1.10,step=.012,x=(.06,.36),z=(-1.33,-1.15),lift=(1.45,0.),yaw=(0.,YS))+seg(U,CB,1.75,1.98,1.13,1.40,x=.36,z=-1.15,yaw=YS)+seg(U,CB,2.02,2.7,1.46,1.84,x=(.36,.06),z=-1.15,yaw=(YS,0.))+[(1.90,idle(z=-1.10)),(2.12,I0)]
 M=mv([(0,U.pose(SD,.09)),(.10,U.pose(SD,.13)),(.18,U.pose(SD,.16))]+seg(U,SD,.18,.32,.22,.38,z=(-.20,-1.45),lift=(.12,1.12))+[(.46,on(SD,.40,SH)),(.53,on(SD,.46,SH-[0,.08,.0])),(.59,on(SD,.50,SH-[0,.10,.0]))]
- +[(.66,U.pose(NJ,.10,z=-2.0,lift=1.15))]+APEX+drop,.05)
+ +[(.66,U.pose(NJ,.10,z=-2.0,lift=1.15))]+APEX+drop,.32)
 MS=mv([(.75,U.pose(SD,.13)),(.79,U.pose(NJ,.02)),(.85,U.pose(NJ,.10,z=-.45,lift=.55)),(.93,up(1.46,-1.10,1.35)),(1.0,APEX[-1][1])]+drop,.05)
 sm=lambda u:u*u*(3-2*u)
 def cam(a,b,u):u=sm(min(1,max(0,u)));return {k:[round(float(x+(y-x)*u),4) for x,y in zip(a[k],b[k])] if k in'pl' else round(float(a[k]+(b[k]-a[k])*u),4) for k in a}
