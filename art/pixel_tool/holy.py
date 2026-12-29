@@ -5,7 +5,8 @@ import os,json,struct,numpy as np
 import vita as M
 from vita import V,unit,HX,spline,smooth,tube,push,mesh,rot
 SKIN,CR,CRD,CRL,IV,GO,GD,PA,HA,HB=[HX(c) for c in('f7d5c6','a3172a','640d22','c9323c','f6eedd','d9a24b','8c5a2b','ffe9ae','efe3c4','c9b48c')]
-M.WD.update(hip=1.0,th=1.03,sh=1.0,head=1.0);M.IVORY=True;M.HAIRHI='fffdf2';M.BLACK=HX('6b1226');M.GOLD_=GO;M.GLOW=HX('ffd976')
+M.WD.update(hip=1.12,th=1.22,sh=1.15,head=1.0)   # 脚を伸ばした分だけ太さも足し、素体の本来の太さを保つ
+M.IVORY=True;M.HAIRHI='fffdf2';M.BLACK=HX('6b1226');M.GOLD_=GO;M.GLOW=HX('ffd976')
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def load():
     b=open(os.environ['BODY'],'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
