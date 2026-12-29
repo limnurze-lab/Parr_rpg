@@ -49,7 +49,10 @@ def blade(L,ts):
         a,b=max(0,i-1),min(len(L)-1,i+1);v=(T[b]-T[a])/max(1e-3,ts[b]-ts[a]);sp=np.linalg.norm(v);w=np.clip((sp-2.5)/4,0,1);q=dict(q);s=unit(-V(*q['flat'])*(1-w)+(unit(v)+V(0,-.35,0))*w+1e-6);q['flat']=tuple(-s);o.append(q)
     return o
 ACT=('parry','parryB')
-parry('parryB',RB,(.225,.31,.50),RR,.20,.80,x=-.04,z=-.08,rise=14.,yaw=12.)     # anim6 と同じ振りを、体の向きだけ変えて
+k=dict(x=-.04,z=-.08,rise=14.,yaw=12.)     # anim6 と同じ振りで、体の向きだけ少し変える
+M=mv(seg(U,RB,.225,.31,-.03,.16,step=.012,**k)+seg(U,RB,.31,.50,.18,.30,**k)+seg(U,RR,.20,.80,.34,.60,**k)+[(.74,I0)])
+T0=.082                                    # JUSTで画面が止まるのは最初のコマ。刃が前へ来た瞬間から見せる
+cut('parryB',M,[.05]*3+[.055]*4+[.055]*3+[.06]*3,{0:T0,1:.105,2:.14},{0:(-.01,T0),1:(.03,.105)})
 def face(q,w):
     """刃の面をカメラへ向ける(刃先は下向き)。w=効かせる度合い"""
     d=unit(V(*q['sword']));v=unit(V(1.05,2.05,5.7)-V(*q['grip'])-d*.7);s=np.cross(d,v);s=unit(s)*(1 if s[1]<0 else -1);f=V(*q['flat']);a=-unit(f-d*(f@d));return dict(q,flat=tuple(-unit(a*(1-w)+s*w)))
