@@ -28,6 +28,7 @@ for t in{q['t'] for q in CL}:
     cool=(c[...,2]>c[...,0]+.03)|(c[...,1]>c[...,0]+.005);TX=M.TEX[t];TX[...,3]=np.where(cool,TX[...,3],0)
 if LK:
     LK.cut(CL)
+    if hasattr(LK,'head'):HD[:]=LK.head(HD)     # 使う髪だけ残す
     for t in{q['t'] for q in HD if q['id']==4}:M.TEX[t]=LK.hair(np.array(Image.open(io.BytesIO((lambda o:GV.b[o.get('byteOffset',0):o.get('byteOffset',0)+o['byteLength']])(GV.j['bufferViews'][GV.j['images'][t]['bufferView']]))).convert('RGBA'),float)/255)
 import holy as H
 from scipy.spatial import cKDTree
