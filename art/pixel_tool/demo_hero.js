@@ -17,9 +17,9 @@ let cur='idle',el=0,flip=0,T=0,lastR=performance.now(),lastT=0,striking=false;co
 const sp0=setPose;setPose=(p,d)=>{sp0(p,d);if(p==='hit')go('hit');else if(striking)go('strike');else if(p==='fin')go(ch!==null?'charge':'land');else if(fin)go('leap');else{flip^=1;go(flip?'parry':'parryB',d<.2?.17:0)}};
 const st0=strike;strike=()=>{striking=ch!==null;st0();striking=false};
 const dg0=dodge;dodge=d=>{const s=side;dg0(d);if(side!==s&&side===d*1.1)go(d>0?'dodgeR':'dodgeL')};
-function frameOf(){if(cur==='idle')return ANIM.idle[Math.floor(T*9)%12];const D=DUR[cur];let e=el,i=0;while(i<D.length&&e>=D[i])e-=D[i++];
+function frameOf(){if(cur==='idle')return ANIM.idle[Math.floor(T*4.8)%12];const D=DUR[cur];let e=el,i=0;while(i<D.length&&e>=D[i])e-=D[i++];
 if(cur==='charge'){if(ch===null)go('idle');if(i>=D.length)return ANIM.charge[D.length+Math.floor(e/((t-(ch||0))>=st.ct?.035:.075))%4];return ANIM.charge[i]}
-if(cur==='land'&&over)i=Math.min(i,DUR.landHold||5);if(i>=D.length){go('idle');return ANIM.idle[Math.floor(T*9)%12]}return ANIM[cur][i]}
+if(cur==='land'&&over)i=Math.min(i,DUR.landHold||5);if(i>=D.length){go('idle');return ANIM.idle[Math.floor(T*4.8)%12]}return ANIM[cur][i]}
 const v3=new THREE.Vector3(),pr3=(x,y,z)=>{v3.set(x,y,z).project(C);return[(v3.x+1)/2,(v3.y+1)/2]};
 const bc=new THREE.PerspectiveCamera(50,390/844,.1,60);bc.position.set(1.05,2.05,4.7);bc.lookAt(.15,1.25,-.6);bc.updateMatrixWorld();const bh=new THREE.Vector3(0,1,1).project(bc).y-new THREE.Vector3(0,0,1).project(bc).y;
 const rr0=R.render.bind(R),rr=(s,c)=>{if(!window.__skip)rr0(s,c)};
@@ -40,7 +40,7 @@ const sty=document.createElement('style');sty.textContent='body.cine #cue,body.c
 const fr=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{a:{value:0},s:{value:new THREE.Vector2()},k:{value:0}},vertexShader:vs,fragmentShader:`uniform float a,k;uniform vec2 s;varying vec2 u;void main(){vec2 p=(floor(u*s)+.5)/s-vec2(.5,.52);float r=length(p*vec2(.8,1.)),g=floor(atan(p.y,p.x)*26.),h=fract(sin(g*12.9+k*7.7)*43758.5);if(r<.30+h*.35||h<.55||a<.01)discard;gl_FragColor=vec4(1.,.86,.93,a);}`}),fs2=quad(fr);
 let i=-1,e=0,full=0,bt=0,boom=0;const len=CINE.dur;
 const start=()=>{i=full?0:CINE.short;e=0;boom=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
-const end=()=>{i=-1;zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();if(ch!==null)go('charge');else{let s=0;for(let k=0;k<DUR.landHold;k++)s+=DUR.land[k];go('land',s)}};
+const end=()=>{i=-1;zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();if(ch!==null)go('charge');else{T=0;go('idle')}};
 const sp1=setPose;setPose=(p,d)=>{const f=fin,was=i;sp1(p,d);if(was<0&&f&&p==='parry'&&br>=100)start()};
 // ひざまずき中は長押しで溜める。最大まで溜めて離すと全編、途中で離すと短縮版
 const ready=()=>brk&&!fin&&!over,btn=x=>x.target.closest&&x.target.closest('button'),press=()=>{held=true;down=null;soft=null;if(ch===null){ch=t;go('charge')}},release=()=>{held=false;full=t-ch>=st.ct;ch=null;brk=0;fin=t+.25;setPose('parry',.3)};

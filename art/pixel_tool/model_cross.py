@@ -44,9 +44,9 @@ def blade(g,d,flat):   # 黒と金の十字の大剣
     for k in(-1,1):pr(c,c+s*k*.15+d*.012,.020,.024,.026,.022,GOLD,(d,n));pr(c+s*k*.145+d*.012,c+s*k*.205+d*.03,.046,.003,.022,.006,GOLD,(d,n))
     pr(c-d*.03,c+d*.05,.052,.052,.040,.036,GOLD)
     for k in(-1,1):pr(c+n*k*.036+d*.01,c+n*k*.050+d*.01,.022,.006,.022,.006,RED,(d,s))
-    pr(g+d*.17,g+d*.34,.096,.066,.024,.020,GOLD);pr(g+d*.17,g+d*1.02,.066,.080,.018,.014,STEEL);pr(g+d*1.02,g+d*1.28,.080,.002,.014,.002,STEEL)
-    pr(g+d*.20,g+d*.90,.030,.022,.0245,.0205,SUIT);x=g+d*.46   # 黒い樋と金の十字
-    pr(x-d*.09,x+d*.055,.009,.009,.028,.028,GOLD);pr(x+d*.0-s*.036,x+d*.0+s*.036,.009,.009,.028,.028,GOLD,(d,n));return out
+    pr(g+d*.17,g+d*.34,.096,.066,.024,.020,GOLD);pr(g+d*.17,g+d*1.02,.066,.080,.026,.022,STEEL);pr(g+d*1.02,g+d*1.28,.080,.002,.022,.002,STEEL)
+    pr(g+d*.20,g+d*.90,.030,.022,.032,.028,SUIT);x=g+d*.46   # 黒い樋と金の十字
+    pr(x-d*.09,x+d*.055,.009,.009,.036,.036,GOLD);pr(x+d*.0-s*.036,x+d*.0+s*.036,.009,.009,.036,.036,GOLD,(d,n));return out
 def model(q,ph=0.,trail=None):
     q=lift(dict(q));H=V(*q['hip']);Rh=rot(*q['hipR']);Ch=H+V(*q['chest']);Rc=rot(*q['chestR']);Rn=rot(*q['headR'])
     h=lambda x,y,z:H+Rh@V(x,y,z);c=lambda x,y,z:Ch+Rc@V(x,y,z);nb=c(0,.17,0);hd=nb+unit(Rc@V(0,1,0)+Rn@V(0,1,0))*.17;hs=B.get('head',1);sw_=B.get('shoulder',.185);hh=lambda x,y,z:hd+Rn@V(x,y,z)*hs
