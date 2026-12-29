@@ -32,7 +32,8 @@ def run(n,a,b,s0,s1,t0,t1,r=(1.,1.),x=(-.10,-.10),m=6):return [(t0+(t1-t0)*u,mix
 G=.74                                                  # 振り抜きで両手が柄に届くよう、右手を体へ寄せる
 wind=lambda s=.45:mix(RB,.16,s,.9,.02)
 # 溜め: 低く沈みながら、鎌を左後ろへ引く
-M=mv([(0,I0),(.16,upper(low(RB,.06,.04),arm(.22,.9))),(.34,wind(.38)),(.52,wind()),(.60,wind())],.0001)
+WF=dict(flat=wind()['flat'])     # 途中で刃が裏返らないように、面の向きは早めに決める
+M=mv([(0,I0),(.13,upper(low(RB,.06,.04),arm(.22,.9))|WF),(.34,wind(.38)|WF),(.52,wind()),(.60,wind())],.0001)
 DUR['charge']=d=[.05,.06,.06,.06,.08,.10,.10];cut('charge',M,d,end=False)
 for j in range(4):S['charge'].append((spine(wind(.45+.012*(1+np.sin(TAU*j/4))))|{c:M.at(.6,False)[c] for c in('hair','clothL','clothR')},j,None))
 # 反撃: 左から右へ横に刈り抜く → 流れたまま重さに耐える → 引き戻す
@@ -43,7 +44,7 @@ M=mv(spin(.62,1.36,0,.30,step=.02,ea=.62)+spin(1.40,1.62,.34,.52)+[(.80,I0),(1.1
 cut('land',M,[.034]*3+[.045]*4+[.06]*5+[.3]+[.06]*2,{0:.03,1:.065,2:.10},{i:(max(0,a-.05),a) for i,a in((0,.03),(1,.065),(2,.10),(3,.125),(4,.17),(5,.215),(6,.26))});DUR['landHold']=12
 def blade(L,ts):
     """速く振っている間は、刃を振る向きへ回す(パリィと決め技)"""
-    T=[V(*q['grip'])+V(*q['sword'])*LEN for q in L];o=[]
+    T=[V(*q['grip'])+V(*q['sword'])*LEN-V(*q['hip']) for q in L];o=[]
     for i,q in enumerate(L):
         a,b=max(0,i-1),min(len(L)-1,i+1);v=(T[b]-T[a])/max(1e-3,ts[b]-ts[a]);sp=np.linalg.norm(v);w=np.clip((sp-2.5)/4,0,1);q=dict(q);s=unit(-V(*q['flat'])*(1-w)+(unit(v)+V(0,-.35,0))*w+1e-6);q['flat']=tuple(-s);o.append(q)
     return o
@@ -56,4 +57,6 @@ FR=[(n,i,*f) for n,s in S.items() for i,f in enumerate(s)]
 def cb(a,b):
     qs=blade([c[0] for c in CINE[a:b]],np.cumsum([c[4] for c in CINE[a:b]]))
     for i,q in zip(range(a,b),qs):CINE[i]=(hold(q),)+tuple(CINE[i][1:])
+for i in range(CINE_JOIN,len(CINE)):   # 鎌は長いので、振り下ろしの間だけ少し広く写す
+    c=dict(CINE[i][3]);u=max(0,1-max(0,i-CINE_JOIN-9)/6);c['f']=round(c['f']+11*u,3);CINE[i]=tuple(CINE[i][:3])+(c,)+tuple(CINE[i][4:])
 cb(0,CINE_SHORT);cb(CINE_SHORT,CINE_JOIN);cb(CINE_JOIN,len(CINE))

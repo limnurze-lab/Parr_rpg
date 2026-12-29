@@ -32,7 +32,7 @@ def finish(CL,H,M,W,keep):
         if 'Tops' in q['mt']:
             x,y=q['x'][:,0],q['x'][:,1];sk=(y<1.02)&(abs(x)<.42);lg=ss(1.0,.62,y)*.55*sk;R=ss(-.09,.09,x);w=q['W'];hp=np.zeros(len(H.BN));hp[H.IX['C_Hips']]=1;w[sk]=hp
             w[sk]*=(1-lg[sk])[:,None];w[sk,H.IX['R_UpperLeg']]+=lg[sk]*R[sk];w[sk,H.IX['L_UpperLeg']]+=lg[sk]*(1-R[sk]);q['sk']=sk
-    M.RIM=V(.34,.27,.44);M.TRAIL=(1.02,.45,1.04,'b98cff')     # 暗い服が背景に沈まないように縁を明るく
+    M.RIM=V(.34,.27,.44);M.TRAIL=(1.06,.34,1.10,'7d4fd6')     # 暗い服が背景に沈まないように縁を明るく
     H.PIECES.clear();c=H.v0[H.F0].mean(1);arm=W[:,[i for i,k in enumerate(H.BN) if 'Arm' in k or 'Hand' in k or k[2:5] in('Mid','Ind','Rin','Lit')]].sum(1)[H.F0].mean(1)>.5;x,Y,z=c.T
     hand=W[:,[i for i,k in enumerate(H.BN) if 'Hand' in k or k[2:5] in('Mid','Ind','Rin','Lit')]].sum(1)[H.F0].mean(1)>.4;foot=(H.v0[:,1]<.13)[H.F0].any(1);head=(H.v0[:,1]>1.715)[H.F0].any(1);col=np.tile(H.SKIN,(len(c),1));ID=np.ones(len(c),int);body=~arm&(Y>.80)&(Y<1.50);col[body]=INK*1.1;ID[body]=2;sl=arm&~hand;col[sl]=INK*1.3;ID[sl]=2;st=~arm&(Y<.672);col[st]=INK*1.2;ID[st]=2;lace=~arm&(Y>.652)&(Y<.682);col[lace]=SIL;ID[lace]=2
     for i in(1,2):m=(ID==i)&~foot&~head&(keep|body|lace|sl);H.add(H.v0,H.F0[m],col[m],W,i)
