@@ -1,13 +1,14 @@
 """大鎌の子(デザインは未確定の試作)。CC0のドレス(Darkness_Shibu)を黒・銀・深紫に塗り替え、裾を裂いてスリットを入れ、銀髪・ヴェール・大鎌を足す
 使い方: LOOK=reaper VITA=Darkness_Shibu.vrm BODY=素体.glb ... python3 dress.py ..."""
 import numpy as np
+from scipy.ndimage import gaussian_filter as GF
 HX=lambda s:np.array([int(s[i:i+2],16) for i in(0,2,4)],float)/255
 V=lambda *a:np.array(a,float);unit=lambda v:v/(np.linalg.norm(v)+1e-9);ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-INK,VIO,LAV,SIL,BONE,HAI,HAD,GLO=[HX(c) for c in('1a1526','44286e','8a63c4','c8c9de','efe8d8','eceaf6','9d98bd','b98cff')];HEAD=1.10
+INK,VIO,LAV,SIL,BONE,HAI,HAD,GLO=[HX(c) for c in('221b36','5a3692','8a63c4','c8c9de','efe8d8','eceaf6','9d98bd','b98cff')];HEAD=1.10
 def paint(a,mt):
-    c=a[...,:3];y=c@V(.3,.59,.11);R,G,B=[c[...,k] for k in range(3)];al=a[...,3].copy()
+    c=a[...,:3];y=c@V(.3,.59,.11);y=GF(y,4)*.8+y*.2;R,G,B=[c[...,k] for k in range(3)];al=a[...,3].copy()
     if 'Tops' in mt:
-        t=ss(.10,.70,y)[...,None];o=INK+(VIO-INK)*np.clip(t*1.7,0,1);o=o+(LAV-o)*np.clip(t*1.7-1.05,0,1)*.8;red=ss(.05,.13,R-np.maximum(G,B))[...,None];o=o*(1-red)+SIL*.92*red;cream=((R>B+.08)&(y>.42))[...,None];o=np.where(cream,BONE,o)
+        t=ss(.10,.70,y)[...,None];o=INK+(VIO-INK)*np.clip(t*1.7,0,1);o=o+(LAV-o)*np.clip(t*1.7-1.05,0,1)*.8;red=ss(.05,.13,R-np.maximum(G,B))[...,None];o=o*(1-red)+(VIO*.35+LAV*.65)*red;cream=((R>B+.08)&(y>.42))[...,None];o=np.where(cream,BONE,o)
     elif 'Shoes' in mt:o=INK+(SIL-INK)*ss(.30,.75,y)[...,None]
     else:
         dark=y<.50;al=np.where(dark,al,0);o=INK*1.15+(VIO-INK)*np.clip((y-.08)/.4,0,1)[...,None]
@@ -31,6 +32,7 @@ def finish(CL,H,M,W,keep):
         if 'Tops' in q['mt']:
             x,y=q['x'][:,0],q['x'][:,1];sk=(y<1.02)&(abs(x)<.42);lg=ss(1.0,.62,y)*.55*sk;R=ss(-.09,.09,x);w=q['W'];hp=np.zeros(len(H.BN));hp[H.IX['C_Hips']]=1;w[sk]=hp
             w[sk]*=(1-lg[sk])[:,None];w[sk,H.IX['R_UpperLeg']]+=lg[sk]*R[sk];w[sk,H.IX['L_UpperLeg']]+=lg[sk]*(1-R[sk]);q['sk']=sk
+    M.RIM=V(.34,.27,.44);M.TRAIL=(1.02,.45,1.04,'b98cff')     # 暗い服が背景に沈まないように縁を明るく
     H.PIECES.clear();c=H.v0[H.F0].mean(1);arm=W[:,[i for i,k in enumerate(H.BN) if 'Arm' in k or 'Hand' in k or k[2:5] in('Mid','Ind','Rin','Lit')]].sum(1)[H.F0].mean(1)>.5;x,Y,z=c.T
     hand=W[:,[i for i,k in enumerate(H.BN) if 'Hand' in k or k[2:5] in('Mid','Ind','Rin','Lit')]].sum(1)[H.F0].mean(1)>.4;foot=(H.v0[:,1]<.13)[H.F0].any(1);head=(H.v0[:,1]>1.715)[H.F0].any(1);col=np.tile(H.SKIN,(len(c),1));ID=np.ones(len(c),int);body=~arm&(Y>.80)&(Y<1.50);col[body]=INK*1.1;ID[body]=2;sl=arm&~hand;col[sl]=INK*1.3;ID[sl]=2;st=~arm&(Y<.672);col[st]=INK*1.2;ID[st]=2;lace=~arm&(Y>.652)&(Y<.682);col[lace]=SIL;ID[lace]=2
     for i in(1,2):m=(ID==i)&~foot&~head&(keep|body|lace|sl);H.add(H.v0,H.F0[m],col[m],W,i)

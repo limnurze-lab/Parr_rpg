@@ -12,7 +12,7 @@ BLACK,INK2,CRIM,RUBY,GOLD_,PALE,WHITE,GLOW=[HX(c) for c in('17131f','2c2438','8e
 class Bones:   # VRMを使わず、骨の位置だけで同じポーズ処理を使う時の入れ物
     def __init__(s,n,par):s.n=n;s.par=par;s.acc=None
 G=Glb(os.environ['VITA']) if 'VITA' in os.environ else Bones([],{});_a=G.acc;_c={}
-WD=dict(hip=1.12,th=1.17,sh=1.10,head=.95);IVORY=False;HAIRHI='b79ad8'
+WD=dict(hip=1.12,th=1.17,sh=1.10,head=.95);IVORY=False;HAIRHI='b79ad8';RIM=V(.20,.13,.26);TRAIL=(1.36,.7,1.38,'ff4f86')
 def acc(i):
     if i not in _c:_c[i]=_a(i)
     return _c[i]
@@ -50,7 +50,7 @@ def pose(q):
     for n,sg in(('R',1),('L',-1)):
         A,o,t=T['J_Bip_C_UpperChest'];up=V(*q.get('sh'+n,(0,0,0)))*.8;put(n+'_Shoulder',A,t+A@(bn(n+'_Shoulder')-o)+up*.4);sh=t+A@(bn(n+'_UpperArm')-o)+up
         l1,l2=[np.linalg.norm(bn(n+b)-bn(n+a)) for a,b in(('_UpperArm','_LowerArm'),('_LowerArm','_Hand'))];ka=.560/(l1+l2);ha=V(*q['hand'+n])+dy
-        two=n=='L' and np.linalg.norm(ha-(V(*q['grip'])+dy-d*.13))<.04
+        two=n=='L' and bool(q.get('two') or np.linalg.norm(ha-(V(*q['grip'])+dy-d*.13))<.04)
         if two:ha=ha+(gp-(V(*q['grip'])+dy))
         el=ik(sh,ha,l1*ka,l2*ka,q['elb'+n]);F=unit(ha-el);h1=el+F*l2*ka;ex=V(sg,0,0);bk=V(0,0,1);pl=unit(el-(sh+h1)/2+V(*q['elb'+n])*.02)
         put(n+'_UpperArm',aff(ex,bk,el-sh,pl,ka,s*1.0),sh);put(n+'_LowerArm',aff(ex,bk,h1-el,pl,ka,s*1.0),el)
@@ -202,7 +202,7 @@ def export(q,ph,f,trail=None):
     P=pose(q);bd=body(P);ex=extras(P,ph)
     if trail:
         g=[(V(a[0],a[1]+B['lift'],a[2])+P['dy'],unit(V(*b))) for a,b in trail][::-1];g[0]=(P['grip'],P['d']);n=len(g);v=[];ff=[];c=[]
-        for i,(a,b) in enumerate(g):u=i/(n-1);v+=[a+b*(1.36-.7*u**1.2),a+b*1.38];c+=[(WHITE*max(0,1-u*2.2)+HX('ff4f86')*min(1,u*2.2))]*2
+        for i,(a,b) in enumerate(g):u=i/(n-1);v+=[a+b*(TRAIL[0]-TRAIL[1]*u**1.2),a+b*TRAIL[2]];c+=[(WHITE*max(0,1-u*2.2)+HX(TRAIL[3])*min(1,u*2.2))]*2
         for i in range(n-1):ff+=[[2*i,2*i+1,2*i+3],[2*i,2*i+3,2*i+2]]
         ex.append((*smooth(v,ff,c),8))
     grp=[];buf=[]
@@ -224,7 +224,7 @@ def post(f,t):
     A,L,Z=[np.array(Image.open(f'{f}_{t}{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)
     ID=np.round(L[...,0]/20).astype(int);l=L[...,1]/255;sp=L[...,2]>=127;r=np.where(sp,0,L[...,2]/255);c=A/255;sh=l<np.choose(np.clip(ID,0,9),[0,.50,.55,.45,.52,0,0,0,0,.25]);dk=(l<.27)&(ID!=9)&(ID!=8)
     sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));iv=((ID==2)&(c.min(-1)>.62)&IVORY)[...,None];k=np.where(iv&dk[...,None],[.60,.50,.62],np.where(iv&sh[...,None],[.84,.76,.80],k));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));c=c*k
-    glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX(HAIRHI)*.4,c);c=c+(r>.30)[...,None]*V(.20,.13,.26)*(ID!=8)[...,None]
+    glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX(HAIRHI)*.4,c);c=c+(r>.30)[...,None]*RIM*(ID!=8)[...,None]
     I=bk(ID)[...,0];cnt=np.stack([(I==i).sum(-1) for i in range(10)],-1).astype(float);on=cnt[...,1:].sum(-1)>=7;cnt[...,0]=0;cnt[...,3]*=1.4;K=cnt.argmax(-1);m=(I==K[...,None])[...,None];C=(bk(c)*m).sum(2)/np.maximum(m.sum(2),1)
     # 材質内で一番近い実際の色を拾い、線をくっきり残す
     df=np.abs(bk(c)-C[:,:,None]).sum(-1)+(~m[...,0])*9;C=np.take_along_axis(bk(c),df.argmin(-1)[...,None,None],2)[:,:,0]*.7+C*.3
