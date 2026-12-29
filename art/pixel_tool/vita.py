@@ -9,7 +9,10 @@ from mocap import Glb
 from model_cross import push,torn
 HX=lambda s:np.array([int(s[i:i+2],16) for i in(0,2,4)],float)/255
 BLACK,INK2,CRIM,RUBY,GOLD_,PALE,WHITE,GLOW=[HX(c) for c in('17131f','2c2438','8e1230','d3223f','e0a848','ffe9b0','f4f0fa','ff5a6e')]
-G=Glb(os.environ['VITA']);_a=G.acc;_c={}
+class Bones:   # VRMを使わず、骨の位置だけで同じポーズ処理を使う時の入れ物
+    def __init__(s,n,par):s.n=n;s.par=par;s.acc=None
+G=Glb(os.environ['VITA']) if 'VITA' in os.environ else Bones([],{});_a=G.acc;_c={}
+WD=dict(hip=1.12,th=1.17,sh=1.10,head=.95);IVORY=False;HAIRHI='b79ad8'
 def acc(i):
     if i not in _c:_c[i]=_a(i)
     return _c[i]
@@ -37,11 +40,11 @@ def pose(q):
     ank=bn('L_Foot')[1]*s;dy=V(0,ank-.08-B['lift'],0)+V(0,.0,0);H=H+dy;Ch=Ch+dy;nb=nb+dy
     mid=(bn('L_UpperLeg')+bn('R_UpperLeg'))/2;hp=H+V(0,-.05,0)
     def put(n,A,t,o=None):T['J_Bip_'+n]=(A,bn(n) if o is None else o,t)
-    Ah=Rh*s;T['J_Bip_C_Hips']=(Ah@np.diag([1.12,1,1.12]),bn('C_Hips'),hp+Ah@(bn('C_Hips')-mid))
+    Ah=Rh*s;T['J_Bip_C_Hips']=(Ah@np.diag([WD['hip'],1,WD['hip']]),bn('C_Hips'),hp+Ah@(bn('C_Hips')-mid))
     p0=hp+Ah@(bn('C_Hips')-mid);wa=(H+Rh@V(0,.12,0)+Ch+Rc@V(0,-.14,0))/2;c=[p0,wa,nb];L0=np.linalg.norm(bn('C_Neck')-bn('C_Hips'))
     bz=lambda u:(1-u)**2*p0+2*u*(1-u)*(wa*1.0)+u*u*nb
     for n,r in(('C_Spine',.25),('C_Chest',.6),('C_UpperChest',1.)):u=(bn(n)[1]-bn('C_Hips')[1])/(bn('C_Neck')[1]-bn('C_Hips')[1]);put(n,slerp(Rh,Rc,r)*s,bz(u)+slerp(Rh,Rc,r)@V(0,0,(bn(n)-bn('C_Hips'))[2]*s))
-    A,o,t=T['J_Bip_C_UpperChest'];put('C_Neck',slerp(Rc,Rn,.4)*s,t+A@(bn('C_Neck')-o));A,o,t=T['J_Bip_C_Neck'];hs=s*.95;put('C_Head',Rn*hs,t+A@(bn('C_Head')-o));cap=[]
+    A,o,t=T['J_Bip_C_UpperChest'];put('C_Neck',slerp(Rc,Rn,.4)*s,t+A@(bn('C_Neck')-o));A,o,t=T['J_Bip_C_Neck'];hs=s*WD['head'];put('C_Head',Rn*hs,t+A@(bn('C_Head')-o));cap=[]
     out=dict(H=H,Rh=Rh,Rc=Rc,Rn=Rn,s=s,hs=hs,nb=nb,Ch=Ch,dy=dy)
     d=unit(V(*q['sword']));gp=V(*q['grip'])+dy;cap+=[(hp+Rh@V(-.07,.03,.0),hp+Rh@V(.07,.03,.0),.135,.135,1),(hp+Rh@V(0,.12,0),wa,.115,.10,1)]
     for n,sg in(('R',1),('L',-1)):
@@ -66,7 +69,7 @@ def pose(q):
                 if i<3:t0=t0+AH@R_@(bn(f'{n}_{fi}{i+1}')-bn(f'{n}_{fi}{i}'))
         hj=hp+Ah@(bn(n+'_UpperLeg')-mid);an=V(*q['foot'+n])+dy;l1,l2=[np.linalg.norm(bn(n+b)-bn(n+a)) for a,b in(('_UpperLeg','_LowerLeg'),('_LowerLeg','_Foot'))];kl=2*B['leg']*1.02/(l1+l2)
         kn=ik(hj,an,l1*kl,l2*kl,q['knee'+n]);sh1=kn+unit(an-kn)*l2*kl;pl=unit(kn-(hj+an)/2+V(*q['knee'+n])*.02);dn=lambda a,b:bn(n+b)-bn(n+a)
-        put(n+'_UpperLeg',aff(dn('_UpperLeg','_LowerLeg'),V(0,0,-1),kn-hj,pl,kl,s*1.17),hj);put(n+'_LowerLeg',aff(dn('_LowerLeg','_Foot'),V(0,0,-1),sh1-kn,pl,kl,s*1.10),kn)
+        put(n+'_UpperLeg',aff(dn('_UpperLeg','_LowerLeg'),V(0,0,-1),kn-hj,pl,kl,s*WD['th']),hj);put(n+'_LowerLeg',aff(dn('_LowerLeg','_Foot'),V(0,0,-1),sh1-kn,pl,kl,s*WD['sh']),kn)
         to=V(*q['toe'+n]);put(n+'_Foot',aff(dn('_Foot','_ToeBase'),V(0,1,0),to,unit(kn-sh1),s,s),sh1);cap+=[(hj,kn,.095,.062,1),(kn,sh1,.062,.045,1)]
     out.update(grip=gp,d=d,flat=V(*q['flat']),cap=cap,T=T,q=q)
     # 服のすそ: 布の揺れの線に合わせて振る
@@ -220,8 +223,8 @@ def post(f,t):
     """影は2段、影色は赤紫寄り。ドットは材質ごとの平均色でぼかさずに作る"""
     A,L,Z=[np.array(Image.open(f'{f}_{t}{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)
     ID=np.round(L[...,0]/20).astype(int);l=L[...,1]/255;sp=L[...,2]>=127;r=np.where(sp,0,L[...,2]/255);c=A/255;sh=l<np.choose(np.clip(ID,0,9),[0,.50,.55,.45,.52,0,0,0,0,.25]);dk=(l<.27)&(ID!=9)&(ID!=8)
-    sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));c=c*k
-    glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX('b79ad8')*.4,c);c=c+(r>.30)[...,None]*V(.20,.13,.26)*(ID!=8)[...,None]
+    sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));iv=((ID==2)&(c.min(-1)>.62)&IVORY)[...,None];k=np.where(iv&dk[...,None],[.60,.50,.62],np.where(iv&sh[...,None],[.84,.76,.80],k));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));c=c*k
+    glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX(HAIRHI)*.4,c);c=c+(r>.30)[...,None]*V(.20,.13,.26)*(ID!=8)[...,None]
     I=bk(ID)[...,0];cnt=np.stack([(I==i).sum(-1) for i in range(10)],-1).astype(float);on=cnt[...,1:].sum(-1)>=7;cnt[...,0]=0;cnt[...,3]*=1.4;K=cnt.argmax(-1);m=(I==K[...,None])[...,None];C=(bk(c)*m).sum(2)/np.maximum(m.sum(2),1)
     # 材質内で一番近い実際の色を拾い、線をくっきり残す
     df=np.abs(bk(c)-C[:,:,None]).sum(-1)+(~m[...,0])*9;C=np.take_along_axis(bk(c),df.argmin(-1)[...,None,None],2)[:,:,0]*.7+C*.3
@@ -239,7 +242,7 @@ def atlas(F,f):
     from bake import save;from scipy.spatial import cKDTree;px=np.concatenate([x[x[...,3]>0][:,:3][::7] for x in F]);px=px[:len(px)//512*512].reshape(-1,512,3);pal=np.array(Image.fromarray(px).quantize(150,method=Image.Quantize.MEDIANCUT,dither=0).getpalette()[:450]).reshape(-1,3);pal=np.vstack([pal,[[14,9,30]]]);T=cKDTree(pal);h,w=F[0].shape[:2];o=np.zeros((h*((len(F)+7)//8),w*8,4),np.uint8)
     for i,x in enumerate(F):y=x.copy();m=x[...,3]>0;y[m,:3]=pal[T.query(x[m][:,:3])[1]];o[i//8*h:i//8*h+h,i%8*w:i%8*w+w]=y
     save(o,f)
-if __name__=='__main__':
+def main():
     from multiprocessing import Pool
     T3,D,*N=[a for a in sys.argv[1:] if a[:2]!='--'];CN='--cine' in sys.argv;os.makedirs(D,exist_ok=True);an=importlib.import_module(os.environ.get('MOTION','anim6'))
     FR=[(f'cine_{i:02d}',*c[:3]) for i,c in enumerate(an.CINE)] if CN else [(f'{f[0]}_{f[1]:02d}',*f[2:]) for f in an.FR]
@@ -256,3 +259,4 @@ if __name__=='__main__':
         for i,f in enumerate(FR):j.setdefault(f[0].rsplit('_',1)[0],[]).append(i)
         json.dump(j,open(D+'/anim.json','w'));json.dump(an.DUR,open(D+'/dur.json','w'))
     print(len(FR),[os.path.getsize(f'{D}/atlas_{t}.png')//1024 for t in('x' if CN else 'fc')],'KB')
+if __name__=='__main__':main()
