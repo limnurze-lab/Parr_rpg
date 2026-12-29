@@ -37,15 +37,21 @@ R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;
 if(CINE){const N=CINE.dur.length,ct=new THREE.Texture(),im=new Image();im.onload=()=>{ct.image=im;ct.needsUpdate=true};im.src=CINE.src;ct.minFilter=ct.magFilter=THREE.NearestFilter;ct.generateMipmaps=false;
 const sty=document.createElement('style');sty.textContent='body.cine #cue,body.cine #win,body.cine #aim,body.cine #ring{visibility:hidden}';document.head.appendChild(sty);
 const fr=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{a:{value:0},s:{value:new THREE.Vector2()},k:{value:0}},vertexShader:vs,fragmentShader:`uniform float a,k;uniform vec2 s;varying vec2 u;void main(){vec2 p=(floor(u*s)+.5)/s-vec2(.5,.52);float r=length(p*vec2(.8,1.)),g=floor(atan(p.y,p.x)*26.),h=fract(sin(g*12.9+k*7.7)*43758.5);if(r<.30+h*.35||h<.55||a<.01)discard;gl_FragColor=vec4(1.,.86,.93,a);}`}),fs2=quad(fr);
-let i=-1,e=0,seen=0,z0=0,y0=0,boom=0;const len=CINE.dur;
-const start=()=>{i=seen&&ehp>dmg(35)?CINE.short:0;seen=1;e=0;boom=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
+let i=-1,e=0,full=0,bt=0,boom=0;const len=CINE.dur;
+const start=()=>{i=full?0:CINE.short;e=0;boom=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
 const end=()=>{i=-1;zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();if(ch!==null)go('charge');else{let s=0;for(let k=0;k<DUR.landHold;k++)s+=DUR.land[k];go('land',s)}};
 const sp1=setPose;setPose=(p,d)=>{const f=fin,was=i;sp1(p,d);if(was<0&&f&&p==='parry'&&br>=100)start()};
+// ひざまずき中は長押しで溜める。最大まで溜めて離すと全編、途中で離すと短縮版
+const ready=()=>brk&&!fin&&!over,btn=x=>x.target.closest&&x.target.closest('button'),press=()=>{held=true;down=null;soft=null;if(ch===null){ch=t;go('charge')}},release=()=>{held=false;full=t-ch>=st.ct;ch=null;brk=0;fin=t+.25;setPose('parry',.3)};
+addEventListener('pointerdown',x=>{if(ready()&&!btn(x)){press();x.preventDefault();x.stopImmediatePropagation()}},true);
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,x=>{if(ready()&&ch!==null){release();x.stopImmediatePropagation()}},true));
+['keydown','keyup'].forEach(n=>addEventListener(n,x=>{if(!ready()||x.code!=='Space')return;if(n==='keydown'){if(!x.repeat)press()}else if(ch!==null)release();else return;x.preventDefault();x.stopImmediatePropagation()},true));
 addEventListener('pointerdown',x=>{if(i>=0&&!(x.target.closest&&x.target.closest('button'))){held=true;x.preventDefault();x.stopImmediatePropagation()}},true);
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,x=>{if(i>=0){held=false;down=null;x.stopImmediatePropagation()}},true));
 ['keydown','keyup'].forEach(n=>addEventListener(n,x=>{if(i>=0&&/^(Space|Arrow)/.test(x.code)){if(x.code==='Space')held=n==='keydown';x.preventDefault();x.stopImmediatePropagation()}},true));
 const hero0=R.render;let lr=performance.now();window.cineAt=()=>i;
-R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lr)/1000);lr=now;if(i<0||!ct.image)return hero0(s,c);
+R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lr)/1000);lr=now;if(ready()){if(!bt)bt=t;if(ch===null&&held&&t>bt+.3)press();const c1=ch===null?0:Math.min(1,(t-ch)/st.ct);if(ch!==null)shake=Math.max(shake,c1*.03);$('msg').textContent=ch===null?'長押しで決め技！':c1<1?'溜め '+Math.round(c1*100)+'%':'離せ!';msgT=.1}else bt=0;
+if(i<0||!ct.image)return hero0(s,c);
 e+=rd;while(i<N&&e>=len[i]){e-=len[i];i++;if(i===CINE.hit){t=fin+.001;stop=0;boom=1}}
 if(i>=N){end();return hero0(s,c)}
 if(boom===1&&stop>.05){boom=2;sparks.forEach(q=>{if(q.v.lengthSq()){q.m.position.add(new THREE.Vector3(-.1,-.6,-1.7));q.life=.7}else{q.m.position.set(.1,1.2,-1.1);q.life=.3}})}
