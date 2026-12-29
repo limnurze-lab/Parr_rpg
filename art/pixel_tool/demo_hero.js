@@ -19,7 +19,7 @@ const st0=strike;strike=()=>{striking=ch!==null;st0();striking=false};
 const dg0=dodge;dodge=d=>{const s=side;dg0(d);if(side!==s&&side===d*1.1)go(d>0?'dodgeR':'dodgeL')};
 function frameOf(){if(cur==='idle')return ANIM.idle[Math.floor(T*9)%12];const D=DUR[cur];let e=el,i=0;while(i<D.length&&e>=D[i])e-=D[i++];
 if(cur==='charge'){if(ch===null)go('idle');if(i>=3)return ANIM.charge[3+Math.floor(e/((t-(ch||0))>=st.ct?.035:.075))%4];return ANIM.charge[i]}
-if(cur==='land'&&over)i=Math.min(i,5);if(i>=D.length){go('idle');return ANIM.idle[Math.floor(T*9)%12]}return ANIM[cur][i]}
+if(cur==='land'&&over)i=Math.min(i,DUR.landHold||5);if(i>=D.length){go('idle');return ANIM.idle[Math.floor(T*9)%12]}return ANIM[cur][i]}
 const v3=new THREE.Vector3(),pr3=(x,y,z)=>{v3.set(x,y,z).project(C);return[(v3.x+1)/2,(v3.y+1)/2]};
 const bc=new THREE.PerspectiveCamera(50,390/844,.1,60);bc.position.set(1.05,2.05,4.7);bc.lookAt(.15,1.25,-.6);bc.updateMatrixWorld();const bh=new THREE.Vector3(0,1,1).project(bc).y-new THREE.Vector3(0,0,1).project(bc).y;
 const rr0=R.render.bind(R),rr=(s,c)=>{if(!window.__skip)rr0(s,c)};
