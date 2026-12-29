@@ -61,7 +61,7 @@ def grid(g,cf):
         for j in range(b-1):k=i*b+j;f+=[[k,k+1,k+b],[k+1,k+b+1,k+b]];c+=[cf(i,j)]*2
     return g.reshape(-1,3),np.array(f),np.array(c)
 def extras(P,ph,H,M):
-    q=P['q'];dy=P['dy'];Rh=P['Rh'];out=scythe(P['grip'],P['d'],P['flat'],M);hp=P['H']+V(0,-.05,0);X=Rh@V(1,0,0);cap=caps(P,H);h=lambda x,y,z:hp+Rh@V(x,y,z)
+    q=P['q'];dy=P['dy'];Rh=P['Rh'];out=scythe(P['grip']-P['d']*q.get('slide',0),P['d'],P['flat'],M);hp=P['H']+V(0,-.05,0);X=Rh@V(1,0,0);cap=caps(P,H);h=lambda x,y,z:hp+Rh@V(x,y,z)
     cl={k:[V(*x)+dy for x in q['cloth'+k]] for k in 'LR'};mid=[(a+b)/2 for a,b in zip(cl['L'],cl['R'])];ex=lambda l,k:l+[l[-1]+(l[-1]-l[-2])*k]
     tl=lambda x,k,m:ex([h(x*.8,.130,.125-abs(x)*.3),h(x,.03,.215-abs(x)*.3)]+[a*(1-m)+b*m+Rh@V(x*.6,0,.05) for a,b in zip(cl[k],mid)],2.0)
     def rag(seed,c0,c1):

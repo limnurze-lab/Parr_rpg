@@ -202,7 +202,7 @@ def export(q,ph,f,trail=None):
     P=pose(q);bd=body(P);ex=extras(P,ph)
     if trail:
         g=[(V(a[0],a[1]+B['lift'],a[2])+P['dy'],unit(V(*b))) for a,b in trail][::-1];g[0]=(P['grip'],P['d']);n=len(g);v=[];ff=[];c=[]
-        for i,(a,b) in enumerate(g):u=i/(n-1);v+=[a+b*(TRAIL[0]-TRAIL[1]*u**1.2),a+b*TRAIL[2]];c+=[(WHITE*max(0,1-u*2.2)+HX(TRAIL[3])*min(1,u*2.2))]*2
+        for i,(a,b) in enumerate(g):u=i/(n-1);a=a-b*q.get('slide',0);v+=[a+b*(TRAIL[0]-TRAIL[1]*u**1.2),a+b*TRAIL[2]];c+=[(WHITE*max(0,1-u*2.2)+HX(TRAIL[3])*min(1,u*2.2))]*2
         for i in range(n-1):ff+=[[2*i,2*i+1,2*i+3],[2*i,2*i+3,2*i+2]]
         ex.append((*smooth(v,ff,c),8))
     grp=[];buf=[]
