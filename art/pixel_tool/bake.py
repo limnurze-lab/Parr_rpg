@@ -4,13 +4,16 @@ import sys,os,json,subprocess,glob,numpy as np
 from multiprocessing import Pool
 from PIL import Image
 from scipy.ndimage import binary_dilation
-import anim,model
+import anim,importlib
+model=importlib.import_module(os.environ.get('HERO','model'))   # HERO=model_cross で衣装案を切り替え
 T,D=sys.argv[1:3];PICK=[a for a in sys.argv[3:] if a!='--post']
 hx=lambda s:[[int(c[i:i+2],16) for i in(0,2,4)] for c in s.split()]
 RAMP=np.array([hx(s) for s in('000000 000000 000000 000000 000000',
  '5a2c4a a3546a d98a7a f3bd98 ffe6c4','0c0920 171433 262452 3f4582 8696d0','3a0a2c 7a1236 b8213f e2474a ff8a6a','5b4668 9c8296 d3b9ae f1e0c6 fffbe8','4c4268 857896 bfb2b8 e8dccf fffaf0',
  '3f2430 7a4a30 b5802f e6bc55 fff0a8','2d2d55 5a6090 939fc2 d0dbea ffffff','1e1020 3a1f2a 5c3532 8a5540 b98058','7a1a6a d0307a ff5a9a ffb0c8 ffffff')])
 RIM=np.array(hx('000000 ff9ab0 9a5ad0 ff7a90 ffd0e8 e8a0d8 ffd890 d8b0ff a05a80 ffffff'))
+for k,v in getattr(model,'RAMPS',{}).items():RAMP[k]=hx(v)
+for k,v in getattr(model,'RIMS',{}).items():RIM[k]=hx(v)[0]
 B4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-.47
 def mk(a):
     n,i,q,ph,t=a;p,nn,m=model.model(q,ph,t);np.concatenate([p.ravel(),nn.ravel(),m]).astype('f4').tofile(f'{D}/{n}_{i:02d}.bin')

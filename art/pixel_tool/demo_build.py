@@ -6,4 +6,5 @@ a="reset();hitT=Infinity;$('msg').textContent='';requestAnimationFrame(frame);";
 h=h.replace(a,f"const ATLAS={{f:'{b('f')}',c:'{b('c')}'}},ANIM={open(D+'/anim.json').read()};\n"+open(H+'/demo_hero.js',encoding='utf-8').read()+a)
 h=h.replace('<title>パリィ手応えデモ</title>','<title>主人公モーション試作</title>').replace('<b>タップで開始</b>','<b>タップで開始</b><small>試作版: 主人公だけ作り込み。敵と背景は仮</small>')
 h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。3Dから作ったドット絵の女剣士を操作し、パリィ、溜め、反撃、決め技、回避の動きを確かめられる。ドットの細かさを切り替えられる。スマホ縦画面向けのゲーム。">',h)
+if os.environ.get('HERO')=='model_cross':h=h.replace('ドット絵の女剣士','黒革と深紅の衣装のドット絵の女剣士')
 open(O,'w',encoding='utf-8').write(h)
