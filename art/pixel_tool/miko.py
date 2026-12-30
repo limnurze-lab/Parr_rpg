@@ -59,7 +59,7 @@ def katana(g,d,s,M,L=.88,tip=1):
     """反りのある細身の刀。s=刃の側"""
     n=np.cross(d,s);T=np.linspace(0,1,14);v=np.zeros((2,14,3,3));o=[]
     for i,t in enumerate(T):
-        c=g+d*(.10+L*t)-s*(.07*(t*L/.88)**2);w=.026*(1-ss(.88,1.,t)*.95*tip)*(1 if tip else .82)
+        c=g+d*(.10+L*t)-s*(.07*((t*L/.88)**2-(0 if tip else t*(L/.88)**2)));w=.026*(1-ss(.88,1.,t)*.95*tip)*(1 if tip else .82)
         for j,e in enumerate((-1,.15,1)):
             for k,sg in enumerate((1,-1)):v[k,i,j]=c+s*e*w+n*sg*.013*(j==1)
     for k in(0,1):vv,f,c=grid(v[k],lambda i,j:(HX('8f8fae'),HX('ffffff'))[j] if i else GLD);p=M.smooth(vv,f,np.zeros((len(vv),3)));o.append((p[0],p[1],np.repeat(c,3,0),3))

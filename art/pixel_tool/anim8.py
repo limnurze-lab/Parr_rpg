@@ -25,8 +25,13 @@ def sheet_(n,M,d,modes,first={},tr={},end=True):
 held=lambda i:('held',)
 S['idle']=[(tag(spine(ready(2.5*i/12)),'held'),TAU*i/12,None) for i in range(12)]
 # 溜め: 柄を握ったまま、腰を深く沈めて静止
-deep=lambda t=.16:iai(U.pose(RB,t,x=.20,z=-.06,yaw=-58.))
-M=mv([(0,J0),(.14,iai(U.pose(RB,.08,x=.16,z=-.05,yaw=-58.))),(.34,deep(.15)),(.60,deep())],.0001)
+# (ヨーイドンの構え: 足は前後にずらして一直線気味、後ろの膝は床すれすれ、上体を前へ畳んで顔だけ敵へ)
+from cinepose import make
+YO=(.485,50,14)     # 腰の高さ, 上体の倒し, ひねり
+def deep(t=.16,k=1.):     # k=沈み込む度合い
+    b=(t-.16)*1.2;h=J0['hip'][1];q=make(J0,(.0,h+(YO[0]+b-h)*k,.02*k),YO[1]*k,YO[2]*k,0,(-6*k,-6*k,0),(.075,0,-.27*k),(-.065,.085*k,.36*k))
+    q.update(kneeR=tuple(unit(V(.10,.35,-1))),kneeL=tuple(unit(V(-.04,-.55,-1))),toeL=(-.02,-.75*k-.1,-1),elbR=tuple(unit(V(.8,-.35,-.1))),elbL=tuple(unit(V(-.75,.15,.65))));return iai(q)
+M=mv([(0,J0),(.14,deep(.16,.55)),(.34,deep(.150,1.04)),(.60,deep())],.0001)
 sheet_('charge',M,[.05,.06,.06,.06,.08,.10,.10],held,end=False)
 for j in range(4):S['charge'].append((tag(spine(deep(.16+.004*np.sin(TAU*j/4)))|{c:M.at(.6,False)[c] for c in('hair','clothL','clothR')},'held'),j,None))
 # 反撃: 一瞬で抜いて横に払い、振り抜いた形で止める → 納刀
