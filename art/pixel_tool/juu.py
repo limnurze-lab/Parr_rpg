@@ -5,7 +5,7 @@ import kama as k,anim6 as A
 from kama import np,M,v,ID,DT,Pool,json,os,Image
 from vita import V,unit,rot,HX,slerp
 from mocap import euler
-WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=4.75
+WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=5.25
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def musket(g,d,up):
     """g=握り d=銃口の向き up=上。黒い木の銃床、銀の銃身と帯、銃口の下に十字"""
@@ -56,7 +56,8 @@ KEY=np.array([
  [2.10,-.10,-.03, -3,-13, 31,  .44,-.08, .06, -.55, .04,-.08,-1174,.28],
  [2.20,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1168,.28],
  [2.38,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1170,.28]])
-PASS=1.32;HIT=(.30,1.52,2.38+.30);KF=PC(KEY[:,0],KEY[:,1:]);T1=2.38;T2,T3_,T4,FIRE=T1+.64,T1+.92,T1+1.10,T1+1.34
+PASS=1.32;HIT=(.30,1.52,2.38+(.17 if os.environ.get('TURN','waist')=='waist' else .30));KF=PC(KEY[:,0],KEY[:,1:]);T1=2.38;TURN=os.environ.get('TURN','waist')     # waist=銃だけ腰の周りを回す body=体ごと薙ぐ
+D_=1.15 if TURN=='waist' else .64;T2,T3_,T4,FIRE=T1+D_,T1+D_+.28,T1+D_+.46,T1+D_+.70
 def lean(q,f,side,tw):     # 腰から上を、骨盤を支点に倒す・ひねる
     R=Ro.from_euler('yxz',[tw,-f,-side],degrees=True).as_matrix();q=dict(q);q['chest']=tuple(R@V(*q['chest']))
     q['chestR']=tuple(euler(R@rot(*q['chestR'])));q['hipR']=tuple(euler(Ro.from_euler('yxz',[tw*.45,-f*.25,-side*.3],degrees=True).as_matrix()@rot(*q['hipR'])));q['headR']=tuple(euler(Ro.from_euler('yxz',[tw*.35,-f*.55,-side*.4],degrees=True).as_matrix()@rot(*q['headR'])));return q
@@ -67,12 +68,21 @@ def drill(t):
 def sweep(t):
     u=np.clip((t-T1)/(T2-T1),0,1);w=u**1.35*(1-.0*u);y=-360*w;Y=rot(y,0,0);q=K.pose('2H_Melee_Attack_Spinning',(w%1)*.667,x=.02,z=-.06);q['hip']=(q['hip'][0]*.4,q['hip'][1]-.02,q['hip'][2]*.4);q['chest']=tuple(Y@Ro.from_euler('x',-26*np.sin(np.pi*min(1,u*1.05)),degrees=True).as_matrix()@Y.T@V(*q['chest']))
     d=unit(Y@V(-1,-.10-.16*np.sin(np.pi*u),-.25));return put(q,V(.40,-.02,.12)*(1-ss(.7,1,u))+V(.05,-.05,-.40)*ss(.7,1,u),V(-.52,-.06,-.14)*(1-ss(.7,1,u))+V(-.10,-.02,-.42)*ss(.7,1,u),d,V(0,1,0),.28,float(u<.93),Y)
+def around(b):     # 腰の周りの通り道。b=0 左, 90 前, 180 右, 270 背中
+    b=np.radians(b);return V(-np.cos(b)*.47,-.21,-np.sin(b)*(.42 if np.sin(b)>0 else .34))
+def waist(t):
+    """体は前を向いたまま、銃だけ腰の周りを1周と少し。前と背中で左右の手に渡す。腰は銃と反対へ逃がして重さを出す"""
+    u=np.clip((t-T1)/(T2-T1),0,1);b=450*(1-(1-u)**1.55);p=around(b);q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);w=np.sin(np.pi*min(1,u*1.02))**.5
+    q['hip']=(q['hip'][0]-p[0]*.20,q['hip'][1]-.05*w,q['hip'][2]-p[2]*.12);q=lean(q,-p[2]*28+3,p[0]*-30,-p[0]*42)
+    R=b if 90<=b<=270 else (90+(90-b)*.5 if b<90 else 540-b);L=b if b<90 or b>270 else 180-b;B=np.radians(b);d=V(np.sin(B),.10*np.cos(B)-.06,-np.cos(B));k_=ss(80,100,b)*(1-ss(260,280,b))
+    q=put(q,around(R),around(L),d,V(0,1,0),.28,1-k_);q['elbR']=tuple(unit(V(.8,.1,.6)));q['elbL']=tuple(unit(V(-.8,.1,.6)));return q
 def raise_(t):
     q=K.pose('2H_Ranged_Aiming',.02,yaw=6.);q['hip']=(q['hip'][0],q['hip'][1]+.04,q['hip'][2]);q=lean(q,-12,4,-6);q=put(q,(.20,.56,-.04),(-.10,.60,-.12),V(-.45,.86,.10),V(.86,.45,0),.05,0.);return q
+SW=waist if TURN=='waist' else sweep
 def at(t):
     if t<T1:return drill(t)
-    if t<T2:return blend(drill(T1),sweep(t),ss(T1,T1+.10,t))
-    if t<T3_:return blend(sweep(T2),raise_(t),ss(T2,T2+.20,t))
+    if t<T2:return blend(drill(T1),SW(t),ss(T1,T1+.10,t))
+    if t<T3_:return blend(SW(T2),raise_(t),ss(T2,T2+.20,t))
     r=lambda t:np.exp(-(t-FIRE)*5.5)*min(1,(t-FIRE)/.035) if t>FIRE else 0
     if t<FIRE:return blend(raise_(t),aim(t),ss(T3_,T4,t)**1.4)
     return blend(aim(t,r(t)),drill(0),ss(FIRE+.50,FIRE+.90,t))
