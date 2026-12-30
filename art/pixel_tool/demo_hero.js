@@ -46,7 +46,7 @@ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32Bu
 const wave=(w,big)=>{wv.forEach((m,k)=>{const q=w-k*.024;m.visible=w>=0&&q>=0&&q<.34;if(!m.visible)return;const s=(big?1.0:.82)*(.75+Math.min(1,q/.05)*.25)*(q>.2?1-(q-.2)*5:1);m.scale.set(s,s,s*1.15);m.position.set(.12,1.12+q*.9,1.0-q*(big?17:19));m.material.depthTest=q>.17});qm.uniforms.rd.value=w<0?0:Math.min(1,w/.03)*Math.max(0,1-Math.max(0,w-.16)/.28)*(big?.85:.7)};
 let wt=-1;let i=-1,e=0,full=0,bt=0,boom=0,kick=0,HT=CINE.hit,EN=N,tf=-1,ht=0,held1=0;const len=CINE.dur,X=CINE.x,STEP=X?-9:CINE.step;
 const start=()=>{i=full?0:CINE.short;if(X){[i,EN,HT]=full?X.full:X.short;$('cut').textContent=X.name[full?0:1];ht=0;wt=-1}e=0;boom=0;kick=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
-const end=()=>{i=-1;wave(-1);zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6);if(ch!==null)go('charge');else{T=0;go('idle')}};
+const end=()=>{i=-1;wave(-1);zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6);if(ch!==null)go('charge',ANIM.spin?.31:0);else if(ANIM.spin&&!over)go('spin',DUR.spin.slice(0,-4).reduce((a,b)=>a+b)-.35);else{T=0;go('idle')}};
 const sp1=setPose;setPose=(p,d)=>{const f=fin,was=i;sp1(p,d);if(was<0&&f&&p==='parry'&&br>=100)start()};
 // ひざまずき中は長押しで溜める。最大まで溜めて離すと全編、途中で離すと短縮版
 const ready=()=>brk&&!fin&&!over,btn=x=>x.target.closest&&x.target.closest('button'),press=()=>{held=true;down=null;soft=null;if(ch===null){ch=t;go('charge')}},release=()=>{held=false;full=t-ch>=st.ct;ch=null;brk=0;fin=t+.25;setPose('parry',.3)};
@@ -71,7 +71,7 @@ const back=i>=HT?Math.min(1,(i-HT)/8):0,B=over?1:Math.sin(back*Math.PI*.75);
 kick*=Math.exp(-rd*(i<STEP+3?1.5:9));
 if(i<HT){E.position.y+=(-.75-.17*kick-E.position.y)*(kick>.5?.6:.3);eb.rotation.x=.65+.10*kick;E.position.z=-1.8;ea.rotation.x=-.05}else{eb.rotation.x=over?.65-1.55*back:.65-1.0*B;E.position.z=over?-1.8-1.5*back:-1.8-.7*B;if(over)E.position.y=-.75*(1-back);ea.rotation.x=over?.8*back:.4*B}
 E.position.x*=.8;eb.rotation.y=0;blade.material.color.set('#8f86b8');blade.material.emissive.set('#000');
-draw(s,c)};
+E.visible=!(CINE.solo&&CINE.cam[i].p[2]<1);draw(s,c);E.visible=true};   // 前から写す間は敵を隠し、主人公だけを見せる
 function draw(s,c){const m=CINE.cam[i],O=m.o||[0,0,0],sh=i>=HT?.10*Math.exp(-(i-HT)*.45):i>=STEP&&i<STEP+3?.05:0,j=()=>(Math.random()-.5)*sh;
 C.fov=m.f;C.near=.05;C.updateProjectionMatrix();C.position.set(m.p[0]+O[0]+j(),m.p[1]+O[1]+j(),m.p[2]+O[2]);C.lookAt(m.l[0]+O[0],m.l[1]+O[1],m.l[2]+O[2]);C.rotateZ(m.r);C.updateMatrixWorld();
 if(rh!==422){rh=422;rw=Math.round(422*innerWidth/innerHeight);[rt1,rt2].forEach(q=>q.dispose());const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter};rt1=new THREE.WebGLRenderTarget(rw,rh,o);rt2=new THREE.WebGLRenderTarget(rw,rh,o)}

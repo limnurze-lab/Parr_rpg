@@ -67,7 +67,7 @@ class Rig:
                 for x,o,a,d,e,y in zip(i,O,Rp,d0,p-O,j):
                     a0,a1=u_(d),u_(e);c=np.cross(a0,a1);w=a0@a1;Q=np.eye(3)+(lambda z:z+z@z/(1+w+1e-6))(np.array([[0,-c[2],c[1]],[c[2],0,-c[0]],[-c[1],c[0],0]]));R[x]=Q@a;X[x]=o;R[y]=R[x];X[y]=o+R[x]@(P0[y]-P0[x])
         return R,X
-MS=[];TX={}
+MS=[];TX={};EX={}     # EX=顔の表情 {変形の名前:強さ}
 def paint(a):   # 緑→黒、桃→深紅、白→象牙、金はそのまま
     c=a[...,:3];l=c.mean(-1,keepdims=True);r,g,bl=[c[...,i:i+1] for i in(0,1,2)];G=np.clip((g-r-.02)/.08,0,1);Pk=np.clip((r-g-.04)/.16,0,1)*np.clip((bl-g+.03)/.05,0,1);Wt=np.clip((l-.80)/.12,0,1)*(1-Pk)
     c=c*(1-G)+(np.array([.10,.085,.125])+np.array([.20,.17,.24])*np.clip((l-.35)/.4,0,1))*G;k=np.array([.40,.03,.075])+np.array([.24,.06,.09])*np.clip((l-.72)/.2,0,1);c=c*(1-Pk)+k*Pk;c=c*(1-Wt)+np.array([.90,.85,.78])*l*Wt;return np.dstack([c,a[...,3]])
@@ -78,15 +78,15 @@ for x in ND:
         mt=J['materials'][p['material']];nm=mt['name'];ti=mt['pbrMetallicRoughness']['baseColorTexture']['index'];u,f=np.unique(acc(p['indices'])[:,0].astype(int),return_inverse=True);v=acc(p['attributes']['POSITION'])[u]*SG*SC;w=acc(p['attributes']['WEIGHTS_0'])[u].astype(float);w/=w.sum(1,keepdims=True)
         idn=4 if 'HAIR' in nm else 6 if 'line' in nm or 'lash' in nm or 'Brow' in nm else 7 if '_EYE' in nm else 1 if 'Body' in nm else 2 if 'CLOTH' in nm else 9
         if ti not in TX:o=J['bufferViews'][J['images'][J['textures'][ti]['source']]['bufferView']];s=o.get('byteOffset',0);a=np.array(Image.open(io.BytesIO(B[s:s+o['byteLength']])).convert('RGBA').resize((1024,1024),Image.LANCZOS),float)/255;TX[ti]=paint(a) if idn==2 and os.environ.get('PAINT','1')=='1' else a
-        MS.append(dict(v=v,f=f.reshape(-1,3),uv=acc(p['attributes']['TEXCOORD_0'])[u].astype(float),w=w,j=jt[acc(p['attributes']['JOINTS_0'])[u].astype(int)],t=ti,id=idn,nm=nm))
+        MS.append(dict(v=v,f=f.reshape(-1,3),uv=acc(p['attributes']['TEXCOORD_0'])[u].astype(float),w=w,j=jt[acc(p['attributes']['JOINTS_0'])[u].astype(int)],t=ti,id=idn,nm=nm,tg=(lambda N:{N[k]:(acc(x['POSITION'])[u].astype(float)*SG*SC) for k,x in enumerate(p.get('targets',[])) if N[k] in os.environ.get('MORPH','').split(',')})((p.get('extras') or m.get('extras') or {}).get('targetNames',[]))))
 for q in MS:     # 腰まわりは黒いショートパンツで覆う(大剣の子と同じ形)
     if q['id']==1:
         y=q['v'][q['f']].mean(1);hp=P0[ID['C_Hips']][1];c=y[(abs(y[:,0])<1.2)&(y[:,1]>hp*.7)&(y[:,1]<hp+4)][:,1].min();hem=c-1.5+np.clip((abs(y[:,0])-3.5)/12,0,1)*np.where(y[:,2]>0,10.5,6);q['ink']=(y[:,1]>hem)&(y[:,1]<hp+7)&(abs(y[:,0])<22)
 def mesh(R,X):
     n=len(ND);A=np.array([R[i] for i in range(n)]);T=np.array([X[i] for i in range(n)])-np.einsum('nij,nj->ni',A,P0);o=[]
     for q in MS:
-        v=np.zeros_like(q['v'],float)
-        for k in range(4):v+=q['w'][:,k,None]*(np.einsum('nij,nj->ni',A[q['j'][:,k]],q['v'])+T[q['j'][:,k]])
+        v=np.zeros_like(q['v'],float);b=q['v']+sum(EX[n]*x for n,x in q['tg'].items() if n in EX) if EX and q['tg'] else q['v']
+        for k in range(4):v+=q['w'][:,k,None]*(np.einsum('nij,nj->ni',A[q['j'][:,k]],b)+T[q['j'][:,k]])
         f=q['f'];N=normals(v,f).reshape(-1,3,3);uv=q['uv'][f];I=q.get('ink',np.zeros(len(f),bool));I=I|q['sock'] if 'sock' in q else I
         o.append((v[f[~I]].reshape(-1,3),N[~I].reshape(-1,3),uv[~I].reshape(-1,2),60+q['t'],q['id']))
         if I.any():p=v[f[I]].reshape(-1,3);nn=N[I].reshape(-1,3);o.append((p+nn*.25,nn,np.tile((.10,.09,.12),(len(p),1)),-1,2))

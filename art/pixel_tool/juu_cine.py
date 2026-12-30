@@ -1,0 +1,63 @@
+"""銃の子の決め技: 腰だめのまま大きく踏み込み、ひざまずいた敵の顎へ銃口を下から突きつけて撃つ → 腰だめに戻る(次の反撃へ続く)
+python3 juu_cine.py three.min.js 出力先 [cine_番号 ...]   出力は atlas_x.png と cine.json"""
+import os;os.environ['MORPH']='Fcl_EYE_Highlight_Hide,Fcl_BRW_Angry,Fcl_EYE_Angry,Fcl_MTH_Fun,Fcl_EYE_Sorrow'
+from juu_play import *
+GRIP,EYE=V(.25,.87,-1.24),V(.20,1.86,-2.75)     # 銃の握りと、銃口を向ける先=寄った時のカメラ(体の座標。画面では z+1)
+def stab(u,rec=0.,up=0.):
+    """u=0 腰だめ → 1 踏み込みきって顎の下。up=突き上げの足し rec=反動"""
+    a=hipfire(0,-.25);w=ss(0,1,u);q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);h=q['hip']
+    q['hip']=(h[0]+.03,.60+.03*up-.02*rec,-.86-.05*up+.13*rec);q=lean(q,26-6*up-20*rec,3,-34-6*rec);q['headR']=tuple(euler(Ro.from_euler('yxz',[4,-12+19*up+3*rec,15*up],degrees=True).as_matrix()))     # 顎は引いたまま首だけ傾げる。目は look が上へ向ける
+    q['footL']=(-.17,a['footL'][1],-1.24);q['footR']=(.20,a['footR'][1]+.05,-.16+.04*rec);q['toeR']=tuple(unit(V(.25,-.75,-.6)));q['kneeL']=tuple(unit(V(-.2,.2,-1)));q['kneeR']=tuple(unit(V(.25,-.35,-.9)))
+    g=GRIP+V(0,.04*up+.02*rec,.10*rec);d=unit(EYE-g+V(0,.45*rec,0));q=gun(q,d,unit(V(0,1,.5)),g=g);q['handL']=tuple(g+d*.42+V(0,-.03,0));q['two']=True;q['elbR']=tuple(unit(V(.75,.1,.8)));q['elbL']=tuple(unit(V(-.7,-.7,.1)))
+    o=blend(a,q,w);l=np.sin(np.pi*np.clip((u-.05)/.75,0,1));o['footL']=tuple(V(*o['footL'])+V(0,.16*l,0));return o
+EYES=[i for i,x in enumerate(v.ND) if x.get('name','').endswith('FaceEye')];bd0=M.body
+def look(P):     # 表情: 瞳の光を消し、目だけで上を見る
+    e=P['q'].get('eye');v.EX.clear()
+    if e:
+        v.EX.update(FACE);R=dict(k.CUR[0][0]);X_=Ro.from_euler('x',-e,degrees=True).as_matrix()
+        for i in EYES:R[i]=R[i]@X_
+        k.CUR[0]=(R,k.CUR[0][1])
+    return bd0(P)
+FACE={'Fcl_EYE_Highlight_Hide':1.,'Fcl_BRW_Angry':.35,'Fcl_EYE_Angry':.25,'Fcl_MTH_Fun':.35};M.body=look
+ex0=M.extras
+def ex(P,ph):     # 銃口が正面を向くので、口の縁と黒い穴を足す
+    o=ex0(P,ph);d=P['d'];u=P['flat'];g=P['grip']+unit(u-d*(u@d))*.03
+    if P['q'].get('bore'):o+=[(*M.tube([g+d*.97,g+d*1.06],lambda u:.024+.005*u,lambda u:juu.SIL),3),(*M.tube([g+d*1.055,g+d*1.062,g+d*1.063],lambda u:.0185*(u<.95)+.0005,lambda u:V(.01,.01,.02)),2),(*M.tube([g+d*1.05,g+d*1.0605,g+d*1.061],lambda u:.0285*(u<.95)+.0005,lambda u:juu.SIL),3)]
+    return o
+M.extras=ex
+# カメラ: 時間, 位置, 見る所, 画角, 傾き。横の低い所 → 敵の目線(上から見下ろす) → 寄る → 発砲で弾かれる → 後ろへ戻る
+CK=np.array([
+ [.00, 3.60,.62, .10,  .10,.78, .52, 46, .05],
+ [.26, 3.30,.70,-.60,  .10,.80, .28, 46, .03],
+ [.46, 1.60,1.65,-2.05, .06,1.02,-.20, 46,-.02],
+ [.62, .32,2.05,-1.92, .08,1.05,-.08, 34, .06],
+ [.98, .24,1.95,-1.75, .08,1.09,-.05, 26, .10],
+ [1.04,.28,2.05,-1.95, .08,1.03,-.10, 42, .15],
+ [1.24,.50,2.05,-2.00, .07,1.04,-.14, 43, .11],
+ [1.42,2.60,1.50,-.20, .08,1.00, .10, 54,-.02],
+ [1.60,2.10,1.70,2.90, .12,1.12, .00, 52,-.01],
+ [1.80,1.05,2.05,4.70, .15,1.25,-.60, 50, 0]])
+CP=PC(CK[:,0],CK[:,1:])
+def shot_(t):c=CP(min(t,1.8));return dict(p=[round(float(x),4) for x in c[:3]],l=[round(float(x),4) for x in c[3:6]],f=round(float(c[6]),3),r=round(float(c[7]),4))
+def body(t):
+    if t<.26:return hipfire(0,-.25-.10*ss(0,.26,t)),OFF
+    if t<.50:return dict(stab((t-.26)/.24),bore=1,eye=.1),OFF
+    if t<1.0:return dict(stab(1,up=ss(.54,.72,t)),bore=1,eye=.1+6*ss(.62,.74,t)),OFF
+    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.5,bore=1,eye=6),hipfire(0),ss(.30,.62,a)),FIRE+a
+CINE=[]
+def play(ts,sq=None):
+    ts=np.array(ts)
+    for a,b in zip(ts[:-1],ts[1:]):
+        q,ph=body(a if abs(a-1)<1e-6 else (a+b)/2);CINE.append((q,ph,None,shot_((a+b)/2),round(float(b-a) if sq is None else sq,4)))
+play(np.linspace(0,.26,6));play(np.linspace(.26,.50,7));play(np.linspace(.50,1.0,9))
+SHORT=len(CINE);play([.26,.34,.42,.50,.62,.80],.045);JOIN=len(CINE);play([1.0,1.03,1.065,1.11,1.17,1.24,1.31,1.38,1.45,1.52,1.59,1.66,1.73,1.80]);HIT_=JOIN
+LT='L=normalize(vec3(-.55,.72,.62))';assert LT in M.JS
+M.JS=M.JS.replace(LT,'L=normalize(mix(vec3(-.55,.72,.62),vec3(.75,.55,-.62),smoothstep(2.4,-.2,cameraPosition.z)))')     # 前から写す間は、顔に光が当たる向きへ
+if __name__=='__main__':
+    T3,D,*N=ARG;os.makedirs(D,exist_ok=True);FR=[f'cine_{i:02d}' for i in range(len(CINE))];pre=[(S['charge'][7][0],2.5/12)]*6
+    r=lambda a,b:[(FR[i],*CINE[i][:3],CINE[i][4],not N or FR[i] in N) for i in range(a,b)];J=[(pre,r(0,SHORT)+r(JOIN,len(FR)),D),(pre,r(SHORT,JOIN),D)]
+    if N:FR=[f for f in FR if f in N]
+    for i,a in v.TX.items():Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(f'{D}/tex{60+i}.png')
+    json.dump([[n,[['x',1080,1688]],CINE[int(n[5:])][3]] for n in FR],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS)
+    with Pool(4) as P:P.map(k.sim,J,chunksize=1);k.subprocess.run(['node',D+'/r.js',T3,D],check=True);M.atlas(P.map(k.ps,[(f'{D}/{n}','x') for n in FR]),f'{D}/atlas_x.png')
+    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1},open(D+'/cine.json','w'));print(len(FR),'コマ',SHORT,JOIN)

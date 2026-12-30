@@ -133,7 +133,7 @@ def extras(P,ph):
         o.append((*M.tube([m,m+d*.5*B],lambda u:.06*B*(1-u)+.004,lambda u:HX('ffffff')*(1-u)+HX('ffd070')*u),8))
     if .04<=a<.75:
         for j,r in enumerate(SMK):
-            l=.115*(.7+.3*B)*min(1,(a+.05)/.25)*(1-a/.8)*(1+.25*r[0]);c=m-d*0+V(-.10,.05,-1)*(.10+.35*(1-np.exp(-a*5))*(j/9))+r*.055*(1+a*2)+V(0,.30*a,0)
+            l=.115*(.7+.3*B if B>=1 else B)*min(1,(a+.05)/.25)*(1-a/.8)*(1+.25*r[0]);c=m-d*0+V(-.10,.05,-1)*(.10+.35*(1-np.exp(-a*5))*(j/9))+r*.055*(1+a*2)+V(0,.30*a,0)
             if l>.012:o.append((*M.tube([c+V(0,l*y,0) for y in np.linspace(-1,1,9)],lambda u,l=l:l*np.sqrt(max(.02,1-(2*u-1)**2)),lambda u:HX('d9d4e4')*(.86+.14*u)),8))
     return o
 M.extras=extras;M.RIM=np.array([.24,.18,.32]);M.IVORY=False
