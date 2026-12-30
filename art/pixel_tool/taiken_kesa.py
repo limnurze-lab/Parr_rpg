@@ -185,22 +185,26 @@ wp=lambda v:np.asarray(v)*FLIP*K+[0,0,1]     # 素材の座標→画面の座標
 def cam(t):
     if t>=T_CUT:return BACK
     W=pose(t);h=wp((W['head']@[8,0,0,1])[:3]);b=wp(W['spine_03'][:3,3]);u=ss(0,.62,t);p=np.array([-.12+.08*u,.92+.04*u,-1.55+.42*u]);l=h*.62+b*.38+[-.02,.10,0];f=43.+3*u     # 目の高さより少し下。腰から下は画面の外に置く
-    k=np.clip((t-.72)/(T_CUT-.012-.72),0,1);k=.35*k**1.6+.65*k**3.2;q=(BLADEG(pose(T_CUT-.008))+wp(pose(T_CUT-.008)['hand_r'][:3,3]))/2;p=p*(1-k)+(q+GAP)*k;l=l*(1-k)+(q+[0,0,.02])*k;f+=(84-f)*k
-    r=lambda v:[round(float(x),4) for x in v];return dict(p=r(p),l=r(l),f=round(float(f),3),r=round(float(-.05*u*(1-k)),4))
-GAP=np.array([.0,-.01,-.105])
-BLADEG=lambda W:wp((W['add_weapon_r']@[0,0,4,1])[:3])
+    k=np.clip((t-.70)/(T_CUT-.018-.70),0,1);k=.5*k**1.6+.5*k**2.8;q,e=COVER();p=p*(1-k)+e*k;l=l*(1-k)+q*k;f+=(84-f)*k
+    r=lambda v:[round(float(x),4) for x in v];return dict(p=r(p),l=r(l),f=round(float(f),3),r=round(float(-.05*u*(1-k)+.42*k**2),4))
+def COVER():
+    """切り替え直前に画面を覆う物(右手・前腕・柄)の中心と、それに触れない一番手前のカメラの位置"""
+    if not hasattr(COVER,'v'):
+        W=pose(T_CUT-.008);A=W['add_weapon_r'];P=np.array([wp((A@[0,0,z,1])[:3]) for z in(-20,-8,4,16,28)]+[wp(W['hand_r'][:3,3]*(1-k)+W['lowerarm_r'][:3,3]*k) for k in(0,.25,.5)]);q=wp((A@[0,0,2,1])[:3])*.6+wp(W['hand_r'][:3,3]*.75+W['lowerarm_r'][:3,3]*.25)*.4;COVER.v=q-[.020,.022,0],np.array([q[0]-.022,q[1]-.024,P[5:,2].min()-GAPZ]);COVER.P=P
+    return COVER.v
+GAPZ=.080     # 柄の端は画面の外を通るので、手と前腕からの距離で決める
 def plan():
-    """コマ割り: 正面20+11、途中離し用6(背後のまま短く振りかぶる)、背後35。72コマ=9段で1枚に収める"""
+    """コマ割り: 正面20+11、背後35。途中離しは既存の溜め攻撃が出るので持たない"""
     F=[]
     def add(ts,n):[F.append(((a+b)/2,b-a,n)) for a,b in zip(ts[:-1],ts[1:])]
-    add(np.linspace(0,.737,21),'f');add(np.linspace(.737,T_CUT,12),'f');J0=len(F);x=np.linspace(0,1,7);add(T_CUT*x,'s');J1=len(F)
-    add(np.r_[np.linspace(T_CUT,T_HIT,9),np.linspace(T_HIT,1.16,7)[1:],np.linspace(1.16,T_END,22)[1:]],'b');return F,J0,J1
+    add(np.linspace(0,.737,21),'f');add(np.linspace(.737,T_CUT,12),'f');J1=len(F)
+    add(np.r_[np.linspace(T_CUT,T_HIT,9),np.linspace(T_HIT,1.16,7)[1:],np.linspace(1.16,T_END,22)[1:]],'b');return F,J1
 def cine(T3,D,only=()):
-    F,J0,J1=plan();only=[int(x) for x in only];hit=next(i for i,f in enumerate(F) if i>=J1 and f[0]>T_HIT);o=sorted(range(len(F)),key=lambda i:F[i][0]);FR=[(F[i][0],f'c{i:02d}') for i in o if not only or i in only];C=[BACK if f[2]!='f' else cam(f[0]) for f in F]
+    F,J1=plan();only=[int(x) for x in only];hit=next(i for i,f in enumerate(F) if i>=J1 and f[0]>T_HIT);o=sorted(range(len(F)),key=lambda i:F[i][0]);FR=[(F[i][0],f'c{i:02d}') for i in o if not only or i in only];C=[BACK if f[2]!='f' else cam(f[0]) for f in F]
     X=render(T3,D,FR,[(f'x_{i:02d}',f'c{i:02d}',['x',1080,1688],C[i]) for i in (only or range(len(F)))])
     if only:Image.fromarray(np.concatenate(X,1)).save(D+'/part.png');return
     M.atlas(X,D+'/atlas_x.png');n=len(F)
-    json.dump(dict(cam=C,dur=[round(f[1]*(.42 if f[2]=='s' else 1),4) for f in F],hit=hit,short=J0,join=J1,step=-9,x=None,n=n,plain=1,cut=J1,en=[int(f[2]!='f') for f in F],dark=[.30 if f[2]=='f' else 0 for f in F],blur=[[0,0]]*n,pre=0),open(D+'/cine.json','w'));print('コマ',n,'切り替え',J1,'直撃',hit);return X
+    json.dump(dict(cam=C,dur=[round(f[1],4) for f in F],hit=hit,short=J1,join=J1,step=-9,x=None,n=n,plain=1,cut=J1,en=[int(f[2]!='f') for f in F],dark=[.30 if f[2]=='f' else 0 for f in F],blur=[[0,0]]*n,pre=0),open(D+'/cine.json','w'));print('コマ',n,'切り替え',J1,'直撃',hit);return X
 VIEW=dict(front=dict(p=[0,1.0,-5.2],l=[0,1.25,1],f=30,r=0),side=dict(p=[6.2,1.15,.8],l=[0,1.15,.8],f=30,r=0),top=dict(p=[0,7.2,.72],l=[0,0,.70],f=30,r=0),back=dict(p=[1.05,2.05,4.7],l=[.15,1.25,-.6],f=50,r=0))
 if __name__=='__main__':
     if len(sys.argv)<2:check();sys.exit()
