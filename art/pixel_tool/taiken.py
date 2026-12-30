@@ -130,8 +130,8 @@ class Hair2(Hair):
     def out(s):return [(q,n,uv,20+s.hair,4) for q,n,uv,_,_ in super().out()]
 def head(W):
     A=W['head']@np.linalg.inv(BODY.bind['head']);o=[]
-    for v,f,uv,ti,i in [(*x[:4],1 if x[4]=='skin' else 9) for x in HD[0]]+[(*x,4) for x in HD[1]]:
-        q=(np.c_[v,np.ones(len(v))]@A.T)[:,:3];o.append((q[f].reshape(-1,3),normals(q,f),uv[f].reshape(-1,2),20+ti,i))
+    for v,f,uv,ti,i in [(*x[:4],dict(skin=1,line=6,eye=7,face=9)[x[4]]) for x in HD[0]]+[(*x,4) for x in HD[1]]:
+        q=(np.c_[v,np.ones(len(v))]@A.T)[:,:3];o.append((q[f].reshape(-1,3),normals(q,f) if i!=1 else np.tile(A[:3,:3]@[0,-1.,0],(f.size,1)),uv[f].reshape(-1,2),20+ti,i))     # 首は、あごの影にする
     return o
 _m=BODY.mesh['GreatSword_Cloth_B'];_v=BODY.skin('GreatSword_Cloth_B');_k=np.where((_v[:,1]>71)&(_v[:,1]<105)&(abs(_v[:,0])<24)&(np.hypot(_v[:,0],_v[:,2])>9))[0];_h=(np.c_[_m.v,np.ones(len(_m.v))]@_m.geo.T)[_k];_cl=[]
 for _b,_i,_x,_T in _m.cl:

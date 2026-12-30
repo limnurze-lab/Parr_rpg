@@ -222,7 +222,7 @@ for(let i=w;i<J.length;i+=3){const o=await p.evaluate(a=>go(...a),J[i]),n=J[i][0
 def post(f,t):
     """影は2段、影色は赤紫寄り。ドットは材質ごとの平均色でぼかさずに作る"""
     A,L,Z=[np.array(Image.open(f'{f}_{t}{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)
-    ID=np.round(L[...,0]/20).astype(int);l=L[...,1]/255;sp=L[...,2]>=127;r=np.where(sp,0,L[...,2]/255);c=A/255;sh=l<np.choose(np.clip(ID,0,9),[0,.50,.55,.45,.52,0,0,0,0,.25]);dk=(l<.27)&(ID!=9)&(ID!=8)
+    ID=np.round(L[...,0]/20).astype(int);l=L[...,1]/255;sp=L[...,2]>=127;r=np.where(sp,0,L[...,2]/255);c=A/255;sh=l<np.choose(np.clip(ID,0,9),[0,.50,.55,.45,.52,0,0,0,0,.25]);dk=(l<.27)&(ID<6)
     sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));iv=((ID==2)&(c.min(-1)>.62)&IVORY)[...,None];k=np.where(iv&dk[...,None],[.60,.50,.62],np.where(iv&sh[...,None],[.84,.76,.80],k));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));c=c*k
     glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX(HAIRHI)*.4,c);c=c+(r>.30)[...,None]*RIM*(ID!=8)[...,None]
     I=bk(ID)[...,0];cnt=np.stack([(I==i).sum(-1) for i in range(10)],-1).astype(float);on=cnt[...,1:].sum(-1)>=7;cnt[...,0]=0;cnt[...,3]*=1.4;K=cnt.argmax(-1);m=(I==K[...,None])[...,None];C=(bk(c)*m).sum(2)/np.maximum(m.sum(2),1)

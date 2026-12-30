@@ -12,11 +12,13 @@ def load(f,eye_y,eye_z,chin):
     G=[];T={}
     for m in j['meshes']:
         for p in m['primitives']:
-            mt=j['materials'][p['material']];k=mt['name'];ti=mt['pbrMetallicRoughness']['baseColorTexture']['index'];v=acc(p['attributes']['POSITION'])*[-1.,1,-1];ix=acc(p['indices']).ravel().astype(int).reshape(-1,3);uv=acc(p['attributes']['TEXCOORD_0']).astype(float);kd='hair' if 'HAIR' in k else 'skin' if 'Body' in k else 'face'
+            mt=j['materials'][p['material']];k=mt['name'];ti=mt['pbrMetallicRoughness']['baseColorTexture']['index'];v=acc(p['attributes']['POSITION'])*[-1.,1,-1];ix=acc(p['indices']).ravel().astype(int).reshape(-1,3);uv=acc(p['attributes']['TEXCOORD_0']).astype(float);kd='hair' if 'HAIR' in k else 'skin' if 'Body' in k else 'line' if 'line' in k or 'lash' in k or 'Brow' in k else 'eye' if '_EYE' in k else 'face'
             if m['name'].startswith('Body'):
                 if kd!='skin':continue
                 ix=ix[(v[ix][:,:,1].min(1)>1.325)&(abs(v[ix][:,:,0]).max(1)<.06)]
             G.append([v,ix,uv,ti,kd,k]);T[ti]=img(ti)
+            if 'Brow' in k:     # 眉は白髪に合わせた色にする
+                q=np.array(T[ti]).astype(float);l=q[...,:3].mean(-1,keepdims=True)/255;q[...,:3]=np.array([150,130,160])*(.75+.5*l);T[ti]=Image.fromarray(np.clip(q,0,255).astype(np.uint8))
     ir=next(g for g in G if 'Iris' in g[5]);iy=ir[0][np.unique(ir[1])].mean(0);sk=next(g for g in G if 'Face_00_SKIN' in g[5]);x=sk[0][np.unique(sk[1])];c=x[(abs(x[:,0])<.015)&(x[:,2]>.055)][:,1].min()
     s=float(np.clip((eye_y-chin)/(iy[1]-c),88,104));off=np.array([0,chin-c*s+.2,eye_z-iy[2]*s]);face=[];still=[];lock=[]
     for v,ix,uv,ti,kd,k in G:
