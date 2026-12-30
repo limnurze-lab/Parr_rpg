@@ -38,19 +38,28 @@ CK=np.array([
  [1.60,2.10,1.70,2.90, .12,1.12, .00, 52,-.01],
  [1.80,1.05,2.05,4.70, .15,1.25,-.60, 50, 0]])
 CP=PC(CK[:,0],CK[:,1:])
-def shot_(t):c=CP(min(t,1.8));return dict(p=[round(float(x),4) for x in c[:3]],l=[round(float(x),4) for x in c[3:6]],f=round(float(c[6]),3),r=round(float(c[7]),4))
+# カメラの緩急: (始め, 終わり, 道のりの始め, 終わり, 加速の形, 振る間に足す画角)。CK の時間を「道のり」として読み替える
+IO=lambda n:lambda u:.5*(2*u)**n if u<.5 else 1-.5*(2-2*u)**n
+WARP=[(0,.26,0,.18,lambda u:u**2.2,0),(.26,.50,.18,.62,IO(2.6),9),(.50,.68,.62,.68,lambda u:u,0),(.68,1.0,.68,.98,lambda u:u**3,0),(1.0,1.07,.98,1.04,lambda u:1-(1-u)**3,0),(1.07,1.20,1.04,1.18,lambda u:u,0),(1.20,1.52,1.18,1.80,IO(2.6),10)]
+def warp(t):
+    for a,b,p,q,e,f in WARP:
+        if t<=b:u=(t-a)/(b-a);w=float(e(u));return p+(q-p)*w,f*np.sin(np.pi*w)
+    return 1.8,0
+def shot_(t):
+    x,f=warp(t);c=np.array(CP(x));c[6]+=f
+    return dict(p=[round(float(x),4) for x in c[:3]],l=[round(float(x),4) for x in c[3:6]],f=round(float(c[6]),3),r=round(float(c[7]),4))
 def body(t):
     if t<.26:return hipfire(0,-.25-.10*ss(0,.26,t)),OFF
     if t<.50:return dict(stab((t-.26)/.24),bore=1,eye=.1),OFF
     if t<1.0:return dict(stab(1,up=ss(.54,.72,t)),bore=1,eye=.1+6*ss(.62,.74,t)),OFF
-    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.36,bore=1,eye=6),hipfire(0),ss(.30,.62,a)),FIRE+a
+    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.36,bore=1,eye=6),hipfire(0),ss(.19,.46,a)),FIRE+a
 CINE=[]
 def play(ts,sq=None):
     ts=np.array(ts)
     for a,b in zip(ts[:-1],ts[1:]):
         q,ph=body(a if abs(a-1)<1e-6 else (a+b)/2);CINE.append((q,ph,None,shot_((a+b)/2),round(float(b-a) if sq is None else sq,4)))
 play(np.linspace(0,.26,6));play(np.linspace(.26,.50,7));play(np.linspace(.50,1.0,9))
-SHORT=len(CINE);play([.26,.34,.42,.50,.62,.80],.045);JOIN=len(CINE);play([1.0,1.03,1.065,1.11,1.17,1.24,1.31,1.38,1.45,1.52,1.59,1.66,1.73,1.80]);HIT_=JOIN
+SHORT=len(CINE);play([.30,.355,.40,.45,.56,.90,1.0],.042);JOIN=len(CINE);play([1.0,1.03,1.065,1.11,1.16,1.20,1.24,1.28,1.315,1.35,1.385,1.42,1.46,1.52]);HIT_=JOIN
 LT='L=normalize(vec3(-.55,.72,.62))';assert LT in M.JS
 M.JS=M.JS.replace(LT,'L=normalize(mix(vec3(-.55,.72,.62),vec3(.75,.55,-.62),smoothstep(2.4,-.2,cameraPosition.z)))')     # 前から写す間は、顔に光が当たる向きへ
 if __name__=='__main__':
