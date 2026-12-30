@@ -18,14 +18,14 @@ def keys(rows):r=np.array(rows,float);return PC(r[:,0],r[:,1:])
 def ch(b,rows):  # 体の部位の向き。最初は溜め、最後は待機の実際の値
     a,z=ty(rel(A0,b)),ty(rel(I_,b));return keys([(0,*a),*rows,(T_END,*z)])
 # 秒, 前傾, 左傾, 向き(左がプラス。胸が-90を超えると背中が敵に見える)
-ORI=dict(pelvis=ch('pelvis',[(.26,2,-4,-60),(.48,-4,-3,-90),(.60,-8,-1,-84),(.72,-9,3,-58),(.81,-4,7,-16),(.90,6,9,18),(T_HIT,16,8,40),(1.30,16,5,46),(1.55,10,2,36)]),
- spine_03=ch('spine_03',[(.26,12,-12,-80),(.46,-4,-9,-120),(.60,-13,-7,-136),(.71,-16,-3,-127),(.80,-12,7,-86),(.87,-1,14,-40),(.94,13,17,4),(T_HIT,30,16,34),(1.20,40,11,62),(1.45,38,6,68),(1.65,28,4,52)]),
- head=ch('head',[(.26,-2,-6,-48),(.50,-6,-6,-42),(.66,-8,-8,-40),(.77,-6,2,-30),(.86,2,9,-10),(.95,12,11,6),(1.06,16,8,12),(1.30,18,4,10),(1.60,10,0,4)]))
-PEL=keys([(0,*A0['pelvis'][:3,3]),(.24,-7,61,-16),(.48,-10,64,-24),(.62,-5,62,-12),(.76,2,59,10),(.88,5,59,18),(1.06,7,57,24),(1.30,8,57,25),(1.60,11,64,14),(T_END,*I_['pelvis'][:3,3])])
+ORI=dict(pelvis=ch('pelvis',[(.26,2,-4,-60),(.48,-4,-3,-92),(.60,-7,-1,-86),(.72,-6,4,-56),(.81,2,9,-12),(.90,10,11,22),(T_HIT,18,8,42),(1.30,17,5,48),(1.55,10,2,36)]),
+ spine_03=ch('spine_03',[(.26,12,-12,-80),(.46,-4,-10,-121),(.60,-15,-9,-138),(.71,-22,-4,-130),(.80,-25,8,-92),(.87,-14,17,-46),(.94,9,20,2),(T_HIT,31,18,33),(1.13,41,14,58),(1.24,44,10,70),(1.45,38,6,68),(1.65,28,4,52)]),
+ head=ch('head',[(.26,2,-6,-46),(.50,-2,-6,-38),(.66,-5,-9,-34),(.77,-6,2,-27),(.86,-1,10,-12),(.95,12,12,5),(T_HIT,18,8,12),(1.16,24,5,16),(1.35,18,4,10),(1.60,10,0,4)]))
+PEL=keys([(0,*A0['pelvis'][:3,3]),(.24,-7,61,-16),(.48,-10,63,-24),(.60,-7,61,-16),(.72,0,57,3),(.82,4,55,16),(.92,5,55,20),(T_HIT,6,54,23),(1.30,7,55,23),(1.60,11,64,14),(T_END,*I_['pelvis'][:3,3])])
 # 手の位置: 肩から見た、胸の向きでの(左, 上, 前)
 def loc(W,s):F=rel(W,'spine_03');return F.T@(W['hand_'+s][:3,3]-W['upperarm_'+s][:3,3])
 HR=keys([(0,*loc(A0,'r')),(.14,-8,-40,-4),(.28,-20,-39,4),(.42,-28,-28,17),(.55,-27,-18,29),(.67,-28,-11,30),(.76,-36,-6,18),(.83,-41,1,-2),(.88,-39,5,-3),(.93,-33,9,19),(1.00,-20,9,38),(T_HIT,-13,1,43),(1.11,2,-14,41),(1.18,20,-28,30),(1.30,28,-32,18),(1.55,20,-26,28),(1.75,2,-22,34),(T_END,*loc(I_,'r'))])
-HL=keys([(0,*loc(A0,'l')),(.12,8,-26,26),(.28,34,-18,16),(.46,43,-8,-4),(.62,42,-5,-9),(.74,37,-6,8),(.84,20,-20,22),(.94,8,-26,14),(1.10,16,-30,-8),(1.30,20,-32,-14),(1.60,14,-34,8),(T_END,*loc(I_,'l'))])
+HL=keys([(0,*loc(A0,'l')),(.12,8,-26,26),(.28,30,-26,14),(.46,35,-27,-4),(.62,33,-28,-10),(.74,30,-26,6),(.84,20,-20,22),(.94,8,-26,14),(1.10,16,-30,-8),(1.30,20,-32,-14),(1.60,14,-34,8),(T_END,*loc(I_,'l'))])
 d0=lambda W:N_((BLADE@W['add_weapon_r'].T)[1,:3]-(BLADE@W['add_weapon_r'].T)[0,:3])
 # 剣の向き: 背中の左上から、背後の低い所を通って右後ろへ振り出し、右肩の後ろへ上がって、右上から左下へ落ちる
 DIR=keys([(0,*d0(A0)),(.10,.70,.50,-.40),(.19,.34,.14,-.93),(.28,-.24,-.27,-.93),(.35,-.44,-.17,-.88),(.43,-.28,.01,-.96),(.54,.10,.07,-.99),(.64,.42,.08,-.90),(.72,.54,.05,-.84),(.79,.38,.05,-.92),(.85,-.06,.11,-.99),(.90,-.58,.22,-.78),(.94,-.86,.31,-.40),(.985,-.92,.37,.12),(1.015,-.74,.34,.58),(T_HIT,-.32,.23,.92),(1.075,.02,.03,1.),(1.10,.20,-.18,.96),(1.15,.40,-.43,.81),(1.26,.50,-.43,.75),(1.40,.58,-.42,.70),(1.54,.42,-.26,.87),(1.66,.06,-.12,.99),(1.80,-.40,-.14,.90),(1.94,-.74,-.22,.62),(2.07,-.80,-.28,.0),(T_END,*d0(I_))])
@@ -111,7 +111,11 @@ def pose(t):
     v=HL(t);pl=F@np.array([.45,-.85,-.35]);U,Lw,h=arm(W,'l',W['upperarm_l'][:3,3]+F@v,pl);W['upperarm_l'],W['lowerarm_l']=U,Lw;H=Lw@RHL;H[:3,3]=h;W['hand_l']=H
     for s,Rr in(('r',RHR),('l',RHL)):   # 手首のひねりを前腕へ分ける
         q=Ro.from_matrix((W[f'lowerarm_{s}'][:3,:3]@Rr[:3,:3]).T@W[f'hand_{s}'][:3,:3]).as_rotvec();b=f'lowerarm_twist_01_{s}';m=W[f'lowerarm_{s}']@np.linalg.inv(B_[f'lowerarm_{s}'])@B_[b];m[:3,:3]=m[:3,:3]@Ro.from_rotvec([np.clip(q[0],-1.6,1.6)*.6,0,0]).as_matrix();W[b]=m
-    for b in('hand_r','hand_l','foot_r','foot_l'):kids(W,b,A0 if b=='hand_r' else B_ if b=='hand_l' else A0)
+    for b in('hand_r','foot_r','foot_l'):kids(W,b,A0)
+    fist=.25+.75*ss(.70,.84,t)*(1-ss(1.5,1.9,t));Fa,Fb={'hand_l':W['hand_l']},{'hand_l':W['hand_l']};kids(Fa,'hand_l',B_);kids(Fb,'hand_l',A0)
+    for b in Fa:
+        if b!='hand_l':
+            u=UP[b];q=[Ro.from_matrix((np.linalg.inv(X[u])@X[b])[:3,:3]) for X in(Fa,Fb)];m=np.linalg.inv(Fa[u])@Fa[b];m[:3,:3]=(q[0]*Ro.from_rotvec((q[0].inv()*q[1]).as_rotvec()*fist)).as_matrix();W[b]=W[u]@m
     kids(W,'pelvis',B_)
     for k0,X in((1-np.clip(t/.16,0,1),A0),(np.clip((t-(T_END-.34))/.30,0,1),I_)):     # 溜めの実際の姿勢から抜け、待機の実際の姿勢へ入る
         if k0>0:
@@ -143,20 +147,74 @@ def check():
     ex=[(b,max(np.degrees(Ro.from_matrix(X[i][b][:3,:3].T@X[i+1][b][:3,:3]).magnitude()) for i in range(len(X)-1))) for b in('upperarm_r','lowerarm_r','upperarm_l','thigh_l','thigh_r','hand_r')];print('1/120秒の最大回転',[(b,round(float(x),1)) for b,x in ex])
     print('敵の手前(z=100)での切先側の高さと左右',[(round(t,3),(tip[int(t*FPS)]).round(0).tolist()) for t in np.arange(.9,1.3,.04)])
 HEADC=(150,160)
+# ---- 表情: 顔のモデルが持つ表情の差分を重ねる。look=目玉の向き(左右の度, 上下の度)
+HD0=HD
+def face(w,look=(0,0)):
+    F=[]
+    for (v,f,uv,ti,kd),(nm,d) in zip(HD0[0],vrmhead.FT):
+        v=v.astype(float).copy()
+        for k,x in w.items():
+            if k in d and x:v+=d[k]*x
+        if 'Iris' in nm or 'Highlight' in nm:
+            for sg in(-1,1):
+                k=v[:,0]*sg>0;c=v[k].mean(0)-[0,0,2.2];R=Ro.from_euler('yx',[look[0],-look[1]],degrees=True).as_matrix();v[k]=(v[k]-c)@R.T+c
+        F.append((v,f,uv,ti,kd))
+        if 'Face_00_SKIN' in nm:face.lip=v[LIP()]
+    T.HD=(F,)+tuple(HD0[1:])
+def LIP():     # 口の縁の輪(肌の面の穴のふち)を順にたどる
+    if not hasattr(LIP,'v'):
+        i=next(i for i,(n,_) in enumerate(vrmhead.FT) if 'Face_00_SKIN' in n);v,f=HD0[0][i][:2];c=vrmhead.FT[i][1]['Fcl_MTH_A'];_,g=np.unique(np.round(np.c_[v,v+c],3),axis=0,return_inverse=True);g=g.ravel();E={}
+        for a in f:
+            for x,y in((a[0],a[1]),(a[1],a[2]),(a[2],a[0])):E.setdefault(tuple(sorted((g[x],g[y]))),[]).append((x,y))
+        e=[q[0] for q in E.values() if len(q)==1];e=[(x,y) for x,y in e if 147<v[x][1]<153 and 147<v[y][1]<153 and abs(v[x][0])<5 and v[x][2]>6];N={}
+        for x,y in e:N.setdefault(g[x],[]).append((g[y],x));N.setdefault(g[y],[]).append((g[x],y))
+        st=max(N,key=lambda k:v[N[k][0][1]][0]);o=[st];pr=None
+        while True:
+            nx=[k for k,_ in N[o[-1]] if k!=pr]
+            if not nx or nx[0]==st or len(o)>400:break
+            pr=o[-1];o.append(nx[0])
+        LIP.v=np.array([N[k][0][1] for k in o])
+    return LIP.v
+def lipline(W,cl=0):     # 口の縁の線。上唇と口角を太く
+    A=W['head']@np.linalg.inv(BODY.bind['head']);v=face.lip;n=len(v);c=v.mean(0);w=np.ptp(v[:,0])/2+1e-6;o=[]
+    for i in range(n):
+        a,b=v[i],v[(i+1)%n];d=N_(b-a);s_=np.cross(d,[0,0,1.]);q=lambda x:(.050+.055*(x[1]>c[1])+.05*abs((x[0]-c[0])/w)**2);z=np.array([0,0,.10]);o+=[a+s_*q(a)+z,a-s_*q(a)+z,b+s_*q(b)+z,b+s_*q(b)+z,a-s_*q(a)+z,b-s_*q(b)+z]
+    if cl>.15:     # 食いしばった歯: 口の縁の内側を白で埋め、噛み合わせの線と縦の線を引く
+        M_=int(np.argmax(v[:,0]));L=int(np.argmin(v[:,0]));r=np.roll(v,-L,0);M_=(M_-L)%n;up,dn=r[:M_+1],np.r_[r[M_:],r[:1]][::-1];X=np.linspace(v[:,0].min(),v[:,0].max(),25)[1:-1];iq=lambda a:np.array([[x,*[np.interp(x,np.maximum.accumulate(a[:,0]),a[:,j]) for j in(1,2)]] for x in X]);a_,b_=iq(up),iq(dn)
+        if a_[:,1].mean()<b_[:,1].mean():a_,b_=b_,a_
+        zf=np.array([0,0,.05]);a_=a_+zf;b_=b_+zf;w0=len(o)
+        for i in range(len(X)-1):o+=[a_[i],b_[i],a_[i+1],a_[i+1],b_[i],b_[i+1]]
+        w1=len(o);md=a_*.56+b_*.44;zz=np.array([0,0,.03]);h_=np.array([0,.022,0])
+        for i in range(1,len(X)-2):o+=[md[i]+h_+zz,md[i]-h_+zz,md[i+1]+h_+zz,md[i+1]+h_+zz,md[i]-h_+zz,md[i+1]-h_+zz]
+        for i in range(2,len(X)-2,3):
+            s_=np.array([.013,0,0]);p,q_=a_[i]+zz,b_[i]+zz;o+=[p-s_,p+s_,q_-s_,q_-s_,p+s_,q_+s_]
+        col=np.tile((.20,.07,.12),(len(o),1));col[w0:w1]=(.93,.91,.90);o=(np.c_[np.array(o),np.ones(len(o))]@A.T)[:,:3];return (o,np.tile(A[:3,:3]@N_(np.array([0,.5,1.])),(len(o),1)),col,-1,6)
+    o=(np.c_[np.array(o),np.ones(len(o))]@A.T)[:,:3];return (o,np.tile(A[:3,:3]@[0,0,1.],(len(o),1)),np.tile((.20,.07,.12),(len(o),1)),-1,6)
+def heads(W,m):
+    express(m);sh=float(EX(m)[7]);R=(W['head']@np.linalg.inv(BODY.bind['head']))[:3,:3];up=R@[0,1.,0];o=[]
+    for (p,n,uv,t,i),(nm,_) in zip(head(W),vrmhead.FT+[('',{})]*99):
+        if 'Face_00_SKIN' in nm:n=N_(n*(.22+.78*sh)+(up*.42+R@[0,0,1.]*.35)*(1-sh))     # 顔の陰の出方を場面で変える(アップでは明るく、ひねりでは濃く)
+        o.append((p,n,uv,t,i))
+    return o+[lipline(W,float(EX(m)[5]))]
 # ---- 書き出し
 def frames(F):
-    """F=[(秒,名前)]。布は溜めの間から通しで計算する。wantにある番号だけ書く"""
-    D,T_,FR,part=F;T.T_=T_;C=cloths();H=None;ix=0
+    """F=[(動きの秒,名前)]。布は溜めの間から通しで計算し、コマが計算の刻みの間に来る時は前後をつないで補う(スロー中も1コマずつ動く)"""
+    D,T_,FR,part=F;T.T_=T_;C=cloths();H=None;ix=0;wd=np.array([0,0,-200.])
     for k in range(int(1.0/DT)):
         if k%2==0:W=at('charge',.45)
         advance(C,W,np.array([0,0,-260.]),k*DT/2.5%1)
-    n=0;out=[]
+    def hal(W,H):h=W['head'][:3,3]*.7+W['spine_03'][:3,3]*.3+[0,17,-17];return h if H is None else H+(h-H)*.22
+    n=0;W=pose(0);advance(C,W,wd,.4);H=hal(W,None);P0=[c.p.copy() for c in C];H0=H
     while ix<len(FR):
-        t=n*DT;W=pose(t);advance(C,W,np.array([0,0,-200.]),(1.0+t)/2.5%1);h=W['head'][:3,3]*.7+W['spine_03'][:3,3]*.3+[0,17,-17];H=h if H is None else H+(h-H)*.22
-        while ix<len(FR) and t>=FR[ix][0]-DT/2:
-            if part(ix):ex=[q for c in C for q in c.out()]+clasp(W)+[halo(W,H)]+(head(W) if HD else []);writes(finish(W,ex),f'{D}/{FR[ix][1]}')
+        while ix<len(FR) and FR[ix][0]<=n*DT+1e-9:
+            t=FR[ix][0]
+            if part(ix):
+                f=np.clip(t/DT-(n-1),0,1) if n else 1.;W=pose(t);keep=[c.p for c in C]
+                for c,a in zip(C,P0):c.p=a*(1-f)+keep[C.index(c)]*f
+                ex=[q for c in C for q in c.out()]+clasp(W)+[halo(W,H0*(1-f)+H*f)]+heads(W,t);writes(finish(W,ex),f'{D}/{FR[ix][1]}')
+                for c,a in zip(C,keep):c.p=a
             ix+=1
-        n+=1
+        n+=1;P0=[c.p.copy() for c in C];H0=H;W=pose(n*DT);advance(C,W,wd,(1.0+n*DT)/2.5%1);H=hal(W,H)
 class Part:
     def __init__(s,k,n):s.k,s.n=k,n
     def __call__(s,i):return i%s.n==s.k
@@ -167,44 +225,74 @@ def setup(D):
         a=np.array(im.resize((1024,1024),Image.LANCZOS)).astype(float)/255;l=a[...,:3].mean(-1);q=np.percentile(l[a[...,3]>.5],[3,97]);l=np.clip((l-q[0])/(q[1]-q[0]),0,1)[...,None];a[...,:3]=np.array([.80,.76,.83])*(1-l)+np.array([.97,.95,.92])*l;return Image.fromarray((a*255).astype(np.uint8))
     white(HIMG).save(D+'/tex7.png')
     if HD:
-        for i,im in HD[3].items():(white(im) if i==HD[2][0][3] else im.resize((1024,1024),Image.LANCZOS)).save(f'{D}/tex{20+i}.png')
+        for i,im in HD[3].items():
+            if any(x[3]==i and 'Brow' in n for x,(n,_) in zip(HD[0],vrmhead.FT)):a=np.array(im).astype(float);a[...,:3]*=.50;im=Image.fromarray(a.astype(np.uint8))     # 眉の動きが読めるよう少し濃く
+            (white(im) if i==HD[2][0][3] else im.resize((1024,1024),Image.LANCZOS)).save(f'{D}/tex{20+i}.png')
         T_={k:v for k,v in T_.items() if k not in('Face','Eye')}
     return T_
-def render(T3,D,FR,jobs):
+def render(T3,D,FR,jobs,raw_=()):
     """FR=[(秒,名前)] jobs=[(出力名,元の名前,大きさ,カメラ)]。同じ姿勢を何方向からでも写せる"""
     import shutil;T_=setup(D);pose(0)
     with Pool(4) as P:
         P.map(frames,[(D,T_,FR,Part(k,4)) for k in range(4)],chunksize=1)
-        for o,n,_,_ in jobs:
+        for o,n,_,_ in [*jobs,*raw_]:
             for e in('.vbin','.vjson'):os.path.exists(f'{D}/{o}{e}') or os.link(f'{D}/{n}{e}',f'{D}/{o}{e}')
-        json.dump([[o,[z],c] for o,_,z,c in jobs],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS);subprocess.run(['node',D+'/r.js',T3,D],check=True)
-        return P.map(ps,[(f'{D}/{o}',z[0]) for o,_,z,_ in jobs])
-# ---- 演出のカメラ: 前半は正面、右手が画面を覆った瞬間に、いつもの背後カメラへ切り替える
+        json.dump([[o,[z],c] for o,_,z,c in [*jobs,*raw_]],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS);subprocess.run(['node',D+'/r.js',T3,D],check=True)
+        X=P.map(ps,[(f'{D}/{o}',z[0]) for o,_,z,_ in jobs]);return (X,len(raw_)) if raw_!=() else X
+# ---- 演出の時間: 動きの秒mごとの再生の速さ(1=元の速さ)。なめらかな曲線でつなぎ、実際の秒uとの対応表を作る
+SPD=PC(*np.array([(0,1.10),(.36,1.12),(.50,.74),(.60,.55),(.70,.55),(.75,.95),(.785,1.30),(.815,.55),(.836,.34),(.882,.34),(.902,.48),(.914,1.0),(.926,1.6),(1.02,1.8),(T_HIT,1.7),(1.085,1.15),(1.17,.80),(1.55,.80),(1.85,1.),(T_END,1.)]).T)
+_m=np.linspace(0,T_END,4401);_u=np.r_[0,np.cumsum(np.diff(_m)*.5*(1/SPD(_m[1:])+1/SPD(_m[:-1])))]
+U=lambda m:float(np.interp(m,_m,_u));MO=lambda u:float(np.interp(u,_u,_m))
+# ---- 演出のカメラ: 体の回転を追って側面へ回り込み、解放で逆へ振れ、顔→右肩→右手と進んで画面を覆ったら背後へ切り替える
 BACK=dict(p=[1.05,2.05,4.7],l=[.15,1.25,-.6],f=50,r=0)
 wp=lambda v:np.asarray(v)*FLIP*K+[0,0,1]     # 素材の座標→画面の座標
-def cam(t):
-    if t>=T_CUT:return BACK
-    W=pose(t);h=wp((W['head']@[8,0,0,1])[:3]);b=wp(W['spine_03'][:3,3]);u=ss(0,.62,t);p=np.array([-.12+.08*u,.92+.04*u,-1.55+.42*u]);l=h*.62+b*.38+[-.02,.10,0];f=43.+3*u     # 目の高さより少し下。腰から下は画面の外に置く
-    k=np.clip((t-.70)/(T_CUT-.018-.70),0,1);k=.5*k**1.6+.5*k**2.8;q,e=COVER();p=p*(1-k)+e*k;l=l*(1-k)+q*k;f+=(84-f)*k
-    r=lambda v:[round(float(x),4) for x in v];return dict(p=r(p),l=r(l),f=round(float(f),3),r=round(float(-.05*u*(1-k)+.42*k**2),4))
 def COVER():
     """切り替え直前に画面を覆う物(右手・前腕・柄)の中心と、それに触れない一番手前のカメラの位置"""
     if not hasattr(COVER,'v'):
-        W=pose(T_CUT-.008);A=W['add_weapon_r'];P=np.array([wp((A@[0,0,z,1])[:3]) for z in(-20,-8,4,16,28)]+[wp(W['hand_r'][:3,3]*(1-k)+W['lowerarm_r'][:3,3]*k) for k in(0,.25,.5)]);q=wp((A@[0,0,2,1])[:3])*.6+wp(W['hand_r'][:3,3]*.75+W['lowerarm_r'][:3,3]*.25)*.4;COVER.v=q-[.020,.022,0],np.array([q[0]-.022,q[1]-.024,P[5:,2].min()-GAPZ]);COVER.P=P
+        W=pose(T_CUT-.006);A=W['add_weapon_r'];P=np.array([wp(W['hand_r'][:3,3]*(1-k)+W['lowerarm_r'][:3,3]*k) for k in(0,.25,.5)]);q=wp((A@[0,0,2,1])[:3])*.6+wp(W['hand_r'][:3,3]*.75+W['lowerarm_r'][:3,3]*.25)*.4;q=q-[.006,.022,0];COVER.v=q,np.array([q[0]-.022,q[1]-.024,P[:,2].min()-.060])
     return COVER.v
-GAPZ=.080     # 柄の端は画面の外を通るので、手と前腕からの距離で決める
+# 動きの秒, 回り込み(度・本人の左がプラス), 距離, 高さ, 頭を見る割合, 横ずらし, 縦ずらし, 画角, 傾き(度), 右手への移り
+CK=np.array([(0,16,1.45,.98,.92,.00,-.02,44,0,0),(.24,9,1.40,.86,.84,.00,.00,44,-3,0),(.48,-6,1.26,.78,.72,.02,.05,44,-9,0),(.62,-15,1.04,.86,.90,.03,.05,45,-15,0),(.70,-17,.96,.92,.96,.03,.06,47,-16,0),(.765,-22,.80,1.06,1.,.01,.09,56,-8,0),
+ (.815,-20,.53,1.15,1.,.02,.085,70,3,0),(.845,-13,.43,1.175,1.,.03,.055,76,8,.02),(.866,-10,.40,1.18,1.,.05,.03,78,6,.14),(.888,-9,.40,1.18,1.,.06,.01,82,10,.52),(.904,-9,.40,1.18,1.,.06,0,78,19,.90),(.914,-9,.40,1.18,1.,.06,0,54,22,1.)],float)
+CP=PC([U(m) for m in CK[:,0]],CK[:,1:])
+def cam(u):
+    m=MO(u);r=lambda v:[round(float(x),4) for x in v]
+    if m>=T_CUT:
+        h=u-U(T_HIT);pr=ss(0,U(T_HIT)-U(T_CUT),u-U(T_CUT));p,l=np.array(BACK['p']),np.array(BACK['l']);d=N_(l-p);rl=-.022*pr
+        if h>0:     # 直撃: 後ろへ弾かれ、斬った向きへ傾き、短く強く震えて元へ戻る
+            k=(1-np.exp(-h/.018))*np.exp(-h/.20);q=np.exp(-h/.075);p=p-d*.34*k+[-.05*k,.07*k,0];l=l+[-.10*k,-.05*k,0];s_=.045*q*np.array([np.sin(h*190),np.cos(h*233),0]);p=p+s_;l=l+s_*1.4;rl=-.022*np.exp(-h/.22)-.050*k
+        else:p=p+d*.12*pr
+        if h>0:p=p+d*.12*np.exp(-h/.10)
+        return dict(p=r(p),l=r(l),f=50.,r=round(float(rl),4))
+    th,d,y,hm,ox,oy,f,ro_,k=CP(min(u,U(.914)));W=pose(m);h=wp((W['head']@[8,0,0,1])[:3]);b=wp(W['spine_03'][:3,3]);t=h*hm+b*(1-hm)+[0,oy,0];a=np.radians(th);p=np.array([t[0]-d*np.sin(a),y,t[2]-d*np.cos(a)]);t=t+np.array([np.cos(a),0,-np.sin(a)])*ox
+    q,e=COVER();p=p*(1-k)+e*k;l=t+(q-t)*min(1,k*1.0);return dict(p=r(p),l=r(l),f=round(float(f),3),r=round(float(np.radians(ro_)),4))
+# ---- 表情の流れ(動きの秒): 眉, 目の険しさ, 瞼を下げる, 見開き, 口を結ぶ, 食いしばり, 視線(左), 顔の陰
+EX=PC(*(lambda a:(a[:,0],a[:,1:]))(np.array([(0,.25,.25,.10,0,.15,0,0,.6),(.30,.60,.45,.10,0,.55,0,6,.7),(.55,1.0,.90,.16,0,.80,0,14,.9),(.72,1.1,1.0,.18,0,.75,.05,15,.9),(.757,1.12,.85,.10,.15,.60,.20,12,.85),(.79,1.15,.60,0,.45,.35,.55,8,.0),(.835,1.25,.30,0,1.0,.15,1.0,2,0),(.93,1.25,.30,0,1.0,.15,1.0,0,0),(1.10,1.1,.4,0,.7,.2,.9,0,.3),(1.45,.7,.4,.05,.2,.4,.25,0,.6),(1.80,.25,.15,0,0,.1,0,0,.6),(T_END,0,0,0,0,0,0,0,.6)],float)))
+def express(m):
+    b,e,c,o,sh,cl,lk,_=EX(m);face({'Fcl_BRW_Angry':b,'Fcl_EYE_Angry':e*(1-.6*o),'Fcl_EYE_Close':c,'Fcl_EYE_Spread':o*.95,'Fcl_EYE_Surprised':o*.20,'Fcl_MTH_Angry':sh*.8+cl*.15,'Fcl_MTH_E':cl*1.7,'Fcl_MTH_A':cl*.22,'Fcl_MTH_Large':cl*.7},(lk,0))
 def plan():
-    """コマ割り: 正面20+11、背後35。途中離しは既存の溜め攻撃が出るので持たない"""
+    """コマ割り(実際の秒): 前半40、ひねり〜直撃〜揺れは60、余韻は24コマ毎秒"""
     F=[]
-    def add(ts,n):[F.append(((a+b)/2,b-a,n)) for a,b in zip(ts[:-1],ts[1:])]
-    add(np.linspace(0,.737,21),'f');add(np.linspace(.737,T_CUT,12),'f');J1=len(F)
-    add(np.r_[np.linspace(T_CUT,T_HIT,9),np.linspace(T_HIT,1.16,7)[1:],np.linspace(1.16,T_END,22)[1:]],'b');return F,J1
+    def add(a,b,fps,n):
+        k=max(1,int(round((b-a)*fps)));e=np.linspace(a,b,k+1);F.extend([((x+y)/2,y-x,n) for x,y in zip(e[:-1],e[1:])])
+    add(0,U(.46),40,'f');add(U(.46),U(T_CUT),60,'f');J=len(F);add(U(T_CUT),U(T_HIT),60,'b');add(U(T_HIT),U(T_HIT)+.20,60,'b');add(U(T_HIT)+.20,U(T_END),24,'b');return F,J
+COLS=15
+def pack(F,f,cols=COLS):   # 色数をそろえて1枚に並べる
+    from bake import save;px=np.concatenate([x[x[...,3]>0][:,:3][::7] for x in F]);px=px[:len(px)//512*512].reshape(-1,512,3);pal=np.array(Image.fromarray(px).quantize(200,method=Image.Quantize.MEDIANCUT,dither=0).getpalette()[:600]).reshape(-1,3);pal=np.vstack([pal,[[14,9,30]]]);t=cKDTree(pal);h,w=F[0].shape[:2];o=np.zeros((h*((len(F)+cols-1)//cols),w*cols,4),np.uint8)
+    for i,x in enumerate(F):y=x.copy();m=x[...,3]>0;y[m,:3]=pal[t.query(x[m][:,:3])[1]];o[i//cols*h:i//cols*h+h,i%cols*w:i%cols*w+w]=y
+    save(o,f)
+def inks(F,J):   # 線画にするコマ: 顔が一番近い4コマと、直撃の1コマ(描き直し3枚)
+    k=int(np.argmin([abs(MO(f[0])-.856) for f in F[:J]]));return list(range(k-1,k+3)),next(i for i,f in enumerate(F) if i>=J and f[0]>U(T_HIT))
 def cine(T3,D,only=()):
-    F,J1=plan();only=[int(x) for x in only];hit=next(i for i,f in enumerate(F) if i>=J1 and f[0]>T_HIT);o=sorted(range(len(F)),key=lambda i:F[i][0]);FR=[(F[i][0],f'c{i:02d}') for i in o if not only or i in only];C=[BACK if f[2]!='f' else cam(f[0]) for f in F]
-    X=render(T3,D,FR,[(f'x_{i:02d}',f'c{i:02d}',['x',1080,1688],C[i]) for i in (only or range(len(F)))])
+    import kesa_ink
+    F,J=plan();only=[int(x) for x in only];n=len(F);C=[cam(f[0]) for f in F];fi,hit=inks(F,J);use=only or list(range(n));o=sorted(set(use)|(set(fi+[hit]) if not only or 'INK' in os.environ else set()));FR=[(MO(F[i][0]),f'c{i:03d}') for i in o]
+    jb=[(f'x_{i:03d}',f'c{i:03d}',['x',1080,1688],C[i]) for i in use];ij=[(f'i_{i:03d}',f'c{i:03d}',['i',1080,1688],C[i]) for i in(fi+[hit]) if i in o]
+    X,Y=render(T3,D,FR,jb,ij);
+    if Y:
+        sc=lambda i:F[i][0];Q=[kesa_ink.face(f'{D}/i_{i:03d}_i',k) for k,i in enumerate(fi)]+[kesa_ink.hit(f'{D}/i_{hit:03d}_i',k) for k in range(3)];kesa_ink.sheet(Q,D+'/atlas_i.png')
     if only:Image.fromarray(np.concatenate(X,1)).save(D+'/part.png');return
-    M.atlas(X,D+'/atlas_x.png');n=len(F)
-    json.dump(dict(cam=C,dur=[round(f[1],4) for f in F],hit=hit,short=J1,join=J1,step=-9,x=None,n=n,plain=1,cut=J1,en=[int(f[2]!='f') for f in F],dark=[.30 if f[2]=='f' else 0 for f in F],blur=[[0,0]]*n,pre=0),open(D+'/cine.json','w'));print('コマ',n,'切り替え',J1,'直撃',hit);return X
+    pack(X,D+'/atlas_x.png')
+    json.dump(dict(cam=C,dur=[round(f[1],4) for f in F],hit=hit,short=J,join=J,step=-9,x=None,n=n,cols=COLS,plain=1,cut=J,en=[int(f[2]!='f') for f in F],dark=[.30 if f[2]=='f' else 0 for f in F],blur=[[0,0]]*n,pre=0,ink={str(i):k for k,i in enumerate(fi)},inkhit=len(fi),hs=.075,inkt=.05),open(D+'/cine.json','w'));print('コマ',n,'切り替え',J,'直撃',hit,'線画',fi,'直撃まで%.2f秒 全体%.2f秒'%(U(T_HIT),U(T_END)));return X
 VIEW=dict(front=dict(p=[0,1.0,-5.2],l=[0,1.25,1],f=30,r=0),side=dict(p=[6.2,1.15,.8],l=[0,1.15,.8],f=30,r=0),top=dict(p=[0,7.2,.72],l=[0,0,.70],f=30,r=0),back=dict(p=[1.05,2.05,4.7],l=[.15,1.25,-.6],f=50,r=0))
 if __name__=='__main__':
     if len(sys.argv)<2:check();sys.exit()

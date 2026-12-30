@@ -5,7 +5,9 @@ b=lambda t:'data:image/png;base64,'+base64.b64encode(open(f'{D}/atlas_{t}.png','
 def cine():   # 決め技の専用カット(環境変数 CINE にフォルダ)
     c=os.environ.get('CINE')
     if not c:return 'const CINE=null;\n'
-    j=json.load(open(c+'/cine.json'));j['src']='data:image/png;base64,'+base64.b64encode(open(c+'/atlas_x.png','rb').read()).decode();return 'const CINE='+json.dumps(j)+';\n'
+    j=json.load(open(c+'/cine.json'));j['src']='data:image/png;base64,'+base64.b64encode(open(c+'/atlas_x.png','rb').read()).decode()
+    if 'ink' in j:j['isrc']='data:image/png;base64,'+base64.b64encode(open(c+'/atlas_i.png','rb').read()).decode();j['v']=os.environ.get('KV','C')
+    return 'const CINE='+json.dumps(j)+';\n'
 a="reset();hitT=Infinity;$('msg').textContent='';requestAnimationFrame(frame);";assert h.count(a)==1
 h=h.replace(a,f"const ATLAS={{f:'{b('f')}',c:'{b('c')}'}},ANIM={open(D+'/anim.json').read()},DUR2={open(D+'/dur.json').read() if os.path.exists(D+'/dur.json') else '{}'};\n"+cine()+open(H+'/demo_hero.js',encoding='utf-8').read()+a)
 h=h.replace('<title>パリィ手応えデモ</title>','<title>主人公モーション試作</title>').replace('<b>タップで開始</b>','<b>タップで開始</b><small>試作版: 主人公だけ作り込み。敵と背景は仮</small>')
