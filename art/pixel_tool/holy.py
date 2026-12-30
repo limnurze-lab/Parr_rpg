@@ -13,11 +13,16 @@ def load():
     def acc(i,c,t):a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];return np.frombuffer(B,t,a['count']*c,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,c)
     p=j['meshes'][0]['primitives'][0];ty={5125:'<u4',5123:'<u2'}[j['accessors'][p['indices']]['componentType']];v=acc(p['attributes']['POSITION'],3,'<f4').astype(float)*[-1,1,-1];v[:,1]-=v[:,1].min()
     return v,acc(p['indices'],1,ty).reshape(-1,3).astype(int)
-v0,F0=load()
+SIRO=None
+if os.environ.get('SIRO'):   # CC0のしろいの素体を使う。骨と重みは素体に入っている物をそのまま使う
+    M.WD.update(hip=1.0,th=1.08,sh=1.02,head=.87)   # 胴が短い素体なので、その分だけ頭と腰回りを戻して大人の頭身を保つ
+    import siroino;_v,F0,_J,_W=siroino.load();_y=_v[:,2].min();_s=1.585/(_J['C_Neck'][1]-_y);v0=np.stack([-_v[:,0],_v[:,2]-_y,_v[:,1]],1)*_s;SIRO={k:(p-V(0,_y,0))*[-1,1,-1]*_s for k,p in _J.items()}
+else:v0,F0=load()
 ctr=lambda Y,sg,lo=.16:(lambda q:np.array([(q[:,0].min()+q[:,0].max())/2,Y,(q[:,2].min()+q[:,2].max())/2]))(v0[(abs(v0[:,1]-Y)<.006)&(v0[:,0]*sg>lo)])
 RJ={'C_Hips':V(0,1.0,0),'C_Spine':V(0,1.10,.01),'C_Chest':V(0,1.25,.02),'C_UpperChest':V(0,1.38,.03),'C_Neck':V(0,1.585,.045),'C_Head':V(0,1.66,.03)};RR={};O={}
-TB=unit(V(0,-.51,-.86))
-for n,sg in(('R',1),('L',-1)):
+TB=unit(V(0,-.51,-.86)) if SIRO is None else unit(SIRO['R_ToeBase']-SIRO['R_Foot'])
+if SIRO:RJ={**SIRO,'C_UpperChest':SIRO['C_Chest']*.55+SIRO['C_Neck']*.45}
+for n,sg in() if SIRO else(('R',1),('L',-1)):
     e=ctr(1.285,sg,.25);w=ctr(1.10,sg,.35);ua=V(.178*sg,1.485,ctr(1.42,sg)[2]);d=unit(e-ua);hd=unit(V(.42*sg,-.9,-.05));l1=np.linalg.norm(e-ua);l2=np.linalg.norm(w-e);ex=V(sg,0,0)
     def al(a):x=np.cross(a,ex);c=a@ex;K=np.array([[0,-x[2],x[1]],[x[2],0,-x[0]],[-x[1],x[0],0]]);return np.eye(3)+K+K@K/(1+c)
     RJ[n+'_Shoulder']=V(.05*sg,1.53,.04)
@@ -32,6 +37,10 @@ M.O={'J_Bip_'+k:O[k] for k in BN};M.G=M.Bones([{'name':'J_Bip_'+k} for k in BN],
 WT=lambda n,**k:np.tile([k.get(b,0.) for b in BN],(n,1))
 def weights(v,f):
     """部位ごとに塗り分けてから、表面に沿ってなじませる"""
+    if SIRO:
+        W=np.zeros((len(v),len(BN)))
+        for k,x in _W.items():W[:,IX[k]]+=x
+        u=ss(RJ['C_Chest'][1]+.04,RJ['C_UpperChest'][1]+.05,v[:,1]);c=IX['C_Chest'];W[:,IX['C_UpperChest']]+=W[:,c]*u;W[:,c]*=1-u;return W/W.sum(1,keepdims=True),{}
     x,Y,z=v.T;W=np.zeros((len(v),len(BN)));sg=np.sign(x);b=np.interp(Y,[1.0,1.2,1.35,1.462,1.47,1.58],[.30,.30,.25,.159,.170,.160]);arm=abs(x)>b;tor=~arm&(Y>.955);leg=~arm&~tor
     for k,a,c in(('C_Hips',.9,1.10),('C_Spine',1.10,1.22),('C_Chest',1.22,1.36),('C_UpperChest',1.36,1.59),('C_Neck',1.59,1.67),('C_Head',1.67,3)):W[tor&(Y>=a)&(Y<c),IX[k]]=1
     T={}
@@ -136,7 +145,7 @@ def build():
         for l,a_ in((.095,0),(.085,90),(.170,180),(.085,270)):r_=np.radians(a_);plate([(x_*np.cos(r_)-y_*np.sin(r_),1.135+x_*np.sin(r_)+y_*np.cos(r_)) for x_,y_ in q(l,.0155)],.016,c,zo)
 def ctrl(v,y,sg):
     q=v[(abs(v[:,1]-y)<.008)&(v[:,0]*sg>.01)&(abs(v[:,0])<.25)];a=q.min(0);b=q.max(0);return (a[0]+b[0])/2,(a[2]+b[2])/2,(b[0]-a[0])/2,(b[2]-a[2])/2
-build()
+if not SIRO:build()
 def mats(P):
     A=[];b=[]
     for k in BN:a,o,t=P['T']['J_Bip_'+k];m=a@RR[k];A.append(m);b.append(t-m@RJ[k])

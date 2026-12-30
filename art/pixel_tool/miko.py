@@ -63,9 +63,9 @@ def extras(P,ph,H,M):
             if u>e:return None
             c=c0+(c1-c0)*ss(.55,1,u);return e1 if e-u<.03 else c*(.74 if np.sin(a*8+seed)>.45 else 1)
         return cf
-    out.append((*H.panel(tl(0,'L',1.),X,lambda u:.115+.06*u,.86,cap,fold(3,SHU,SHD2*.8,BLK),ph,gap=.045),2))    # 緋袴の後ろ布
+    out.append((*H.panel(tl(0,'L',1.),X,lambda u:.115+.06*u,.86,cap,fold(3,SHU,SHD2*.8,BLK),ph,gap=.045+.035*bool(H.SIRO)),2))    # 緋袴の後ろ布
     for x,k,m in((-.055,'L',.7),(.075,'R',.6)):    # 帯の垂れ
-        out.append((*H.panel([z+Rh@V(0,0,.035) for z in tl(x,k,m)],X,lambda u:.030+.012*u,.70,cap,fold(7,INK*1.3,INK,SHU),ph+x*20,gap=.075),2))
+        out.append((*H.panel([z+Rh@V(0,0,.035) for z in tl(x,k,m)],X,lambda u:.030+.012*u,.70,cap,fold(7,INK*1.3,INK,SHU),ph+x*20,gap=.075+.035*bool(H.SIRO)),2))
     for x,k,m in((-.135,'L',.25),(.135,'R',.25)):    # 紙垂: 稲妻形の白い紙
         pts=[z+Rh@V(0,0,.02) for z in tl(x,k,m)][:5];pp=M.spline(pts,8)
         for i in range(4):
