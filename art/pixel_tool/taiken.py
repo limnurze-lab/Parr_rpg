@@ -159,8 +159,6 @@ def cloths():
     def add(c,tex,ple,amp,rev):c.tex,c.ple,c.amp,c.rev=tex,ple,amp,rev;L.append(c)
     for sd in(1,-1):     # 短いマント: 両肩の金具で留め、真ん中を開けて背中を見せる
         xs=np.linspace(5,18.5,7);y=lambda x:138.5-5.5*(1-(x/17.5)**2);top=[(sd*x,y(x),surf(min(136,y(x)),sd*min(x,15),-1)-2.6) for x in xs];bot=[(sd*(6+x*1.25),88+x*.25,-24-x*.2) for x in xs];add(Cloth('spine_03',top[::sd],bot[::sd],9,0,0,None),50 if sd>0 else 52,(2.5,.10 if sd>0 else .40),1.5,False)
-    for z,ln in((-1,82),):   # 腰布: 後ろだけ。ベルトの下から出す(前は買ったスカートを見せる)
-        xs=np.linspace(-14.5,14.5,9)*-z;top=[(x,105.5,surf(105,x,z)-z*.5) for x in xs];bot=[(x*1.3,105.5-ln,surf(100,x,z)+z*9) for x in xs];add(Cloth('pelvis',top,bot,13,0,0,(5 if z<0 else 2,.42)),54 if z<0 else 56,(3.5,.2 if z<0 else .55),.9,False)
     return L
 def halo(W,c):
     """割れた後光。頭の後ろに浮く"""
@@ -202,10 +200,9 @@ def writes(g,f):
     for v,n,uv,t,i in g:
         if len(v):J.append(dict(n=len(v),tex=t,id=i));B.append(np.concatenate([v.ravel(),n.ravel(),(uv if uv.shape[1]==3 else np.c_[uv,np.zeros(len(uv))]).ravel()]))
     np.concatenate(B).astype('f4').tofile(f+'.vbin');json.dump(J,open(f+'.vjson','w'))
-def advance(C,W,wind,ph):   # 内側から順に: 腰布→マント→髪
+def advance(C,W,wind,ph):   # 内側から順に: マント→髪
     sk=skirt(W);B=(W['pelvis']@np.linalg.inv(BODY.bind['pelvis']))[:3,:3]@[0,0,-1.]*.5+[0,0,-1.];B[1]=0;B/=np.linalg.norm(B)   # マントは体から見て後ろ・手前へだけ押す
-    for c in C[3:]:c.over=[sk];c.step(W,None,wind,ph)
-    for c in C[1:3]:Q=np.r_[sk[1][sk[0]@B>.2],C[3].p];c.over=[(np.tile(B,(len(Q),1)),Q)];c.gap=2.4;c.gm=.6;c.near=7;c.step(W,None,wind,ph)
+    for c in C[1:3]:Q=sk[1][sk[0]@B>.2];c.over=[(np.tile(B,(len(Q),1)),Q)];c.gap=2.4;c.gm=.6;c.near=7;c.step(W,None,wind,ph)
     C[0].over=[(None,c.p) for c in C[1:3]];C[0].step(W,None,wind,ph)
 def sim(a):
     """一つの動きを通しで布を計算しながら、各コマを書き出す"""
