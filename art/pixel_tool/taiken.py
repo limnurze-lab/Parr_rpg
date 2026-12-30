@@ -50,17 +50,21 @@ def surf(y,x,sgn):   # 体の表面の奥行き(sgn=-1で背中側)
     k=(abs(V0[:,1]-y)<4)&(abs(V0[:,0]-x)<3.5);return (V0[k,2]*sgn).max()*sgn if k.any() else sgn*6
 CAP=[('pelvis','spine_01',14),('spine_01','spine_03',13),('spine_03','neck_01',12),('thigh_l','calf_l',10),('thigh_r','calf_r',10),('calf_l','foot_l',7),('calf_r','foot_r',7),('upperarm_l','lowerarm_l',6),('upperarm_r','lowerarm_r',6)]
 class Cloth:
-    def __init__(s,bone,top,bot,rows,col,lin,hem=0.):
+    pad=0;slit=None;vm=8
+    def __init__(s,bone,top,bot,rows,col,lin,slit=None):
         """top/bot: 列ごとの上端・下端の位置(cm・基準の姿勢)"""
         s.bone=bone;s.col=col;s.lin=lin;top,bot=np.array(top,float),np.array(bot,float);n=len(top);u=np.linspace(0,1,rows)[:,None,None];s.g=top*(1-u)+bot*u;s.nr,s.nc=rows,n
         s.loc=np.c_[top,np.ones(n)]@np.linalg.inv(BODY.bind[bone]).T;id=np.arange(rows*n).reshape(rows,n);E=[(id[1:],id[:-1],1.),(id[:,1:],id[:,:-1],.9),(id[1:,1:],id[:-1,:-1],.5),(id[1:,:-1],id[:-1,1:],.5),(id[2:],id[:-2],.25),(id[:,2:],id[:,:-2],.35)]
         P=s.g.reshape(-1,3);s.E=[(a.ravel(),b.ravel(),np.linalg.norm(P[a.ravel()]-P[b.ravel()],axis=1),k) for a,b,k in E];s.p=None
+        if slit:   # スリット: 列slit[0]とその隣を、割合slit[1]より下で切り離す
+            s.slit=slit;R=slit[1]*(rows-1);t=lambda i,j:~((np.maximum(i//n,j//n)>R)&((np.minimum(i%n,j%n)<=slit[0])&(np.maximum(i%n,j%n)>slit[0])));s.E=[(i[m],j[m],L[m],k) for i,j,L,k in s.E for m in [t(i,j)]]
     def step(s,W,Wp,wind,ph):
         a=(s.loc@W[s.bone].T)[:,:3];n=s.nc
         if s.p is None:s.p=(s.g.reshape(-1,3)-s.g[0].mean(0)+a.mean(0));s.q=s.p.copy()
-        r=np.repeat(np.arange(s.nr),n)/(s.nr-1);v=(s.p-s.q)*.972;v*=np.minimum(1,8/np.maximum(np.linalg.norm(v,axis=1),1e-6))[:,None]
-        sway=np.sin(ph*TAU+r*3+np.tile(np.arange(n),s.nr)*.5)[:,None]*[30,0,18]*r[:,None];s.q=s.p.copy();s.p=s.p+v+(np.array([0,-980,0])+wind*r[:,None]+sway)*DT*DT;s.p[:n]=a
-        C=[(W[i][:3,3],W[j][:3,3],R) for i,j,R in CAP]
+        r=np.repeat(np.arange(s.nr),n)/(s.nr-1);v=(s.p-s.q)*.972;v*=np.minimum(1,s.vm/np.maximum(np.linalg.norm(v,axis=1),1e-6))[:,None]
+        sway=np.sin(ph*TAU+r*3+np.tile(np.arange(n),s.nr)*.5)[:,None]*[30,0,18]*r[:,None];s.q=s.p.copy();s.p=s.p+v+(np.array([0,-980,0])+wind*r[:,None]+sway+s.pull(W))*DT*DT;s.p[:n]=a
+        C=[(W[i][:3,3],W[j][:3,3],R+s.pad) for i,j,R in CAP]
+        if s.pad:h=W['head'];C.append(((h@[0,6,0,1])[:3],(h@[0,12,0,1])[:3],9.))
         for it in range(14):
             for i,j,L,k in s.E:
                 d=s.p[i]-s.p[j];l=np.linalg.norm(d,axis=1)+1e-9;w=(d*((l-L)/l*k*.5)[:,None]);c=np.zeros_like(s.p);m=np.zeros(len(s.p));np.add.at(c,i,-w);np.add.at(c,j,w);np.add.at(m,i,1);np.add.at(m,j,1);s.p+=c/np.maximum(m,1)[:,None]*1.7;s.p[:n]=a
@@ -69,19 +73,42 @@ class Cloth:
                     ab=B-A;h=np.clip(((s.p-A)@ab)/(ab@ab),0,1)[:,None];d=s.p-A-ab*h;l=np.linalg.norm(d,axis=1)[:,None]+1e-9;s.p+=np.where(l<R,d/l*(R-l),0)
                 s.p[:,1]=np.maximum(s.p[:,1],1.5);s.p[:n]=a
         fl=s.p[:,1]<2;s.q[fl]=s.p[fl]-(s.p[fl]-s.q[fl])*.4
+    def pull(s,W):return 0
     def out(s):
         z=4;q=zoom(s.p.reshape(s.nr,s.nc,3),(((s.nr-1)*z+1)/s.nr,((s.nc-1)*z+1)/s.nc,1),order=2,grid_mode=False);h,w=q.shape[:2];du=np.gradient(q,axis=1);dv=np.gradient(q,axis=0);n=np.cross(du,dv);n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9
-        id=np.arange(h*w).reshape(h,w);a,b,c,d=id[:-1,:-1],id[:-1,1:],id[1:,:-1],id[1:,1:];f=np.stack([a,c,b,b,c,d],-1).reshape(-1,6);u=np.arange(w-1)/(w-2);v=np.arange(h-1)/(h-2);uu,vv=np.meshgrid(u,v);cut=vv>1-.07*(np.sin(uu*17+s.nr)+1)*(uu>.02);k=~cut.ravel();f=f[k]
-        tr=((uu<.07)|(uu>.93)|((vv>.86)&(vv<.90))).ravel()[k];o=[]
+        id=np.arange(h*w).reshape(h,w);a,b,c,d=id[:-1,:-1],id[:-1,1:],id[1:,:-1],id[1:,1:];f=np.stack([a,c,b,b,c,d],-1).reshape(-1,6);u=np.arange(w-1)/(w-2);v=np.arange(h-1)/(h-2);uu,vv=np.meshgrid(u,v);cut=vv>1-.07*(np.sin(uu*17+s.nr)+1)*(uu>.02);sl=np.zeros_like(cut);e=sl.copy()
+        if s.slit:w0=s.nc-1;x=uu*w0;sl=(vv>s.slit[1]+.02)&(x>=s.slit[0]+.02)&(x<=s.slit[0]+.98);e=(vv>s.slit[1])&(abs(x-s.slit[0]-.5)<.66)
+        cut=cut|sl;k=~cut.ravel();f=f[k]
+        tr=((uu<.07)|(uu>.93)|((vv>.86)&(vv<.90))|e).ravel()[k];o=[]
         for sg,c0 in((1,s.col),(-1,s.lin)):
             p=q.reshape(-1,3)+n.reshape(-1,3)*.5*sg;col=np.where(tr[:,None],GOLD,c0);o.append((p[f].reshape(-1,3),(n.reshape(-1,3)*sg)[f].reshape(-1,3),np.repeat(col,6,0),-1,2))
         return o
+VH=BODY.skin('GreatSword_Hair')
+class Hair(Cloth):
+    """腰までの後ろ髪。3列で1束、先細りの束を並べて重ねる。束どうしは弱くつなぎ、まとまって動かす"""
+    def __init__(s,n=9,rows=14):
+        top=[];bot=[]
+        for j in range(n):
+            u=j/(n-1)*2-1;x=u*7.6;y=161-3.5*u*u;z=VH[(abs(VH[:,1]-y)<3)&(abs(VH[:,0]-x)<2.5),2].min()-(.2+.9*(j%2));L=[64,57,67,60,70,61,66,58,63][j%9]*(1-.10*u*u)
+            for e in(-1,0,1):top.append((x+e*1.9,y,z-(e==0)*.5));bot.append((x*1.15+e*.25,y-L,z-2-(e==0)*.3))
+        super().__init__('head',top,bot,rows,(0,0,0),(0,0,0));t=np.linspace(0,1,rows)[:,None];c=np.tile([-1,0,1],n);w=np.interp(t,[0,.25,.7,1],[1.9,2.5,1.9,.25]);mid=s.g[:,1::3,0].repeat(3,1);s.g[...,0]=mid+c*w
+        P=s.g.reshape(-1,3);g=np.tile(np.arange(3*n)//3,rows);s.E=[(i,j,np.linalg.norm(P[i]-P[j],axis=1),np.where(g[i]==g[j],k,.05)) for i,j,_,k in s.E];id=np.arange(len(P)).reshape(rows,-1)
+        for q in(2,4,7):i,j=id[q:].ravel(),id[:-q].ravel();s.E.append((i,j,np.linalg.norm(P[i]-P[j],axis=1),.7))     # 折れ曲がって丸まらないように
+        s.n=n;s.pad=4.5;s.vm=5;s.rest=np.c_[P+np.array([0,0,-5])*np.repeat(np.linspace(0,1,rows),3*n)[:,None],np.ones(len(P))]@np.linalg.inv(BODY.bind['spine_03']).T
+    def pull(s,W):   # 肩から前へ落ちないよう、背中側へゆるく引き戻す
+        d=(s.rest@W['spine_03'].T)[:,:3]-s.p;l=np.linalg.norm(d,axis=1)[:,None]+1e-6;return d/l*np.minimum(l*70,1300)
+    def out(s):
+        G=s.p.reshape(s.nr,s.nc,3);o=[]
+        for j in range(s.n):
+            q=zoom(G[:,3*j:3*j+3],((s.nr*3)/s.nr,5/3,1),order=2);h,w=q.shape[:2];n=np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0));n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9;id=np.arange(h*w).reshape(h,w);a,b,c,d=id[:-1,:-1],id[:-1,1:],id[1:,:-1],id[1:,1:];f=np.stack([a,c,b,b,c,d],-1).reshape(-1)
+            v=np.linspace(0,1,h)[:,None,None];e=np.array([.80,.97,1.,.93,.74])[None,:,None]*(1 if j%2 else .93);c=(np.array([.95,.93,.90])*(1-v**2*.55)+np.array([.70,.62,.78])*v**2*.55)*e;o.append((q.reshape(-1,3)[f],n.reshape(-1,3)[f],c.reshape(-1,3)[f],-1,4))
+        return o
 def cloths():
-    L=[]
+    L=[Hair()]
     for sd in(1,-1):     # マント: 背中の真ん中で割れた二枚。間から腰布と脚が見える
-        xs=np.linspace(1,17,7);top=[(sd*x,137-x*.12,surf(135-x*.1,sd*x,-1)-2.5) for x in xs];bot=[(sd*(9+x*2.1),12+x*.3,-30-x*.3) for x in xs];L.append(Cloth('spine_03',top[::sd],bot[::sd],17,BLACK,RED))
+        xs=np.linspace(1,17,7);top=[(sd*x,137-x*.12,surf(135-x*.1,sd*x,-1)-2.5) for x in xs];bot=[(sd*(9+x*2.1),12+x*.3,-30-x*.3) for x in xs];L.append(Cloth('spine_03',top[::sd],bot[::sd],17,BLACK,RED,(3,.55)))
     for z,ln in((-1,80),(1,66)):   # 腰布: 後ろと前
-        xs=np.linspace(-11,11,7)*-z;top=[(x,101,surf(100,x,z)+z*2) for x in xs];bot=[(x*1.35,101-ln,surf(100,x,z)+z*9) for x in xs];L.append(Cloth('pelvis',top,bot,11,RED,BLACK))
+        xs=np.linspace(-14.5,14.5,9)*-z;top=[(x,101,surf(100,x,z)+z*2) for x in xs];bot=[(x*1.3,101-ln,surf(100,x,z)+z*9) for x in xs];L.append(Cloth('pelvis',top,bot,13,RED,BLACK,(5 if z<0 else 2,.42)))
     return L
 def halo(W,c):
     """割れた後光。頭の後ろに浮く"""
@@ -107,12 +134,15 @@ def recolor(D):
     for i in(0,1):
         a=np.array(Image.open(f'{D}/tex{i}.png')).astype(float)/255;c=a[...,:3];l=c.mean(-1);s=c.max(-1)-c.min(-1);k=np.clip((l-.26)/.16,0,1)*np.clip((.17-s)/.07,0,1);g=np.stack([np.interp(l,[0,.3,.6,1],x) for x in((.06,.34,.74,1.),(.04,.22,.54,.93),(.05,.10,.24,.70))],-1);a[...,:3]=c*(1-k[...,None])+g*k[...,None];Image.fromarray((a*255).astype(np.uint8)).save(f'{D}/tex{i}.png')
 YR=BODY.skin('Body_GreatSword_Cloth_B')
+VS=BODY.skin('GreatSword_Cloth_B')
 def finish(W,extra):
     global T_;o=[]
     B=BODY.mesh['Body_GreatSword_Cloth_B'];y=YR[B.f].mean(1);ink=((y[:,1]>82)&(y[:,1]<106)&(abs(y[:,0])<21))
     for v,n,uv,t,i in frame({**W,'root':np.eye(4)},T_):
         if t==4:   # 腰まわりの肌は黒い短いインナーにする
             j=np.repeat(ink[B.fm==B.mats.index('Body')],3);o.append((v[j]*K,n[j],np.tile([.10,.09,.12],(j.sum(),1)),-1,2));j=~j;v,n,uv=v[j],n[j],uv[j]
+        if t in(0,1):   # 短いスカートの両脇にスリット(中は黒いインナー)
+            m=BODY.mesh['GreatSword_Cloth_B'];y=VS[m.f].mean(1);c=((y[:,1]>74)&(y[:,1]<91)&(abs(y[:,2]-1)<1.2+(91-y[:,1])*.16)&(abs(y[:,0])>12)&(abs(y[:,0])<30));j=np.repeat(~c[m.fm==m.mats.index('GreatSword_Cloth_'+'AB'[t])],3);v,n,uv=v[j],n[j],uv[j]
         o.append((v*K,n,uv,t,i))
     return o+[(p*FLIP*K,n*[-1,1,-1],c,-1,i) for p,n,c,_,i in extra]
 def writes(g,f):
