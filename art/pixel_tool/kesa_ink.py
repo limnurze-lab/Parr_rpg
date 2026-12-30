@@ -21,18 +21,38 @@ def stroke(o,p,q,w,g):   # 先の細い一筆
         k=abs(s)<=r;X=np.round(P[k]+m*s).astype(int);k2=(X[:,0]>=0)&(X[:,0]<W)&(X[:,1]>=0)&(X[:,1]<h);X=X[k2];o[X[:,1],X[:,0]]=np.maximum(o[X[:,1],X[:,0]],g)
 def put(ink,cov):
     ink=np.clip(ink,0,1);t=np.array([250,249,247.])*(1-ink[...,None])+np.array([26,24,30.])*ink[...,None];a=np.maximum(cov,ink);t=np.where(cov[...,None]>.5,t,np.array([26,24,30.]));return np.dstack([t,a*255]).clip(0,255).astype(np.uint8)
-def face(f,k):
-    rng=np.random.RandomState(20+k//2);ink,on,ID=lines(f);i,c=half(ink),half(on*1.);ang=-.10;keep=half(MX(np.isin(ID,(6,7))*1.,9));w=smear(i,ang,rng,60,ang,.55);i=np.maximum(i,np.where(keep>.3,i,w))
-    s=np.zeros_like(i);d=np.array([np.cos(ang),np.sin(ang)])
-    for _ in range(46):y=rng.uniform(-40,880);x=rng.choice([rng.uniform(-60,150),rng.uniform(330,560)]);L=rng.uniform(70,330);p=np.array([x,y]);stroke(s,p-d*L/2,p+d*L/2,rng.uniform(.5,2.0),rng.uniform(.18,.62))
-    fc=half(np.isin(ID,(1,6,7,9))*1.);s*=np.where(fc>.3,.25,1);return put(np.maximum(i,s),c)
+def paint(o,p,q,w,g,rng):   # 太い筆の一筆。入りは丸く、抜きはかすれる
+    n=np.hypot(*(q-p));e=(q-p)/n;h,W=o.shape;y,x=np.mgrid[0:h,0:W];X,Y=x-p[0],y-p[1];u=(X*e[0]+Y*e[1])/n;v=-X*e[1]+Y*e[0]+w*.5*np.sin(np.clip(u,0,1)*2.6);r=w*np.clip(u*9,0,1)**.5*np.clip((1-u)*1.5,0,1)**.55
+    hair=G(rng.random(int(2*w)+12),.8);hair=(hair-hair.min())/np.ptp(hair);b=hair[np.clip((v+w+5).astype(int),0,len(hair)-1)];wob=G(rng.normal(0,1,512),16)*12;r=r+wob[np.clip((u*511).astype(int),0,511)]*(r>1)
+    a=((u>0)&(u<1)&(abs(v)<r)&(b>np.clip((u-.35)*1.25,0,.93)))*g;o[:]=np.maximum(o,a)
+def face(f,k,n=15):
+    """顔の線画。迫る間は顔へ集まる線、右腕へ移る間は横へ流れる線。線は毎コマ進む"""
+    ink,on,ID=lines(f);i,c=half(ink),half(on*1.);t=k/(n-1);w=np.clip((t-.45)/.35,0,1);w=w*w*(3-2*w);ang=-.10-.10*t;keep=half(MX(np.isin(ID,(6,7))*1.,9));fc=half(np.isin(ID,(1,6,7,9))*1.);rng=np.random.RandomState(20+k//2)
+    m=smear(i,ang,rng,int(26+48*w),ang,.32+.26*w);i=np.maximum(i,np.where(keep>.3,i,m));s=np.zeros_like(i);sk=half((ID==1)*1.);yy,xx=np.where((fc>.4)&(np.arange(844)[:,None]<620));O=np.array([np.clip(xx.mean(),150,520),np.clip(yy.mean(),300,560)]) if len(xx)>50 else np.array([400.,430.])
+    R=np.random.RandomState(7);d=np.array([np.cos(ang),np.sin(ang)])
+    for j in range(64):     # 迫る線: 画面の外から顔へ。1コマごとに外へ流れる
+        a=R.uniform(0,TAU);ph=(R.random()+k*.17)%1;L=R.uniform(90,260);g=R.uniform(.35,.8);wd=R.uniform(.8,3.2);e=np.array([np.cos(a),np.sin(a)*1.35]);r0=235+ph*330
+        if w<.98:stroke(s,O+e*r0,O+e*(r0+L*(.5+ph)),wd,g*(1-w))
+    for j in range(54):     # 流れる線: 右から左へ
+        y=R.uniform(-30,880);v=R.uniform(70,130);x=(R.uniform(0,900)+k*v)%900-150;L=R.uniform(90,340);wd=R.uniform(.6,2.6);g=R.uniform(.25,.7)
+        if w>.02:p=np.array([x,y]);stroke(s,p-d*L/2,p+d*L/2,wd,g*w)
+    s*=np.where(fc>.3,.18,1);return put(np.maximum(i,s),c)
+TAU=2*np.pi;HITP=(286,486);COLS=5
 def hit(f,k):
-    rng=np.random.RandomState(60+k);ink,on,ID=lines(f);i,c=half(ink),half(on*1.);ang=np.radians(154);i=np.maximum(i,smear(i,ang,rng,46,ang+np.pi,.5));s=np.zeros_like(i);O=np.array(HITP,float);d=np.array([np.cos(ang),np.sin(ang)]);m=np.array([-d[1],d[0]])
-    for _ in range(60):v=rng.uniform(-520,520);u=rng.uniform(-420,420);L=rng.uniform(120,520);p=O+m*v+d*u;stroke(s,p-d*L/2,p+d*L/2,rng.uniform(.5,2.2),rng.uniform(.18,.6))
-    for _ in range(38):a=rng.uniform(0,2*np.pi);r0=rng.uniform(26,60);r1=r0+rng.uniform(50,240);e=np.array([np.cos(a),np.sin(a)]);stroke(s,O+e*r0,O+e*r1,rng.uniform(1.0,3.4),rng.uniform(.6,1.))
-    s*=np.where(c>.5,.3,1);return put(np.maximum(i,s),c)
-HITP=(300,470)
-def sheet(Q,f,cols=4):
+    """直撃の線画。体と剣は止まったまま、筆線と衝撃線だけが少しずつ伸びて散る"""
+    ink,on,ID=lines(f);i,c=half(ink),half(on*1.);ang=np.radians(150);d=np.array([np.cos(ang),np.sin(ang)]);m=np.array([-d[1],d[0]]);O=np.array(HITP,float);s=np.zeros_like(i);t=k/4
+    i=np.maximum(i,smear(i,ang,np.random.RandomState(3),40,ang+np.pi,.4))
+    for j,(o,a,b,w) in enumerate([(0,-430,330,17),(-44,-330,210,7),(38,-250,390,9),(82,-120,300,4.5)]):paint(s,O+m*o+d*(a+t*70),O+m*o+d*(b+t*46),w*(1-.28*t),.97,np.random.RandomState(40+j))
+    R=np.random.RandomState(61)
+    for _ in range(46):
+        a=R.uniform(0,TAU);r0=R.uniform(34,74)+t*R.uniform(26,60);r1=r0+R.uniform(70,300)*(1-.35*t);e=np.array([np.cos(a),np.sin(a)]);stroke(s,O+e*r0,O+e*r1,R.uniform(1.4,5.2)*(1-.35*t),R.uniform(.65,1.))
+    for _ in range(34):v=R.uniform(-560,560);u=R.uniform(-420,420)+t*90;L=R.uniform(120,460);p=O+m*v+d*u;stroke(s,p-d*L/2,p+d*L/2,R.uniform(.5,1.8),R.uniform(.18,.5))
+    s*=np.where(c>.5,.35,1);return put(np.maximum(i,s),c)
+def _r(a):return (face if a[0] else hit)(*a[1:])
+def run(D,fi,h,nh):
+    from multiprocessing import Pool
+    with Pool(4) as P:return P.map(_r,[(1,f'{D}/i_{i:03d}_i',k) for k,i in enumerate(fi)]+[(0,f'{D}/i_{h:03d}_i',k) for k in range(nh)],chunksize=1)
+def sheet(Q,f,cols=COLS):   # 白・黒・灰だけなので色数を減らして軽くする
     h,w=Q[0].shape[:2];o=np.zeros((h*((len(Q)+cols-1)//cols),w*cols,4),np.uint8)
     for i,q in enumerate(Q):o[i//cols*h:i//cols*h+h,i%cols*w:i%cols*w+w]=q
-    Image.fromarray(o).save(f,optimize=True)
+    Image.fromarray(o).quantize(64,method=Image.Quantize.FASTOCTREE,dither=0).save(f,optimize=True)
