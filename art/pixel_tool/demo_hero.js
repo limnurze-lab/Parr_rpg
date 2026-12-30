@@ -14,11 +14,12 @@ const qs=quad(qm),hs=quad(hm),fs=quad(fm),hq=hs.children[0];
 function fit(){const pr=R.getPixelRatio();dot=Math.max(1,Math.round(SZ[mode][2]/2*innerHeight/844*pr))/pr;const w=Math.ceil(innerWidth/dot),h=Math.ceil(innerHeight/dot);if(w===rw&&h===rh)return;rw=w;rh=h;[rt1,rt2].forEach(r=>r&&r.dispose());const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter};rt1=new THREE.WebGLRenderTarget(w,h,o);rt2=new THREE.WebGLRenderTarget(w,h,o)}
 const DUR={parry:[.05,.05,.07,.07,.07,.05,.05,.05],charge:[.045,.045,.05],strike:[.034,.034,.034,.09,.08,.1,.12,.05,.05,.05],leap:[.05,.06,.06,9],land:[.034,.034,.034,.1,.12,.36,.06,.06,.06],dodgeR:[.05,.05,.1,.07,.07],hit:[.06,.1,.1,.08,.08]};DUR.parryB=DUR.parry;DUR.dodgeL=DUR.dodgeR;Object.assign(DUR,DUR2);
 let cur='idle',el=0,flip=0,T=0,lastR=performance.now(),lastT=0,striking=false;const go=(n,e=0)=>{cur=n;el=e};
-const sp0=setPose;setPose=(p,d)=>{sp0(p,d);if(p==='hit')go('hit');else if(striking)go('strike');else if(p==='fin')go(ch!==null?'charge':'land');else if(fin)go('leap');else if(ANIM.spin&&n===1&&clean&&d>.4)go('spin');   // 最後の一撃をさばいたら、銃を腰の周りで回す
+const sp0=setPose;setPose=(p,d)=>{sp0(p,d);if(p==='hit')go('hit');else if(striking)go('strike');else if(p==='fin'){if(!(cur==='spin'&&ch!==null&&el<1.2))go(ch!==null?'charge':'land')}else if(fin)go('leap');else if(ANIM.spin&&n===1&&clean&&d>.4)go('spin');   // 最後の一撃をさばいたら、銃を腰の周りで回す
 else{flip^=1;go(flip?'parry':'parryB',d<.2?.17:0)}};
 const st0=strike;strike=()=>{striking=ch!==null;st0();striking=false};
 const dg0=dodge;dodge=d=>{const s=side;dg0(d);if(side!==s&&side===d*1.1)go(d>0?'dodgeR':'dodgeL')};
 function frameOf(){if(cur==='idle')return ANIM.idle[Math.floor(T*4.8)%12];const D=DUR[cur];let e=el,i=0;while(i<D.length&&e>=D[i])e-=D[i++];
+if(cur==='spin'&&ch!==null&&i>=D.length-4){go('charge',.31);e=el;i=0;while(i<DUR.charge.length&&e>=DUR.charge[i])e-=DUR.charge[i++]}   // 回し切ったら、溜めの続きへ
 if(cur==='charge'){if(ch===null)go('idle');if(i>=D.length)return ANIM.charge[D.length+Math.floor(e/((t-(ch||0))>=st.ct?.035:.075))%4];return ANIM.charge[i]}
 if(cur==='land'&&over)i=Math.min(i,DUR.landHold||5);if(i>=D.length){go('idle');return ANIM.idle[Math.floor(T*4.8)%12]}return ANIM[cur][i]}
 const v3=new THREE.Vector3(),pr3=(x,y,z)=>{v3.set(x,y,z).project(C);return[(v3.x+1)/2,(v3.y+1)/2]};
@@ -26,7 +27,7 @@ const bc=new THREE.PerspectiveCamera(50,390/844,.1,60);bc.position.set(1.05,2.05
 const rr0=R.render.bind(R),rr=(s,c)=>{if(!window.__skip)rr0(s,c)};
 R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lastR)/1000);lastR=now;const dt=Math.max(0,t-lastT);lastT=t;T+=rd*(stop>0?.2:1);
 // 振り始めの3コマは停止中も進め、振り抜いた形で止める
-el+=(cur==='strike'||cur==='land')&&el<.103?rd:dt;
+el+=cur==='spin'&&ch!==null?dt*2.4:(cur==='strike'||cur==='land')&&el<.103?rd:dt;
 if(over&&fin){const q=C.aspect<.7?.6:0,j=()=>(Math.random()-.5)*shake;C.position.set(1.05-zoom*.15+j(),2.05-zoom*.12+j(),4.1-zoom*.3+q);C.lookAt(.15,1.25,-.6)}
 if(cur==='strike'&&DUR.strikeDrop&&el>=DUR.strikeDrop&&el-dt<DUR.strikeDrop){shake=Math.max(shake,.07);beep(90,.16,'triangle',.12)}   // 剣が床に落ちる重み(見た目と音だけ)
 C.updateMatrixWorld();fit();const f=frameOf(),[w,h]=SZ[mode],row=Math.ceil(NF/NC),a=pr3(side*(side>0?.4:.55),0,1),b=pr3(side*(side>0?.4:.55),1,1);let K=(b[1]-a[1])*2/bh;if(Math.abs(K-1)<.04)K=1;
