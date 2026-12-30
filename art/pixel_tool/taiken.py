@@ -53,7 +53,7 @@ CAP=[('pelvis','spine_01',14),('spine_01','spine_03',13),('spine_03','neck_01',1
 class Cloth:
     def skin(s):
         q=s.p.reshape(s.nr,s.nc,3);n=np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0));n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9;return n.reshape(-1,3),s.p
-    over=();pad=0;slit=None;vm=8
+    over=();bk=True;pad=0;slit=None;vm=8
     def __init__(s,bone,top,bot,rows,col,lin,slit=None):
         """top/bot: 列ごとの上端・下端の位置(cm・基準の姿勢)"""
         s.bone=bone;s.col=col;s.lin=lin;top,bot=np.array(top,float),np.array(bot,float);n=len(top);u=np.linspace(0,1,rows)[:,None,None];s.g=top*(1-u)+bot*u;s.nr,s.nc=rows,n;s.m=n
@@ -67,7 +67,7 @@ class Cloth:
         r=np.repeat(np.arange(s.nr),n)/(s.nr-1);v=(s.p-s.q)*.972;v*=np.minimum(1,s.vm/np.maximum(np.linalg.norm(v,axis=1),1e-6))[:,None]
         sway=np.sin(ph*TAU+r*3+np.tile(np.arange(n),s.nr)*.5)[:,None]*[30,0,18]*r[:,None];s.q=s.p.copy();s.p=s.p+v+(np.array([0,-980,0])+wind*r[:,None]+sway+s.pull(W))*DT*DT;s.p[:s.m]=a
         C=[(W[i][:3,3],W[j][:3,3],R+s.pad) for i,j,R in CAP]
-        if s.pad:h=W['head'];C.append(((h@[0,6,0,1])[:3],(h@[0,12,0,1])[:3],9.))
+        if s.pad:h=W['head'];C.append(((h@[6,1,0,1])[:3],(h@[11,1,0,1])[:3],7.))
         for it in range(14):
             for i,j,L,k in s.E:
                 d=s.p[i]-s.p[j];l=np.linalg.norm(d,axis=1)+1e-9;w=(d*((l-L)/l*k*.5)[:,None]);c=np.zeros_like(s.p);m=np.zeros(len(s.p));np.add.at(c,i,-w);np.add.at(c,j,w);np.add.at(m,i,1);np.add.at(m,j,1);s.p+=c/np.maximum(m,1)[:,None]*1.7;s.p[:s.m]=a
@@ -75,7 +75,7 @@ class Cloth:
                 for A,B,R in C:
                     ab=B-A;h=np.clip(((s.p-A)@ab)/(ab@ab),0,1)[:,None];d=s.p-A-ab*h;l=np.linalg.norm(d,axis=1)[:,None]+1e-9;s.p+=np.where(l<R,d/l*(R-l),0)
                 for O in s.over:   # 髪はマントの外側に乗せる
-                    N,Q=O;d,i=cKDTree(Q).query(s.p,distance_upper_bound=11);k=d<11;h=((s.p[k]-Q[i[k]])*N[i[k]]).sum(1);s.p[k]+=N[i[k]]*np.clip(2.2-h,0,4)[:,None]
+                    N,Q=O;d,i=cKDTree(Q).query(s.p,distance_upper_bound=11);k=(d<11)&s.bk;h=((s.p[k]-Q[i[k]])*N[i[k]]).sum(1);s.p[k]+=N[i[k]]*np.clip(2.2-h,0,4)[:,None]
                 s.p[:,1]=np.maximum(s.p[:,1],1.5);s.p[:s.m]=a
         fl=s.p[:,1]<2;s.q[fl]=s.p[fl]-(s.p[fl]-s.q[fl])*.4
     def pull(s,W):return 0
@@ -110,8 +110,34 @@ class Hair(Cloth):
             k=np.arange(s.nr);at=lambda c:np.stack([np.interp(t,k,c[:,i]) for i in range(3)],1);g0,g1=s.g[:,j],P[:,j];d0=un(at(np.gradient(g0,axis=0))@s.H.T);d1=un(at(np.gradient(g1,axis=0)));e=(v-at(g0))@s.H.T
             x=np.cross(d0,d1);c=(d0*d1).sum(1)[:,None];e=e+np.cross(x,e)+np.cross(x,np.cross(x,e))/np.maximum(1+c,.15);q=at(g1)+e;o.append((q[f].reshape(-1,3),normals(q,f),uv[f].reshape(-1,2),7,4))
         return o
+HD=None
+if os.environ.get('HEAD'):    # 自作の頭に入れ替える
+    import vrmhead,cgbake
+    _e=BODY.mesh['Face_06'];_v=BODY.skin('Face_06');_i=_v[np.unique(_e.f[_e.fm==_e.mats.index('Material #0')])];HD=vrmhead.load(os.environ['HEAD'],_i[:,1].mean(),_i[:,2].mean(),_v[(abs(_v[:,0])<1.5)&(_v[:,2]>6)][:,1].min())
+    cgbake.PARTS=tuple(x for x in PARTS if x!='GreatSword_Hair')
+class Hair2(Hair):
+    """自作の巻き髪。首より上は頭に固定、下だけ束ごとに揺らす。後ろは腰まで伸ばす"""
+    def __init__(s,rows=12,y0=149.):
+        s.mv=[];G=[];s.hair=HD[3] and HD[2][0][3]
+        for v,f,uv,ti in HD[2]:
+            v=v.copy();lo=v[:,1]<y0;back=v[lo,2].mean()<2;L=3.1 if back else 1.6;v[lo,1]=y0-(y0-v[lo,1])*L;d=np.clip((y0-v[:,1])/60,0,1);v[:,0]*=1-.16*d
+            if back:v[:,2]-=d*2.
+            H=y0-v[:,1].min();k=np.linspace(-3/H,1,rows);t=(y0-v[:,1])/H;g=np.array([v[np.argsort(abs(t-x))[:max(8,int(lo.sum())//rows)]].mean(0) for x in k]);g[:,1]=y0-k*H;c=g.copy()
+            for q in(0,2):c[1:-1,q]=(g[:-2,q]+g[1:-1,q]*2+g[2:,q])/4
+            G.append(c);s.mv.append((v,f,uv,np.clip((t-k[0])/(1-k[0]),0,1)*(rows-1)))
+        s.link(np.stack(G,1),2)
+    def link(s,g,fix):
+        s.g=g;rows,n=g.shape[:2];s.nr,s.nc=rows,n;s.bone='head';s.m=fix*n;P=g.reshape(-1,3);s.loc=np.c_[P[:s.m],np.ones(s.m)]@np.linalg.inv(BODY.bind['head']).T;id=np.arange(rows*n).reshape(rows,n);E=[(id[1:],id[:-1],1.),(id[2:],id[:-2],.42),(id[3:],id[:-3],.32),(id[5:],id[:-5],.2)]
+        nb=cKDTree(g[rows//2]).query(g[rows//2],k=3)[1];a=np.repeat(np.arange(n),2);b=nb[:,1:].ravel();E+=[(id[fix:,a],id[fix:,b],.05)]
+        s.E=[(i.ravel(),j.ravel(),np.linalg.norm(P[i.ravel()]-P[j.ravel()],axis=1),k) for i,j,k in E];s.p=None;s.bk=np.tile(g[rows//2,:,2]<0,rows);s.rest=np.c_[P,np.ones(len(P))]@np.linalg.inv(BODY.bind['spine_03']).T
+    def out(s):return [(q,n,uv,20+s.hair,4) for q,n,uv,_,_ in super().out()]
+def head(W):
+    A=W['head']@np.linalg.inv(BODY.bind['head']);o=[]
+    for v,f,uv,ti,i in [(*x[:4],1 if x[4]=='skin' else 9) for x in HD[0]]+[(*x,4) for x in HD[1]]:
+        q=(np.c_[v,np.ones(len(v))]@A.T)[:,:3];o.append((q[f].reshape(-1,3),normals(q,f),uv[f].reshape(-1,2),20+ti,i))
+    return o
 def cloths():
-    L=[Hair()]
+    L=[Hair2() if HD else Hair()]
     for sd in(1,-1):     # マント: 背中の真ん中で割れた二枚。間から腰布と脚が見える
         xs=np.linspace(1,17,7);top=[(sd*x,137-x*.12,surf(135-x*.1,sd*x,-1)-2.5) for x in xs];bot=[(sd*(9+x*2.1),12+x*.3,-30-x*.3) for x in xs];L.append(Cloth('spine_03',top[::sd],bot[::sd],17,BLACK,RED,(3,.55)))
     for z,ln in((-1,80),(1,66)):   # 腰布: 後ろと前
@@ -179,14 +205,19 @@ def sim(a):
         while ix[0]<len(t) and u>=t[ix[0]]-DT/2:
             i=ix[0];ix[0]+=1
             if want and str(i) not in want:F.append(None);continue
-            P=at(n,t[i]);ex=[q for c in C for q in c.out()]+[halo(P,H[0])];a,b=TRAIL.get(n,(0,0))
+            P=at(n,t[i]);ex=[q for c in C for q in c.out()]+[halo(P,H[0])]+(head(P) if HD else []);a,b=TRAIL.get(n,(0,0))
             if a<=i<b:ex.append(trail(n,t[i]-(.075 if i<3 else .11),t[i]))
             writes(finish(P,ex),f'{D}/{n}_{i:02d}');F.append(f'{n}_{i:02d}')
     wd=np.array([0,0,-260.]);wd[0]={'dodgeR':900,'dodgeL':-900}.get(n,0);play(n,t[-1]+DT*2,cb,wd);return [x for x in F if x]
 def ps(a):return M.post(*a)
 if __name__=='__main__':
     T3,D,*only=sys.argv[1:];os.makedirs(D,exist_ok=True);T_=textures(D,1);Image.open(find('GreatSword_Hair_5.png')).convert('RGBA').resize((1024,1024),Image.LANCZOS).save(D+'/tex2.png');Image.open(find('Face.png')).convert('RGBA').resize((1024,1024),Image.LANCZOS).save(D+'/tex5.png');recolor(D)
-    a=np.array(HIMG.resize((1024,1024),Image.LANCZOS)).astype(float)/255;l=a[...,:3].mean(-1);q=np.percentile(l[a[...,3]>.5],[3,97]);l=np.clip((l-q[0])/(q[1]-q[0]),0,1)[...,None];a[...,:3]=np.array([.80,.76,.83])*(1-l)+np.array([.97,.95,.92])*l;Image.fromarray((a*255).astype(np.uint8)).save(D+'/tex7.png')   # 白い髪に塗り替え
+    def white(im):
+        a=np.array(im.resize((1024,1024),Image.LANCZOS)).astype(float)/255;l=a[...,:3].mean(-1);q=np.percentile(l[a[...,3]>.5],[3,97]);l=np.clip((l-q[0])/(q[1]-q[0]),0,1)[...,None];a[...,:3]=np.array([.80,.76,.83])*(1-l)+np.array([.97,.95,.92])*l;return Image.fromarray((a*255).astype(np.uint8))
+    white(HIMG).save(D+'/tex7.png')
+    if HD:
+        for i,im in HD[3].items():(white(im) if i==HD[2][0][3] else im.resize((1024,1024),Image.LANCZOS)).save(f'{D}/tex{20+i}.png')
+        T_={k:v for k,v in T_.items() if k not in('Face','Eye')}
     O=['idle','charge','strike','parry','parryB','dodgeR','dodgeL','hit','land','leap'];w={}
     for x in only:k,_,i=x.partition(':');w.setdefault(k,[]).append(i)
     with Pool(4) as P:
