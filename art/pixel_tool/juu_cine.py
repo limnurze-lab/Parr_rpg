@@ -21,8 +21,11 @@ def look(P):     # 表情: 瞳の光を消し、目だけで上を見る
 FACE={'Fcl_EYE_Highlight_Hide':1.,'Fcl_BRW_Angry':.35,'Fcl_EYE_Angry':.25,'Fcl_MTH_Fun':.35};M.body=look
 ex0=M.extras
 def ex(P,ph):     # 銃口が正面を向くので、口の縁と黒い穴を足す
-    juu.CROSS[0]=.45 if P['q'].get('eye',0)>1 else 1.;o=ex0(P,ph);d=P['d'];u=P['flat'];g=P['grip']+unit(u-d*(u@d))*.03
-    if P['q'].get('bore'):o+=[(*M.tube([g+d*.97,g+d*1.06],lambda u:.024+.005*u,lambda u:juu.SIL),3),(*M.tube([g+d*1.055,g+d*1.062,g+d*1.063],lambda u:.0185*(u<.95)+.0005,lambda u:V(.01,.01,.02)),2),(*M.tube([g+d*1.05,g+d*1.0605,g+d*1.061],lambda u:.0285*(u<.95)+.0005,lambda u:juu.SIL),3)]
+    c=P['q'].get('bore',0);juu.CROSS[0]=1-.55*c;o=ex0(P,ph);d=P['d'];u=P['flat'];u=unit(u-d*(u@d));s=np.cross(d,u);g=P['grip']+u*.03
+    if c:     # 丸い銃身と、奥まで黒い穴
+        K_=22;pr=[(.10,.0235,1),(.93,.0235,1),(.945,.029,.75),(1.045,.031,1.05),(1.06,.029,1.1),(1.06,.021,.9),(1.055,.0195,0),(1.0,.018,0),(1.0,.0005,0)];an=np.arange(K_)/K_*2*np.pi
+        v_=[g+d*x+(s*np.cos(z)+u*np.sin(z))*r for x,r,_ in pr for z in an];cl=[juu.SIL*b if b else V(.012,.01,.02) for *_,b in pr for z in an];f=[t for i in range(len(pr)-1) for j in range(K_) for p,q_ in[(i*K_+j,i*K_+(j+1)%K_)] for t in([p,q_,p+K_],[q_,q_+K_,p+K_])]
+        n=6*2*K_-2*K_;o+=[(*M.smooth(v_,f[:n],cl),3),(*M.smooth([g+d*1.05]+[g+d*1.05+(s*np.cos(z)+u*np.sin(z))*.0212 for z in an],[[0,1+j,1+(j+1)%K_] for j in range(K_)],[V(.012,.01,.02)]*(K_+1)),2)]
     return o
 M.extras=ex
 # カメラ: 時間, 位置, 見る所, 画角, 傾き。横の低い所 → 敵の目線(上から見下ろす) → 寄る → 発砲で弾かれる → 後ろへ戻る
@@ -48,16 +51,20 @@ def warp(t):
 def shot_(t):
     x,f=warp(t);c=np.array(CP(x));c[6]+=f
     return dict(p=[round(float(x),4) for x in c[:3]],l=[round(float(x),4) for x in c[3:6]],f=round(float(c[6]),3),r=round(float(c[7]),4))
+def dark(t):return round(float(.80*ss(.38,.60,t)*(1-ss(1.0,1.03,t))+.45*ss(1.03,1.08,t)*(1-ss(1.18,1.40,t))),3)     # 寄っている間は背景を落とす
+def blur(a,b):     # カメラが振られた量(画面に対する割合)。速い所だけ残像にする
+    A,B=shot_(a),shot_(b);d=[np.array(x['l'])-x['p'] for x in(A,B)];y=[np.arctan2(e[0],-e[2]) for e in d];e=[np.arctan2(e[1],np.hypot(e[0],e[2])) for e in d];h=np.radians(B['f']);x=(y[1]-y[0]+np.pi)%(2*np.pi)-np.pi;z=np.array([x/(h*.5),(e[1]-e[0])/h])*.45;n=np.linalg.norm(z);return [round(float(c),4) for c in z*min(1,.13/n)] if n>.03 else [0,0]
+DK=[];BL=[]
 def body(t):
     if t<.26:return hipfire(0,-.25-.10*ss(0,.26,t)),OFF
-    if t<.50:return dict(stab((t-.26)/.24),bore=1,eye=.1),OFF
+    if t<.50:return dict(stab((t-.26)/.24),bore=max(.02,float(ss(.28,.46,t))),eye=.1),OFF
     if t<1.0:return dict(stab(1,up=ss(.54,.72,t)),bore=1,eye=.1+6*ss(.62,.74,t)),OFF
-    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.36,bore=1,eye=6),hipfire(0),ss(.19,.46,a)),FIRE+a
+    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.36,bore=max(.02,1-float(ss(.19,.42,a))),eye=6),hipfire(0),ss(.19,.46,a)),FIRE+a
 CINE=[]
 def play(ts,sq=None):
     ts=np.array(ts)
     for a,b in zip(ts[:-1],ts[1:]):
-        q,ph=body(a if abs(a-1)<1e-6 else (a+b)/2);CINE.append((q,ph,None,shot_((a+b)/2),round(float(b-a) if sq is None else sq,4)))
+        DK.append(dark((a+b)/2));BL.append(blur(a,b));q,ph=body(a if abs(a-1)<1e-6 else (a+b)/2);CINE.append((q,ph,None,shot_((a+b)/2),round(float(b-a) if sq is None else sq,4)))
 play(np.linspace(0,.26,6));play(np.linspace(.26,.50,7));play(np.linspace(.50,1.0,9))
 SHORT=len(CINE);play([.30,.355,.40,.45,.56,.90,1.0],.042);JOIN=len(CINE);play([1.0,1.03,1.065,1.11,1.16,1.20,1.24,1.28,1.315,1.35,1.385,1.42,1.46,1.52]);HIT_=JOIN
 LT='L=normalize(vec3(-.55,.72,.62))';assert LT in M.JS
@@ -69,4 +76,4 @@ if __name__=='__main__':
     for i,a in v.TX.items():Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(f'{D}/tex{60+i}.png')
     json.dump([[n,[['x',1080,1688]],CINE[int(n[5:])][3]] for n in FR],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS)
     with Pool(4) as P:P.map(k.sim,J,chunksize=1);k.subprocess.run(['node',D+'/r.js',T3,D],check=True);M.atlas(P.map(k.ps,[(f'{D}/{n}','x') for n in FR]),f'{D}/atlas_x.png')
-    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1},open(D+'/cine.json','w'));print(len(FR),'コマ',SHORT,JOIN)
+    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1,'dark':DK,'blur':BL},open(D+'/cine.json','w'));print(len(FR),'コマ',SHORT,JOIN)

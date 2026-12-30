@@ -118,7 +118,7 @@ def move(t):
 def palm(P):A,_,h=P['T']['J_Bip_L_Hand'];return h+A@V(-.075,-.026,0)
 SMK=[np.random.default_rng(i).normal(0,1,3) for i in range(9)]
 def extras(P,ph):
-    t=ph;d=P['d'];l=P['q'].get('left',0);g=(P['grip']*(1-l)+palm(P)*l)-d*P['q'].get('slide',0);o=k.CUR.pop()+musket(g,d,P['flat']);m=g+d*1.05;a=t-FIRE
+    t=ph;d=P['d'];l=P['q'].get('left',0);g=(P['grip']*(1-l)+palm(P)*l)-d*P['q'].get('slide',0);o=k.CUR.pop()+musket(g,d,P['flat']);f_=V(*P['flat']);m=g+d*1.05+unit(f_-d*(f_@d))*.03;a=t-FIRE
     for h in HIT:     # 弾いた火花
         e=t-h
         if 0<=e<.13:
@@ -129,14 +129,24 @@ def extras(P,ph):
         for w in(s,-s,V(0,1,0),V(0,-1,0)):o.append((*M.tube([m,m+w*c*(1.6 if w[1] else 1)],lambda u:.016*(1-u)+.002,lambda u:HX('ffffff')*(1-u)+HX('b48cff')*u),8))
     B=P['q'].get('big',1)
     if 0<=a<.085:
-        for j in range(8):
-            z=j*np.pi/4;s=np.cross(d,V(0,1,0));w=unit(d*(1.1 if j%2 else .4)+s*np.cos(z)+V(0,1,0)*np.sin(z));o.append((*M.tube([m,m+w*B*(.30 if j%2 else .20)],lambda u:.035*B*(1-u)+.002,lambda u:HX('fff6d8')*(1-u)+HX('ffb04a')*u),8))
-        o.append((*M.tube([m,m+d*.5*B],lambda u:.06*B*(1-u)+.004,lambda u:HX('ffffff')*(1-u)+HX('ffd070')*u),8))
+        f=a/.085;R=np.random.default_rng(int(a*200)+7);s=np.cross(d,V(0,1,0));s=unit(s) if np.linalg.norm(s)>.1 else V(1,0,0);h=np.cross(s,d)     # 長さも太さもばらばらの火。芯は白く、すぐ千切れて飛ぶ
+        for j in range(17):
+            z=(j+R.random()*.8)*2*np.pi/17;L=B*(.13+.30*R.random()**2)*(.8+.6*f);w=unit(d*R.uniform(.1,1.3)+s*np.cos(z)+h*np.sin(z));b=m+w*L*.75*f;r_=B*(.012+.020*R.random())*(1-.55*f)
+            o.append((*M.tube([b,b+w*L*.3,b+w*L],lambda u,r_=r_:r_*(1-u)**.8*(.5+.5*min(1,u*4+(f<.3)))+.001,lambda u:HX('fffbea')*(1-u)**1.5+HX('ff8a2a')*(1-(1-u)**1.5)),8))
+        r_=.085*B*(1-.75*f);o.append((*M.tube([m+d*.05*B+h*r_*y for y in np.linspace(-1,1,9)],lambda u:r_*np.sqrt(max(.02,1-(2*u-1)**2)),lambda u:HX('ffffff')),8))
+        o.append((*M.tube([m,m+d*.25*B,m+d*.6*B],lambda u:.05*B*(1-u)*(1-.5*f)+.003,lambda u:HX('ffffff')*(1-u)+HX('ffb84a')*u),8))
+    if .02<=a<.30:     # 飛び散る火の粉
+        R=np.random.default_rng(3);s=unit(np.cross(d,V(.05,1,.02)));h=np.cross(s,d);e=1-a/.30
+        for j in range(12):w=unit(d*R.uniform(.2,1.4)+s*R.normal()*.8+h*R.normal()*.8);b=m+w*B**.5*(.12+1.5*a*R.uniform(.5,1.2))-V(0,1.6*a*a,0);o.append((*M.tube([b,b+w*.05*e],lambda u:.007*e*(1-u)+.001,lambda u:HX('fff0b0')*(1-u)+HX('ff7a2a')*u),8))
     if .04<=a<.75:
         for j,r in enumerate(SMK):
             l=.115*(.7+.3*B if B>=1 else B)*min(1,(a+.05)/.25)*(1-a/.8)*(1+.25*r[0]);c=m-d*0+V(-.10,.05,-1)*(.10+.35*(1-np.exp(-a*5))*(j/9))+r*.055*(1+a*2)+V(0,.30*a,0)
             if l>.012:o.append((*M.tube([c+V(0,l*y,0) for y in np.linspace(-1,1,9)],lambda u,l=l:l*np.sqrt(max(.02,1-(2*u-1)**2)),lambda u:HX('d9d4e4')*(.86+.14*u)),8))
     return o
+CHEEK=float(os.environ.get('CHEEK',.3)) if 'os' in globals() else .3
+for q in v.MS:     # チークだけを薄くする(目の下から頬の、肌より赤い所)
+    if 'Face_00_SKIN' in q['nm']:
+        a=v.TX[q['t']];y,x=np.mgrid[:a.shape[0],:a.shape[1]]*1024/a.shape[0];z=V(.996,.945,.894);w=sum(np.clip(1.6-np.hypot((x-c)/150,(y-655)/105),0,.6)/.6 for c in(345,680)).clip(0,1)*np.clip((y-592)/14,0,1);n=z+(a[...,:3]-z)*CHEEK;a[...,:3]=a[...,:3]*(1-w[...,None])+n*w[...,None]
 M.extras=extras;M.RIM=np.array([.24,.18,.32]);M.IVORY=False
 for q in v.MS:     # 脚は黒いタイツで覆う(回った時に肌が見えないように)
     if q['id']==1:q['sock']=q['v'][q['f']].mean(1)[:,1]<v.P0[ID['C_Hips']][1]+4
