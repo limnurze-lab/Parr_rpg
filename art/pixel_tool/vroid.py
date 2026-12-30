@@ -39,7 +39,7 @@ if not V1:
 SB=[c for c in SB if 'Bust' not in ND[c[0]]['name'] and len(c)>1]     # 胸は揺らさず、体と一緒に動かす
 CH=np.concatenate([[(c[k],c[k+1],k,0 if 'Skirt' in ND[c[0]]['name'] else 1) for k in range(len(c)-1)] for c in SB]) if SB else np.zeros((0,4),int);SEC={i for c in SB for i in c[:-1]}
 class Rig:
-    p=None
+    p=None;kh=.045;bend=None     # kh=髪の硬さ bend=髪が元の向きから離れてよい角度の余弦
     def pose(s,W,step=True,RB=None):
         """体の骨を写す → 揺れる骨を1/120秒進める → {骨:(回転,位置)}"""
         R={};X={};root=W['pelvis'][:3,3] if RB is None else P0[ID['C_Hips']]
@@ -47,6 +47,9 @@ class Rig:
             a=PA.get(i);R[i]=RB[i] if RB and i in RB else W[MAP[i]][:3,:3]@np.linalg.inv(BD[MAP[i]][:3,:3])@AL[i] if i in MAP and not RB else R.get(a,np.eye(3));X[i]=root.copy() if i==ID['C_Hips'] else (X[a]+R[a]@(P0[i]-P0[a]) if a is not None else P0[i])
         lo=min(X[ID[k]][1] for k in('L_ToeBase','R_ToeBase'))-(P0[ID['L_ToeBase']][1] if RB else min(W[k][1,3] for k in('ball_l','ball_r')))
         for i in X:X[i]=X[i]-[0,lo*(1 if RB else .8),0]
+        return s.sway(R,X,step)
+    def sway(s,R,X,step=True):
+        """髪とスカートの骨だけを進める(体の骨はそのまま)"""
         if len(CH):
             tip=CH[:,1]
             if s.p is None:s.p=np.array([X[i] for i in tip]);s.q=s.p.copy()
@@ -54,9 +57,11 @@ class Rig:
             cap=[(X[ID[a]],X[ID[b]],r) for a,b,r in(('L_UpperLeg','L_LowerLeg',8.2),('R_UpperLeg','R_LowerLeg',8.2),('C_Spine','C_Neck',10.),('L_UpperLeg','R_UpperLeg',9.5))]
             for k in range(CH[:,2].max()+1):
                 m=np.where(CH[:,2]==k)[0];i,j,kind=CH[m,0],CH[m,1],CH[m,3];pa=[PA[x] for x in i];Rp=np.array([R[x] for x in pa]);O=np.array([X[a]+R[a]@(P0[x]-P0[a]) for a,x in zip(pa,i)]);d0=np.einsum('nij,nj->ni',Rp,P0[j]-P0[i]);L=np.linalg.norm(d0,axis=1)
-                p=s.p[m];p=p+(O+d0-p)*np.where(kind==0,.10,.045/(1+k))[:,None]
+                p=s.p[m];p=p+(O+d0-p)*np.where(kind==0,.10,s.kh/(1+k))[:,None]
                 for A,B_,r in cap:
                     ab=B_-A;tt=np.clip((p-A)@ab/(ab@ab),0,1);c=A+tt[:,None]*ab;e=p-c;l=np.linalg.norm(e,axis=1)+1e-6;p=np.where((l<r)[:,None],c+e/l[:,None]*r,p)
+                if s.bend is not None:
+                    e=(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9);a=d0/L[:,None];c=(e*a).sum(1);t_=e-a*c[:,None];t_/=np.linalg.norm(t_,axis=1)[:,None]+1e-9;p=np.where(((kind==1)&(c<s.bend))[:,None],O+(a*s.bend+t_*np.sqrt(1-s.bend**2))*L[:,None],p)
                 p=O+(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9)*L[:,None];s.p[m]=p
                 for x,o,a,d,e,y in zip(i,O,Rp,d0,p-O,j):
                     a0,a1=u_(d),u_(e);c=np.cross(a0,a1);w=a0@a1;Q=np.eye(3)+(lambda z:z+z@z/(1+w+1e-6))(np.array([[0,-c[2],c[1]],[c[2],0,-c[0]],[-c[1],c[0],0]]));R[x]=Q@a;X[x]=o;R[y]=R[x];X[y]=o+R[x]@(P0[y]-P0[x])
