@@ -39,7 +39,7 @@ if not V1:
 SB=[c for c in SB if 'Bust' not in ND[c[0]]['name'] and len(c)>1]     # 胸は揺らさず、体と一緒に動かす
 CH=np.concatenate([[(c[k],c[k+1],k,0 if 'Skirt' in ND[c[0]]['name'] else 1) for k in range(len(c)-1)] for c in SB]) if SB else np.zeros((0,4),int);SEC={i for c in SB for i in c[:-1]}
 class Rig:
-    p=None;kh=.045;bend=None;sbend=None     # kh=髪の硬さ bend=髪が元の向きから離れてよい角度の余弦 sbend=同じくスカート
+    p=None;kh=.045;sk=0;bend=None;sbend=None     # kh=髪の硬さ sk=スカートの根元を太ももから骨盤へ付け替える割合(VRoidでは太ももの骨にぶら下がっているため、骨盤を傾けても裾がついてこない) bend=髪が元の向きから離れてよい角度の余弦 sbend=同じくスカート
     def pose(s,W,step=True,RB=None):
         """体の骨を写す → 揺れる骨を1/120秒進める → {骨:(回転,位置)}"""
         R={};X={};root=W['pelvis'][:3,3] if RB is None else P0[ID['C_Hips']]
@@ -56,7 +56,12 @@ class Rig:
             if step:v=(s.p-s.q)*.93;v*=np.minimum(1,6/np.maximum(np.linalg.norm(v,axis=1),1e-6))[:,None];s.q=s.p.copy();s.p=s.p+v+np.array([0,-980,0])*DT*DT
             cap=[(X[ID[a]],X[ID[b]],r) for a,b,r in(('L_UpperLeg','L_LowerLeg',8.2),('R_UpperLeg','R_LowerLeg',8.2),('C_Spine','C_Neck',10.),('L_UpperLeg','R_UpperLeg',9.5))]
             for k in range(CH[:,2].max()+1):
-                m=np.where(CH[:,2]==k)[0];i,j,kind=CH[m,0],CH[m,1],CH[m,3];pa=[PA[x] for x in i];Rp=np.array([R[x] for x in pa]);O=np.array([X[a]+R[a]@(P0[x]-P0[a]) for a,x in zip(pa,i)]);d0=np.einsum('nij,nj->ni',Rp,P0[j]-P0[i]);L=np.linalg.norm(d0,axis=1)
+                m=np.where(CH[:,2]==k)[0];i,j,kind=CH[m,0],CH[m,1],CH[m,3];pa=[PA[x] for x in i];Rp=np.array([R[x] for x in pa]);O=np.array([X[a]+R[a]@(P0[x]-P0[a]) for a,x in zip(pa,i)])
+                if s.sk and k==0:
+                    h=ID['C_Hips']
+                    for y,x in enumerate(i):
+                        if kind[y]==0 and 'UpperLeg' in ND[pa[y]]['name']:Rp[y]=Rp[y]*(1-s.sk)+R[h]*s.sk;O[y]=O[y]*(1-s.sk)+(X[h]+R[h]@(P0[x]-P0[h]))*s.sk
+                d0=np.einsum('nij,nj->ni',Rp,P0[j]-P0[i]);L=np.linalg.norm(d0,axis=1)
                 p=s.p[m];p=p+(O+d0-p)*np.where(kind==0,.10,s.kh/(1+k))[:,None]
                 for A,B_,r in cap:
                     ab=B_-A;tt=np.clip((p-A)@ab/(ab@ab),0,1);c=A+tt[:,None]*ab;e=p-c;l=np.linalg.norm(e,axis=1)+1e-6;p=np.where((l<r)[:,None],c+e/l[:,None]*r,p)
