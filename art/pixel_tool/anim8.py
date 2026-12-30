@@ -25,15 +25,16 @@ def sheet_(n,M,d,modes,first={},tr={},end=True):
 held=lambda i:('held',)
 S['idle']=[(tag(spine(ready(2.5*i/12)),'held'),TAU*i/12,None) for i in range(12)]
 # 溜め: 柄を握ったまま、腰を深く沈めて静止
-# (ヨーイドンの構え: 足は前後にずらして一直線気味、後ろの膝は床すれすれ、上体を前へ畳んで顔だけ敵へ)
+# (ヨーイドンの構え: 体を右へひねり、左足を大きく後ろへ引いて右足に乗り、顔だけ敵へ。鞘は左肩の横から斜め上へ)
 from cinepose import make,Ro,euler
-SX,DX,DZ,EL=.30,-.28,.50,-.6     # 半歩右へ入る量, 鞘尻の向き(左右, 後ろ), 左肘の上げ
-EU,YO=.9,(.60,58,24,.70,.24,-.02,-.32)     # 腰の高さ, 前傾, ひねり(右肩が前), 鞘尻の跳ね上げ, 腰を引く量, 鞘の口の左右と前後。EU=右肘の上げ
+SX,SD,EL,EU=.32,(-.46,.70,.45),-.6,.9     # 溜めながら半歩右へ入る量(縦画面の左端に鞘を収める), 鞘尻の向き(左上・後ろ), 左肘・右肘の上げ
+Y0,LE,YW,HY,BK=.50,60,-42,.8,.05          # 腰の高さ, 前傾, 右へのひねり(骨盤はその HY 倍), 腰の前後
+FF,FB,LX,MX,MZ=.50,.66,-.20,.02,-.29      # 右足を前へ, 左足を後ろへ, 左足を外へ, 鞘の口の左右と前後
 def deep(t=.16,k=1.):     # k=沈み込む度合い。背筋は骨盤からまっすぐ倒し、右肘は外へ張って胴との間を空け、鞘尻は左上へ跳ね上げる
-    b=(t-.16)*1.2;h=J0['hip'][1];y0,le,yw,up,bk_,mx,mz=YO;q=make(J0,(SX*k,h+(y0+b-h)*k,bk_*k),le*k,yw*k,0,(-4*k,2*k,0),(.085+SX*k,0,-.24*k),(-.075+SX*k,.085*k,.42*k))
-    R=lambda a,c:Ro.from_euler('yxz',[yw*a*k,-le*c*k,0],degrees=True).as_matrix();q.update(hipR=tuple(euler(R(.45,.62))),chest=tuple(R(.7,.92)@V(0,np.linalg.norm(V(*J0['chest'])),0)))
+    b=(t-.16)*1.2;h=J0['hip'][1];y0,le,yw,bk_,mx,mz=Y0,LE,YW,BK,MX,MZ;q=make(J0,(SX*k,h+(y0+b-h)*k,bk_*k),le*k,yw*k,0,(-4*k,2*k,0),(.085+SX*k,0,-FF*k),(-.075+(SX+LX)*k,.085*k,FB*k))
+    R=lambda a,c:Ro.from_euler('yxz',[yw*a*k,-le*c*k,0],degrees=True).as_matrix();q.update(hipR=tuple(euler(R(HY,.62))),chest=tuple(R(.7,.92)@V(0,np.linalg.norm(V(*J0['chest'])),0)))
     q.update(kneeR=tuple(unit(V(.12,.35,-1))),kneeL=tuple(unit(V(-.05,-.55,-1))),toeL=(-.02,-.75*k-.1,-1))
-    H_=V(*q['hip']);m0,d0,_=hip(q);d=unit(d0*(1-k)+unit(V(DX,up,DZ))*k);m=m0*(1-k)+(H_+V(mx,.09,mz))*k;g=m-d*.10
+    H_=V(*q['hip']);m0,d0,_=hip(q);d=unit(d0*(1-k)+unit(V(*SD))*k);m=m0*(1-k)+(H_+V(mx,.09,mz))*k;g=m-d*.10
     q.update(sword=tuple(d),flat=(0,-1,0),grip=tuple(g),handR=tuple(g),handL=tuple(m+d*.06),elbR=tuple(unit(V(1,EU*k-.4*(1-k),.10*k))),elbL=tuple(unit(V(-.85,EL,.55))));return q
 M=mv([(0,J0),(.14,deep(.16,.55)),(.34,deep(.150,1.04)),(.60,deep())],.0001)
 sheet_('charge',M,[.05,.06,.06,.06,.08,.10,.10],held,end=False)
