@@ -29,7 +29,7 @@ def cloth(base,art,cm,slit,n,ph,seed,damask,gold=(.86,.66,.32),hem=True):
     c=np.where((y>hv+.55)[...,None],c*.72,c);return Image.fromarray((np.dstack([np.clip(c,0,1),al.astype(float)])*255).astype(np.uint8))
 def make(D,src):
     a=emb(src);q=(.52,.05,.10);k=(.135,.115,.155)
-    for i,(cm,sl,n,ph,sd) in enumerate((((26,125),(.5,.667,.55),2.5,.10,3),((26,125),(.333,.5,.55),2.5,.40,5),((32,80),(.625,.75,.42),3.5,.2,7),((32,66),(.25,.375,.42),3.5,.55,9))):
+    for i,(cm,sl,n,ph,sd) in enumerate((((20,52),None,2.5,.10,3),((20,52),None,2.5,.40,5),((32,80),(.625,.75,.42),3.5,.2,7),((32,66),(.25,.375,.42),3.5,.55,9))):
         o,l=(k,q) if i<2 else (q,k);cloth(o,a,cm,sl,n,ph,sd,(.20,.165,.215) if i<2 else (.40,.03,.075)).save(f'{D}/tex{50+i*2}.png');cloth(l,a,cm,sl,n,ph,sd,None,hem=False).save(f'{D}/tex{51+i*2}.png')
 def shoes(im):   # 茶の靴→黒に金の縁。黒いストッキングのつやは金にしない
     a=np.array(im).astype(float)/255;h,w=a.shape[:2];v,u=np.mgrid[0:h,0:w];u=u/w;v=v/h;c=a[...,:3];l=c.mean(-1);R=((v<.337)&(u>.10)&(u<.915))

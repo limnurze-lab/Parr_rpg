@@ -157,9 +157,9 @@ def clasp(W):
 def cloths():
     L=[Hair2() if HD else Hair()]
     def add(c,tex,ple,amp,rev):c.tex,c.ple,c.amp,c.rev=tex,ple,amp,rev;L.append(c)
-    for sd in(1,-1):     # マント: 両肩の金具で留め、背中の真ん中で割れた二枚
-        xs=np.linspace(.6,17.5,7);y=lambda x:138.5-5.5*(1-(x/17.5)**2);top=[(sd*x,y(x),surf(min(136,y(x)),sd*min(x,15),-1)-2.6) for x in xs];bot=[(sd*(9+x*2.1),12+x*.3,-30-x*.3) for x in xs];add(Cloth('spine_03',top[::sd],bot[::sd],17,0,0,(3 if sd>0 else 2,.55)),50 if sd>0 else 52,(2.5,.10 if sd>0 else .40),1.5,False)
-    for z,ln in((-1,82),(1,68)):   # 腰布: ベルトの下から出す
+    for sd in(1,-1):     # 短いマント: 両肩の金具で留め、真ん中を開けて背中を見せる
+        xs=np.linspace(5,18.5,7);y=lambda x:138.5-5.5*(1-(x/17.5)**2);top=[(sd*x,y(x),surf(min(136,y(x)),sd*min(x,15),-1)-2.6) for x in xs];bot=[(sd*(6+x*1.25),88+x*.25,-24-x*.2) for x in xs];add(Cloth('spine_03',top[::sd],bot[::sd],9,0,0,None),50 if sd>0 else 52,(2.5,.10 if sd>0 else .40),1.5,False)
+    for z,ln in((-1,82),):   # 腰布: 後ろだけ。ベルトの下から出す(前は買ったスカートを見せる)
         xs=np.linspace(-14.5,14.5,9)*-z;top=[(x,105.5,surf(105,x,z)-z*.5) for x in xs];bot=[(x*1.3,105.5-ln,surf(100,x,z)+z*9) for x in xs];add(Cloth('pelvis',top,bot,13,0,0,(5 if z<0 else 2,.42)),54 if z<0 else 56,(3.5,.2 if z<0 else .55),.9,False)
     return L
 def halo(W,c):
