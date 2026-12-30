@@ -4,7 +4,7 @@ from vita import V,unit,rot,slerp
 from mocap import euler
 from scipy.spatial.transform import Rotation as Ro
 eu=lambda y,p,r:tuple(euler(Ro.from_euler('yxz',[y,p,r],degrees=True).as_matrix()))
-VEC=('hip','chest','handR','handL','grip','footR','footL','elbR','elbL','kneeR','kneeL','toeR','toeL','sword','flat');DIR=VEC[7:];NUM=('out','close','ang')
+VEC=('hip','chest','handR','handL','grip','footR','footL','elbR','elbL','kneeR','kneeL','toeR','toeL','sword','flat');DIR=VEC[7:];NUM=('out','close','ang','hold','mth')
 def blend(a,b,w):
     if w<=0:return a
     if w>=1:return b

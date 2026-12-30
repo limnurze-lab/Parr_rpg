@@ -15,8 +15,9 @@ def hilt(g,d):     # 柄巻き(白地に黒の細い巻き)、薄い鍔、柄頭
     for a,b,r,c in((.091,.099,.036,HX('6a4a20')),(.093,.097,.039,GLD),(-.160,-.146,.0185,GLD)):o.append((*M.tube([g+d*a,g+d*(a+b)/2,g+d*b],lambda u,r=r:r*(1 if .02<u<.98 else .85),lambda u,c=c:c),3))
     return o
 def sword(P,ph):
-    q=P['q'];g,d=P['grip'],P['d'];fl=P['flat'];s=-unit(fl-d*(fl@d));vw=unit(V(*q.get('eye',(1.05,2.05,5.7)))-g-d*.5);s1=unit(np.cross(d,vw));s=unit(s*.35+s1*(1 if s1@s>0 else -1));s=unit(s-d*(s@d));o=hilt(g,d);md=q.get('mode','held');out=q.get('out',0)
-    if md=='cut' or out>.03:o+=miko.katana(g,d,s,M) if md=='cut' else miko.katana(g,d,s,M,min(.86,out+.06),0)
+    q=P['q'];d=P['d'];g=P['grip']+d*q.get('hold',0);fl=P['flat'];s=-unit(fl-d*(fl@d));vw=unit(V(*q.get('eye',(1.05,2.05,5.7)))-g-d*.5);s1=unit(np.cross(d,vw));s=unit(s*.35+s1*(1 if s1@s>0 else -1));s=unit(s-d*(s@d));o=hilt(g,d);md=q.get('mode','held');out=q.get('out',0)
+    if md!='cut' and .004<out<.2:o.append((*M.tube([g+d*.095,g+d*(.10+out/2),g+d*(.13+out)],lambda u:.0165,lambda u:HX('f4f6ff')),3))     # 納まり際の短い刃
+    elif md=='cut' or out>.03:o+=miko.katana(g,d,s,M) if md=='cut' else miko.katana(g,d,s,M,min(.86,out+.06),0)
     R=P['Rh'];sm,sd=(P['H']+R@SM,R@SD) if md=='cut' else (g+d*(.10+out),d);up=R@V(0,1,0);L=[sm+sd*a+up*.05*a*a for a in(0,.25,.5,.75,.88)]
     o.append((*M.tube(L,lambda u:.0235,lambda u:GLD if u<.05 or u>.95 else SHU if .15<u<.22 else INK*1.35),3))
     for j in(0,1):o.append((*M.tube([sm+sd*.16,sm+sd*(.20+.05*j)+V(0,-.10,0),sm+sd*(.24+.09*j)+V(.02*np.sin(ph+j),-.26-.05*j,.02)],lambda u:.0085,lambda u:SHU),3))

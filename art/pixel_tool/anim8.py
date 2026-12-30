@@ -28,15 +28,15 @@ S['idle']=[(tag(spine(ready(2.5*i/12)),'held'),TAU*i/12,None) for i in range(12)
 # (ヨーイドンの構え: 体を右へひねり、左足を大きく後ろへ引いて右足に乗り、顔だけ敵へ。鞘は左肩の横から斜め上へ)
 from cinepose import make,Ro,euler
 cSX,cSD,cEL=.32,(-.46,.70,.45),-.6     # 溜めながら半歩右へ入る量(縦画面の左端に鞘を収める), 鞘尻の向き(左上・後ろ), 左肘の上げ
-cY0,cLE,cYW,cHY,cBK=.50,60,-42,.8,.05          # 腰の高さ, 前傾, 右へのひねり(骨盤はその cHY 倍), 腰の前後
-cFF,cFB,cLX,cMX,cMZ=.50,.66,-.20,.02,-.29      # 右足を前へ, 左足を後ろへ, 左足を外へ, 鞘の口の左右と前後
+cY0,cLE,cYW,cHY,cBK=.50,60,-42,.8,-.31          # 腰の高さ, 前傾, 右へのひねり(骨盤はその cHY 倍), 腰の前後
+cFF,cFB,cLX,cMX,cMZ=.86,.30,-.20,.02,-.29      # 右足を前へ, 左足を後ろへ, 左足を外へ, 鞘の口の左右と前後
 cCY,cER=-20,(.9,.5,-.7)                         # 胸のひねりは骨盤より浅くして右肩を前へ。右肘も前へ入れて柄を握り込む(抜き打ちの振り幅を作る)
 def deep(t=.16,k=1.):     # k=沈み込む度合い。背筋は骨盤からまっすぐ倒し、右肘は外へ張って胴との間を空け、鞘尻は左上へ跳ね上げる
     b=(t-.16)*1.2;h=J0['hip'][1];y0,le,yw,bk_,mx,mz=cY0,cLE,cYW,cBK,cMX,cMZ;q=make(J0,(cSX*k,h+(y0+b-h)*k,bk_*k),le*k,yw*k,0,(-4*k,2*k,0),(.085+cSX*k,0,-cFF*k),(-.075+(cSX+cLX)*k,.085*k,cFB*k))
     R=lambda a,c:Ro.from_euler('yxz',[yw*a*k,-le*c*k,0],degrees=True).as_matrix();q.update(hipR=tuple(euler(R(cHY,.62))),chest=tuple(R(.7,.92)@V(0,np.linalg.norm(V(*J0['chest'])),0)))
     q['chestR']=tuple(euler(Ro.from_euler('yxz',[cCY*k,-le*k,0],degrees=True).as_matrix()))
     q.update(kneeR=tuple(unit(V(.12,.35,-1))),kneeL=tuple(unit(V(-.05,-.55,-1))),toeL=(-.02,-.75*k-.1,-1))
-    H_=V(*q['hip']);m0,d0,_=hip(q);d=unit(d0*(1-k)+unit(V(*cSD))*k);m=m0*(1-k)+(H_+V(mx,.09,mz))*k;g=m-d*.10
+    H_=V(*q['hip']);m0,d0,_=hip(q);j=min(1,k*1.6);d=unit(d0*(1-j)+unit(V(*cSD))*j);m=m0*(1-k)+(H_+V(mx,.09,mz))*k;g=m-d*.10
     q.update(sword=tuple(d),flat=(0,-1,0),grip=tuple(g),handR=tuple(g),handL=tuple(m+d*.06),elbR=tuple(unit(V(1,-.4,0)*(1-k)+V(*cER)*k)),elbL=tuple(unit(V(-.85,cEL,.55))));return q
 M=mv([(0,J0),(.14,deep(.16,.55)),(.34,deep(.150,1.04)),(.60,deep())],.0001)
 sheet_('charge',M,[.05,.06,.06,.06,.08,.10,.10],held,end=False)
