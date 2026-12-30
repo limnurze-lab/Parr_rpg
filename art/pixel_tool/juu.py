@@ -1,11 +1,11 @@
-"""銃の子(試作): マスケット銃を片手で回しながら舞い、そのまま構えて撃つ。体と足は KayKit(CC0) の回転斬り・構え・射撃、足すのは「片手を上げて銃を回す」所だけ
+"""銃の子(試作): マスケット銃を教練のように縦に回し、持ち替え、止め、薙いで、構えて撃つ。体と足は KayKit(CC0) の回転斬り・構え・射撃、銃を回す腕と上体の倒しは手で付ける
 WHOLE=全身のVRM PAINT=0 LEG=0 MOTION=anim7 (ほか kama.py と同じ) python3 juu.py three.min.js 出力先 [コマ番号 ...]"""
 import sys;ARG=sys.argv[1:];sys.argv=sys.argv[:1]
 import kama as k,anim6 as A
 from kama import np,M,v,ID,DT,Pool,json,os,Image
 from vita import V,unit,rot,HX,slerp
 from mocap import euler
-WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=3.5
+WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=4.75
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def musket(g,d,up):
     """g=握り d=銃口の向き up=上。黒い木の銃床、銀の銃身と帯、銃口の下に十字"""
@@ -22,7 +22,7 @@ def blend(a,b,w):
     q=dict(a)
     for c in('hipR','chestR','headR'):q[c]=tuple(euler(slerp(rot(*a[c]),rot(*b[c]),w)))
     for c in('hip','chest','handR','handL','grip','footR','footL','elbR','elbL','kneeR','kneeL','toeR','toeL','sword','flat'):x=V(*a[c])*(1-w)+V(*b[c])*w;q[c]=tuple(unit(x) if c in('elbR','elbL','kneeR','kneeL','toeR','toeL','sword','flat') else x)
-    q['slide']=a['slide']*(1-w)+b['slide']*w;q['two']=(a if w<.5 else b).get('two',False);return q
+    q['slide']=a['slide']*(1-w)+b['slide']*w;q['left']=a.get('left',0)*(1-w)+b.get('left',0)*w;q['two']=(a if w<.5 else b).get('two',False);return q
 YAW=32.;K=A.K
 def gun(q,d,up,slide=0,two=False,g=None):
     q=dict(q,sword=tuple(unit(d)),flat=tuple(up),slide=slide,two=two)
@@ -33,23 +33,58 @@ def ready(t):     # 銃を右肩に担いで立つ
     q=K.pose('2H_Ranged_Aiming',.02,yaw=-8.);b=.012*np.sin(t*2.5);c=V(*q['hip'])+V(*q['chest']);return gun(q,V(.16,.74,.62),V(0,.6,-.7),g=c+V(.27,-.10+b,-.20))
 def aim(t,rec=0):
     q=K.pose('2H_Ranged_Shoot' if rec else '2H_Ranged_Aiming',1.0,yaw=YAW,z=-.04+.16*rec,rise=13.*rec);c=V(*q['hip'])+V(*q['chest']);Rc=rot(*q['chestR']);d=unit(V(-.20,.10+.45*rec,-1));return gun(q,d,V(0,1,0),two=True,g=c+V(.36,.10+.06*rec,-.22+.12*rec))
-T0,T1,N=.42,1.72,2     # 回り始め, 回り終わり, 回る数
-def dance(t):
-    u=np.clip((t-T0)/(T1-T0),0,1);w=u*u*(3-2*u)*.6+u*.4;q=K.pose('2H_Melee_Attack_Spinning',(w*N%1)*.667,x=.02,z=-.06);y=np.radians(-360*N*w);c=V(*q['hip'])+V(*q['chest']);Rc=rot(np.degrees(y),0,0)
-    q['hip']=(q['hip'][0]*.35,q['hip'][1]+.07,q['hip'][2]*.35);c=V(*q['hip'])+V(*q['chest'])
-    for a in('footR','footL'):q[a]=(q[a][0]*.72,q[a][1]+.05*max(0,np.sin(2*np.pi*(w*N*2+(.5 if a[-1]=='L' else 0)))),q[a][2]*.72)
-    ph=np.radians(-360*4*w+60);d=unit(V(np.cos(ph),.20*np.sin(ph+.6),np.sin(ph)))     # 銃は体の2倍の速さで回る
-    q=gun(q,d,V(0,1,0),slide=.26,g=c+Rc@V(.13,.60,-.06));q['handL']=tuple(c+Rc@V(-.60,.02,.10));q['elbR']=tuple(unit(Rc@V(.8,.1,.5)));q['elbL']=tuple(unit(Rc@V(-.2,-.6,.5)));return q
-FIRE=2.45
+from scipy.interpolate import PchipInterpolator as PC
+from scipy.spatial.transform import Rotation as Ro
+# 教練の型: 縦に大きく一回転 → 体の前で左手へ持ち替え → 左へ突き出して止める → 深く沈んで体ごと薙ぐ → 両手で掲げる → 構えて撃つ
+# t, 腰x, 腰y, 前傾, 横傾き(右+), ひねり(左+), 右手xyz, 左手xyz(胸から), 銃の角度(0=銃口が右 90=上), 手から銃の釣り合い点までの長さ
+KEY=np.array([
+ [.00, .00, .00,  0,  0, -8,  .27,-.10,-.20, -.30,-.32,-.05,   78,.00],
+ [.10, .03,-.03, -6, 12,-24,  .42, .34, .02, -.44,-.04, .02,   40,.22],
+ [.20, .02,-.02,  4,  4, -6,  .30, .46,-.22, -.46, .04, .06,  -90,.28],
+ [.30,-.05,-.07, 16,-10, 20,  .06, .22,-.48, -.44, .00, .08, -200,.26],   # 1回目に当たる
+ [.40,-.05,-.08, 17,-10, 21,  .08, .20,-.46, -.44, .00, .08, -193,.26],
+ [.54, .03,-.03,  4,  6, -4,  .40, .28,-.20, -.46, .06, .06, -330,.28],   # ここから余韻
+ [.72, .08, .00, -4, 12,-16,  .54, .06, .00, -.42, .04, .02, -455,.28],
+ [.94, .07,-.02,  0,  9,-12,  .50,-.08,-.04, -.38,-.04,-.02, -535,.28],
+ [1.16,.05,-.02,  3,  6, -8,  .44,-.10,-.10, -.34,-.10,-.08, -562,.28],
+ [1.32,-.02,-.07, 16,  0,  8,  .06,-.04,-.42, -.04,-.02,-.42, -650,.28],   # 体の前で持ち替え
+ [1.42,-.07,-.03,  2,-10, 26,  .30,-.10,-.06, -.38, .40,-.20, -745,.28],
+ [1.52,-.09,-.08, 16,-15, 36,  .42,-.08, .08, -.30, .20,-.46, -850,.26],   # 2回目に当たる
+ [1.62,-.09,-.08, 17,-15, 36,  .42,-.08, .08, -.32, .18,-.44, -843,.26],
+ [1.78,-.10,-.03,  0,-14, 30,  .46,-.02, .06, -.52, .20,-.18, -985,.28],
+ [1.96,-.11,-.02, -5,-14, 30,  .46,-.04, .06, -.56, .08,-.06,-1110,.28],
+ [2.10,-.10,-.03, -3,-13, 31,  .44,-.08, .06, -.55, .04,-.08,-1174,.28],
+ [2.20,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1168,.28],
+ [2.38,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1170,.28]])
+PASS=1.32;HIT=(.30,1.52,2.38+.30);KF=PC(KEY[:,0],KEY[:,1:]);T1=2.38;T2,T3_,T4,FIRE=T1+.64,T1+.92,T1+1.10,T1+1.34
+def lean(q,f,side,tw):     # 腰から上を、骨盤を支点に倒す・ひねる
+    R=Ro.from_euler('yxz',[tw,-f,-side],degrees=True).as_matrix();q=dict(q);q['chest']=tuple(R@V(*q['chest']))
+    q['chestR']=tuple(euler(R@rot(*q['chestR'])));q['hipR']=tuple(euler(Ro.from_euler('yxz',[tw*.45,-f*.25,-side*.3],degrees=True).as_matrix()@rot(*q['hipR'])));q['headR']=tuple(euler(Ro.from_euler('yxz',[tw*.35,-f*.55,-side*.4],degrees=True).as_matrix()@rot(*q['headR'])));return q
+def put(q,R,L,d,up,sl,left,Y=np.eye(3)):
+    c=V(*q['hip'])+V(*q['chest']);q=gun(q,d,up,slide=sl,g=c+Y@V(*R));q['handL']=tuple(c+Y@V(*L));q['elbR']=tuple(unit(Y@V(.7,-.5,.5)));q['elbL']=tuple(unit(Y@V(-.7,-.5,.5)));q['left']=left;q['two']=left>.5;return q
+def drill(t):
+    a=KF(min(t,T1));q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);q['hip']=(q['hip'][0]+a[0],q['hip'][1]+a[1],q['hip'][2]);q=lean(q,*a[2:5]);th=np.radians(a[11]);w=1-ss(0,.3,t);e=unit(V(0,1,.85*w-.12));d=V(np.cos(th),0,0)+e*np.sin(th);up=V(-np.sin(th),0,0)+e*np.cos(th);return put(q,a[5:8],a[8:11],d,up,a[12],float(t>PASS))
+def sweep(t):
+    u=np.clip((t-T1)/(T2-T1),0,1);w=u**1.35*(1-.0*u);y=-360*w;Y=rot(y,0,0);q=K.pose('2H_Melee_Attack_Spinning',(w%1)*.667,x=.02,z=-.06);q['hip']=(q['hip'][0]*.4,q['hip'][1]-.02,q['hip'][2]*.4);q['chest']=tuple(Y@Ro.from_euler('x',-26*np.sin(np.pi*min(1,u*1.05)),degrees=True).as_matrix()@Y.T@V(*q['chest']))
+    d=unit(Y@V(-1,-.10-.16*np.sin(np.pi*u),-.25));return put(q,V(.40,-.02,.12)*(1-ss(.7,1,u))+V(.05,-.05,-.40)*ss(.7,1,u),V(-.52,-.06,-.14)*(1-ss(.7,1,u))+V(-.10,-.02,-.42)*ss(.7,1,u),d,V(0,1,0),.28,float(u<.93),Y)
+def raise_(t):
+    q=K.pose('2H_Ranged_Aiming',.02,yaw=6.);q['hip']=(q['hip'][0],q['hip'][1]+.04,q['hip'][2]);q=lean(q,-12,4,-6);q=put(q,(.20,.56,-.04),(-.10,.60,-.12),V(-.45,.86,.10),V(.86,.45,0),.05,0.);return q
 def at(t):
-    if t<T0+.02:return blend(ready(t),dance(t),ss(.20,T0+.02,t))
-    if t<T1-.10:return dance(t)
+    if t<T1:return drill(t)
+    if t<T2:return blend(drill(T1),sweep(t),ss(T1,T1+.10,t))
+    if t<T3_:return blend(sweep(T2),raise_(t),ss(T2,T2+.20,t))
     r=lambda t:np.exp(-(t-FIRE)*5.5)*min(1,(t-FIRE)/.035) if t>FIRE else 0
-    if t<FIRE:return blend(dance(t),aim(t),ss(T1-.10,T1+.22,t))
-    return blend(aim(t,r(t)),ready(t),ss(2.95,3.35,t))
+    if t<FIRE:return blend(raise_(t),aim(t),ss(T3_,T4,t)**1.4)
+    return blend(aim(t,r(t)),drill(0),ss(FIRE+.50,FIRE+.90,t))
+def palm(P):A,_,h=P['T']['J_Bip_L_Hand'];return h+A@V(-.075,-.026,0)
 SMK=[np.random.default_rng(i).normal(0,1,3) for i in range(9)]
 def extras(P,ph):
-    t=ph;d=P['d'];g=P['grip']-d*P['q'].get('slide',0);o=k.CUR.pop()+musket(g,d,P['flat']);m=g+d*1.05;a=t-FIRE
+    t=ph;d=P['d'];l=P['q'].get('left',0);g=(P['grip']*(1-l)+palm(P)*l)-d*P['q'].get('slide',0);o=k.CUR.pop()+musket(g,d,P['flat']);m=g+d*1.05;a=t-FIRE
+    for h in HIT:     # 弾いた火花
+        e=t-h
+        if 0<=e<.13:
+            c=(g+d*.30 if h<2 else g+d*.75)+V(0,.02,-.05)
+            for j,x in enumerate(SMK*2):z=j*2.4;w=unit(V(np.cos(z),np.sin(z),.25*x[2]));l=(.20+.16*abs(x[0]))*(1 if e<.05 else .8);b=e*1.9;o.append((*M.tube([c+w*b,c+w*(b+l*.5),c+w*(b+l)],lambda u:.016*(1-u)+.002,lambda u:HX('ffffff')*(1-u)+HX('ffc24a')*u),8))
     if 0<=a<.085:
         for j in range(8):
             z=j*np.pi/4;s=np.cross(d,V(0,1,0));w=unit(d*(1.1 if j%2 else .4)+s*np.cos(z)+V(0,1,0)*np.sin(z));o.append((*M.tube([m,m+w*(.30 if j%2 else .20)],lambda u:.035*(1-u)+.002,lambda u:HX('fff6d8')*(1-u)+HX('ffb04a')*u),8))
@@ -60,6 +95,8 @@ def extras(P,ph):
             if l>.012:o.append((*M.tube([c+V(0,l*y,0) for y in np.linspace(-1,1,9)],lambda u,l=l:l*np.sqrt(max(.02,1-(2*u-1)**2)),lambda u:HX('d9d4e4')*(.86+.14*u)),8))
     return o
 M.extras=extras;M.RIM=np.array([.24,.18,.32]);M.IVORY=False
+for q in v.MS:     # 脚は黒いタイツで覆う(回った時に肌が見えないように)
+    if q['id']==1:q['sock']=q['v'][q['f']].mean(1)[:,1]<v.P0[ID['C_Hips']][1]+4
 def run(a):
     D,want=a;g=v.Rig();g.kh=.05;g.bend=.1;g.sbend=.86;i=0;n=int(END*FPS)
     for j in range(int(-1.2/DT),int(END/DT)+1):
