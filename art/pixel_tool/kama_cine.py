@@ -60,11 +60,19 @@ def _src():
     return T,np.c_[(H_-H_[int(1.0/.05)])*[1,1,-1]*.0095,k(h),k(c),k(x)]
 ST,SV=_src();sv=lambda u:np.array([np.interp(u,ST,SV[:,i]) for i in range(8)])
 TAU=lambda t:np.interp(t,[.20,.92,1.14],[.05,1.05,1.7]);HA=V(-.42,1.02,FAR-.10);HB=V(-.103,1.332,FAR-.187)
-def chin(t):
+def chin0(t):
     u=TAU(t);a=sv(u);a0=sv(.05);g=ss(.05,.9,u);L=lambda p,q,w:p+(q-p)*w;l=lambda p,q,w:tuple(V(*p)*(1-w)+V(*q)*w);hy,hp,hr,cy,hx=a[3:];hr=max(hr,-.45)
     b=ss(.02,.62,u)     # 鎌を持つ右手は、腰の横を回って背中へ隠す
     hand=HB+a[:3]+(HA-HB-a0[:3])*(1-ss(.05,.50,u))
     return P_((L(.02,.075,hx),L(H-.01,H-.035,g),FAR),L(-2,8,cy),L(8,10,cy),L(0,8,cy),(L(0,4,hy),L(-6,4,hp),L(8,31,hr)),tuple(V(*l((.33,1.02,FAR-.16),(.13,.97,FAR+.23),b))+V(.20,0,.03)*np.sin(np.pi*b)),l((.22,.97,-.05),(.20,.97,.10),b),l((.97,-.22,0),(1,-.20,0),b),tuple(hand),l((.10,0,FAR+.02),(.13,0,FAR+.03),g),l((-.08,.03,FAR-.06),(-.07,0,FAR-.10),g),close=L(.8,.22,ss(.70,1.15,u)),smile=L(.3,.85,ss(.8,1.4,u)),touch=float(ss(.30,.66,u)),elbL=tuple(unit(V(*l((-.6,-.8,.1),(-.35,-1,-.25),g)))),elbR=tuple(unit(V(*l((.8,-.6,.3),(1,-.25,.55),b)))),**SC)
+headp=lambda q:np.array(ps0(q)['T']['J_Bip_C_Head'][2])
+def chin(t):
+    """体の線: 腰を手の側(-x)へ出して骨盤を傾け、肩は逆に傾ける。重心は左足、右膝はゆるめる。手は頭が動いた分だけ付いていく"""
+    q=chin0(t);w=ss(.15,.95,TAU(t));o=dict(q);y,p_,r_=Ro.from_matrix(rot(*q['chestR'])).as_euler('yxz',degrees=True);HX,HR,CL,SR=.24,20,18,8     # 腰を出す量, 骨盤の傾き, 胴の返し, 肩の傾き
+    m=lambda c,x=0,y=0,z=0:tuple(V(*q[c])+V(x,y,z)*w)
+    o.update(hip=m('hip',-HX,-.012,0),hipR=eu(y*.5-10*w,p_*.3,-HR*w),chest=tuple(Ro.from_euler('yxz',[y*.7,p_*.7,r_*.6*(1-w)-CL*w],degrees=True).as_matrix()@V(0,np.linalg.norm(V(*q['chest'])),0)),chestR=eu(y+4*w,p_,r_+SR*w))
+    o.update(footL=m('footL',-.06,0,.05),footR=m('footR',-.01,.0,-.10),kneeR=tuple(unit(V(.1-.25*w,.1,-1))),toeR=tuple(unit(V(.12+.15*w,-.1,-1))),grip=m('grip',-.07,-.01,.02),handR=m('handR',-.07,-.01,.02))
+    d=headp(o)-headp(q);o['handL']=tuple(V(*q['handL'])+d*float(ss(.1,.6,TAU(t))));return o
 GO,IN=1.14,1.20     # 消える → 目の前にいる。間は残像だけ
 HT=1.50
 HK0=blend(SD,HK,.55)
