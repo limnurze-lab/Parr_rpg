@@ -187,9 +187,9 @@ YR=BODY.skin('Body_GreatSword_Cloth_B')
 VS=BODY.skin('GreatSword_Cloth_B')
 def finish(W,extra):
     global T_;o=[]
-    B=BODY.mesh['Body_GreatSword_Cloth_B'];y=YR[B.f].mean(1);ink=((y[:,1]>82)&(y[:,1]<106)&(abs(y[:,0])<21))
+    B=BODY.mesh['Body_GreatSword_Cloth_B'];y=YR[B.f].mean(1);hem=77.5+np.clip((abs(y[:,0])-3.5)/12,0,1)*np.where(y[:,2]>0,10.5,6);ink=((y[:,1]>hem)&(y[:,1]<106)&(abs(y[:,0])<21))
     for v,n,uv,t,i in frame({**W,'root':np.eye(4)},T_):
-        if t==4:   # 腰まわりの肌は黒い短いインナーにする
+        if t==4:   # 腰まわりの肌は黒いショートパンツにする(真ん中とお尻は覆い、外側だけ短く)
             j=np.repeat(ink[B.fm==B.mats.index('Body')],3);o.append((v[j]*K,n[j],np.tile([.10,.09,.12],(j.sum(),1)),-1,2));j=~j;v,n,uv=v[j],n[j],uv[j]
         if t in(0,1):   # 短いスカートの両脇にスリット(中は黒いインナー)
             m=BODY.mesh['GreatSword_Cloth_B'];y=VS[m.f].mean(1);c=((y[:,1]>74)&(y[:,1]<91)&(abs(y[:,2]-1)<1.2+(91-y[:,1])*.16)&(abs(y[:,0])>12)&(abs(y[:,0])<30));j=np.repeat(~c[m.fm==m.mats.index('GreatSword_Cloth_'+'AB'[t])],3);v,n,uv=v[j],n[j],uv[j]
