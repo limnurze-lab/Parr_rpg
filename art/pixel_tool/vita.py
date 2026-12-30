@@ -56,7 +56,7 @@ def pose(q):
         put(n+'_UpperArm',aff(ex,bk,el-sh,pl,ka,s*1.0),sh);put(n+'_LowerArm',aff(ex,bk,h1-el,pl,ka,s*1.0),el)
         hold=n=='R' or two;sh_=s*1.0
         if hold:
-            d=unit(V(*q['sword']))*(-1 if n=='L' and q.get('rev') else 1);f=F-d*(F@d);f=unit(f) if np.linalg.norm(f)>.15 else unit(np.cross(d,pl));AH=np.stack([f,d,np.cross(f,d)],1)@fr(ex,V(0,0,-1)).T*sh_
+            d=-unit(V(*q.get('dL',q['sword']))) if n=='L' and q.get('rev') else unit(V(*q['sword']));f=F-d*(F@d);f=unit(f) if np.linalg.norm(f)>.15 else unit(np.cross(d,pl));AH=np.stack([f,d,np.cross(f,d)],1)@fr(ex,V(0,0,-1)).T*sh_
         else:AH=aff(ex,bk,F,pl,sh_,sh_)
         put(n+'_Hand',AH,h1)
         pc=h1+AH@(ex*.075+V(0,-.026,0))
