@@ -39,7 +39,7 @@ if not V1:
 SB=[c for c in SB if 'Bust' not in ND[c[0]]['name'] and len(c)>1]     # 胸は揺らさず、体と一緒に動かす
 CH=np.concatenate([[(c[k],c[k+1],k,0 if 'Skirt' in ND[c[0]]['name'] else 1) for k in range(len(c)-1)] for c in SB]) if SB else np.zeros((0,4),int);SEC={i for c in SB for i in c[:-1]}
 class Rig:
-    p=None;kh=.045;bend=None     # kh=髪の硬さ bend=髪が元の向きから離れてよい角度の余弦
+    p=None;kh=.045;bend=None;sbend=None     # kh=髪の硬さ bend=髪が元の向きから離れてよい角度の余弦 sbend=同じくスカート
     def pose(s,W,step=True,RB=None):
         """体の骨を写す → 揺れる骨を1/120秒進める → {骨:(回転,位置)}"""
         R={};X={};root=W['pelvis'][:3,3] if RB is None else P0[ID['C_Hips']]
@@ -60,8 +60,9 @@ class Rig:
                 p=s.p[m];p=p+(O+d0-p)*np.where(kind==0,.10,s.kh/(1+k))[:,None]
                 for A,B_,r in cap:
                     ab=B_-A;tt=np.clip((p-A)@ab/(ab@ab),0,1);c=A+tt[:,None]*ab;e=p-c;l=np.linalg.norm(e,axis=1)+1e-6;p=np.where((l<r)[:,None],c+e/l[:,None]*r,p)
-                if s.bend is not None:
-                    e=(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9);a=d0/L[:,None];c=(e*a).sum(1);t_=e-a*c[:,None];t_/=np.linalg.norm(t_,axis=1)[:,None]+1e-9;p=np.where(((kind==1)&(c<s.bend))[:,None],O+(a*s.bend+t_*np.sqrt(1-s.bend**2))*L[:,None],p)
+                for bd,kd in((s.bend,1),(s.sbend,0)):
+                    if bd is None:continue
+                    e=(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9);a=d0/L[:,None];c=(e*a).sum(1);t_=e-a*c[:,None];t_/=np.linalg.norm(t_,axis=1)[:,None]+1e-9;p=np.where(((kind==kd)&(c<bd))[:,None],O+(a*bd+t_*np.sqrt(1-bd**2))*L[:,None],p)
                 p=O+(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9)*L[:,None];s.p[m]=p
                 for x,o,a,d,e,y in zip(i,O,Rp,d0,p-O,j):
                     a0,a1=u_(d),u_(e);c=np.cross(a0,a1);w=a0@a1;Q=np.eye(3)+(lambda z:z+z@z/(1+w+1e-6))(np.array([[0,-c[2],c[1]],[c[2],0,-c[0]],[-c[1],c[0],0]]));R[x]=Q@a;X[x]=o;R[y]=R[x];X[y]=o+R[x]@(P0[y]-P0[x])

@@ -12,7 +12,7 @@ def white(a):   # 白い布は、ひだの濃淡を強めて少し沈め、影�
     c=a[...,:3];l=c.mean(-1);w=np.clip((l-.55)/.2,0,1)*np.clip((.16-(c.max(-1)-c.min(-1)))/.08,0,1);m=a[...,3]>.5;b=GF(l*m,26)/(GF(m.astype(float),26)+1e-3);d=np.clip((l-b)*5.5,-.34,.06);n=(np.array([.86,.845,.88])+d[...,None]*np.array([1.05,1.1,.9]));return np.dstack([c*(1-w[...,None])+n*w[...,None],a[...,3]])
 for t in {q['t'] for q in MS if q['id']==2}:TX[t]=white(TX[t])
 for q in MS:     # 長い裾に隠れる脚は少し細くし、布から突き出ないようにする
-    if q['id']==1:
+    if q['id']==1 and os.environ.get('LEG','1')=='1':
         for s in 'LR':
             a,b=P0[ID[s+'_UpperLeg']],P0[ID[s+'_LowerLeg']];k=(q['v'][:,0]*a[0]>0)&(q['v'][:,1]<a[1]+6)&(q['v'][:,1]>b[1]-12)&(abs(q['v'][:,0])<30);u=np.clip((q['v'][k,1]-b[1])/(a[1]-b[1]),-.4,1.2);c=b+(a-b)*u[:,None];q['v'][k]=np.where(np.array([1,0,1])>0,c+(q['v'][k]-c)*.80,q['v'][k])
 CUR=[None]
