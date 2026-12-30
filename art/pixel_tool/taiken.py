@@ -53,7 +53,7 @@ CAP=[('pelvis','spine_01',14),('spine_01','spine_03',13),('spine_03','neck_01',1
 class Cloth:
     def skin(s):
         q=s.p.reshape(s.nr,s.nc,3);n=np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0));n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9;return n.reshape(-1,3),s.p
-    over=();bk=True;pad=0;slit=None;vm=8
+    over=();bk=True;gap=2.2;gm=4;pad=0;slit=None;vm=8
     def __init__(s,bone,top,bot,rows,col,lin,slit=None):
         """top/bot: 列ごとの上端・下端の位置(cm・基準の姿勢)"""
         s.bone=bone;s.col=col;s.lin=lin;top,bot=np.array(top,float),np.array(bot,float);n=len(top);u=np.linspace(0,1,rows)[:,None,None];s.g=top*(1-u)+bot*u;s.nr,s.nc=rows,n;s.m=n
@@ -75,7 +75,7 @@ class Cloth:
                 for A,B,R in C:
                     ab=B-A;h=np.clip(((s.p-A)@ab)/(ab@ab),0,1)[:,None];d=s.p-A-ab*h;l=np.linalg.norm(d,axis=1)[:,None]+1e-9;s.p+=np.where(l<R,d/l*(R-l),0)
                 for O in s.over:   # 髪はマントの外側に乗せる
-                    N,Q=O;d,i=cKDTree(Q).query(s.p,distance_upper_bound=11);k=(d<11)&s.bk;h=((s.p[k]-Q[i[k]])*N[i[k]]).sum(1);s.p[k]+=N[i[k]]*np.clip(2.2-h,0,4)[:,None]
+                    N,Q=O;d,i=cKDTree(Q).query(s.p,distance_upper_bound=11);k=(d<11)&s.bk;N=(W['spine_03']@np.linalg.inv(BODY.bind['spine_03']))[:3,:3]@[0,0,-1.];h=(s.p[k]-Q[i[k]])@N;s.p[k]+=N*np.clip(s.gap-h,0,s.gm*np.clip(r[k]*2-.4,0,1))[:,None]
                 s.p[:,1]=np.maximum(s.p[:,1],1.5);s.p[:s.m]=a
         fl=s.p[:,1]<2;s.q[fl]=s.p[fl]-(s.p[fl]-s.q[fl])*.4
     def pull(s,W):return 0
@@ -116,13 +116,11 @@ if os.environ.get('HEAD'):    # 自作の頭に入れ替える
     _e=BODY.mesh['Face_06'];_v=BODY.skin('Face_06');_i=_v[np.unique(_e.f[_e.fm==_e.mats.index('Material #0')])];HD=vrmhead.load(os.environ['HEAD'],_i[:,1].mean(),_i[:,2].mean(),_v[(abs(_v[:,0])<1.5)&(_v[:,2]>6)][:,1].min())
     cgbake.PARTS=tuple(x for x in PARTS if x!='GreatSword_Hair')
 class Hair2(Hair):
-    """自作の巻き髪。首より上は頭に固定、下だけ束ごとに揺らす。後ろは腰まで伸ばす"""
-    def __init__(s,rows=12,y0=149.):
+    """自作の巻き髪。形は変えず、首より上は頭に固定、下だけ束ごとに揺らす"""
+    def __init__(s,rows=8,y0=149.):
         s.mv=[];G=[];s.hair=HD[3] and HD[2][0][3]
         for v,f,uv,ti in HD[2]:
-            v=v.copy();lo=v[:,1]<y0;back=v[lo,2].mean()<2;L=3.1 if back else 1.6;v[lo,1]=y0-(y0-v[lo,1])*L;d=np.clip((y0-v[:,1])/60,0,1);v[:,0]*=1-.16*d
-            if back:v[:,2]-=d*2.
-            H=y0-v[:,1].min();k=np.linspace(-3/H,1,rows);t=(y0-v[:,1])/H;g=np.array([v[np.argsort(abs(t-x))[:max(8,int(lo.sum())//rows)]].mean(0) for x in k]);g[:,1]=y0-k*H;c=g.copy()
+            v=v.copy();lo=v[:,1]<y0;H=y0-v[:,1].min();k=np.linspace(-3/H,1,rows);t=(y0-v[:,1])/H;g=np.array([v[np.argsort(abs(t-x))[:max(8,int(lo.sum())//rows)]].mean(0) for x in k]);g[:,1]=y0-k*H;c=g.copy()
             for q in(0,2):c[1:-1,q]=(g[:-2,q]+g[1:-1,q]*2+g[2:,q])/4
             G.append(c);s.mv.append((v,f,uv,np.clip((t-k[0])/(1-k[0]),0,1)*(rows-1)))
         s.link(np.stack(G,1),2)
@@ -130,6 +128,9 @@ class Hair2(Hair):
         s.g=g;rows,n=g.shape[:2];s.nr,s.nc=rows,n;s.bone='head';s.m=fix*n;P=g.reshape(-1,3);s.loc=np.c_[P[:s.m],np.ones(s.m)]@np.linalg.inv(BODY.bind['head']).T;id=np.arange(rows*n).reshape(rows,n);E=[(id[1:],id[:-1],1.),(id[2:],id[:-2],.42),(id[3:],id[:-3],.32),(id[5:],id[:-5],.2)]
         nb=cKDTree(g[rows//2]).query(g[rows//2],k=3)[1];a=np.repeat(np.arange(n),2);b=nb[:,1:].ravel();E+=[(id[fix:,a],id[fix:,b],.05)]
         s.E=[(i.ravel(),j.ravel(),np.linalg.norm(P[i.ravel()]-P[j.ravel()],axis=1),k) for i,j,k in E];s.p=None;s.bk=np.tile(g[rows//2,:,2]<0,rows);s.rest=np.c_[P,np.ones(len(P))]@np.linalg.inv(BODY.bind['spine_03']).T
+    pad=-1;gap=.8;gm=.8
+    def pull(s,W):   # 作った髪型の形に戻ろうとする力(半分は頭、半分は背中の向きに合わせる)
+        super().pull(W);P=np.c_[s.g.reshape(-1,3),np.ones(s.nr*s.nc)];h=(P@(W['head']@np.linalg.inv(BODY.bind['head'])).T)[:,:3];b=(s.rest@W['spine_03'].T)[:,:3];r=np.repeat(np.linspace(0,1,s.nr),s.nc)[:,None]*.5;d=h*(1-r)+b*r-s.p;l=np.linalg.norm(d,axis=1)[:,None]+1e-6;return d/l*np.minimum(l*55,650)
     def out(s):return [(q,n,uv,20+s.hair,4) for q,n,uv,_,_ in super().out()]
 def head(W):
     A=W['head']@np.linalg.inv(BODY.bind['head']);o=[]

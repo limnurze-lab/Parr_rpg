@@ -23,8 +23,10 @@ def load(f,eye_y,eye_z,chin):
         v=v*s+off
         if kd!='hair':u,iv=np.unique(ix,return_inverse=True);face.append((v[u],iv.reshape(-1,3),uv[u],ti,kd));continue
         w,q=np.unique(np.round(v,3),axis=0,return_inverse=True);g=q.ravel()[ix];_,l=connected_components(coo_matrix((np.ones(len(g)*2),(np.r_[g[:,0],g[:,1]],np.r_[g[:,1],g[:,2]])),(len(w),)*2));l=l[g[:,0]]
+        for i in np.unique(l):     # 左右にまたがる束は、左右に分けて揺らす
+            k=l==i;x=v[ix[k]];lo=x[:,:,1].mean(1)<1.40*s+off[1];cx=x[:,:,0].mean(1)
+            if lo.any() and cx[lo].min()<-4 and cx[lo].max()>4:l[np.where(k)[0][cx>0]]=l.max()+1
         for i in np.unique(l):
             u,iv=np.unique(ix[l==i],return_inverse=True);P=(v[u],iv.reshape(-1,3),uv[u],ti)
-            if P[0][:,1].min()>1.585*s+off[1]:continue      # てっぺんの跳ねた毛は使わない
             (lock if P[0][:,1].min()<1.36*s+off[1] else still).append(P)
     return face,still,lock,T
