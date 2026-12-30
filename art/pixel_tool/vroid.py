@@ -40,13 +40,13 @@ SB=[c for c in SB if 'Bust' not in ND[c[0]]['name'] and len(c)>1]     # 胸は�
 CH=np.concatenate([[(c[k],c[k+1],k,0 if 'Skirt' in ND[c[0]]['name'] else 1) for k in range(len(c)-1)] for c in SB]) if SB else np.zeros((0,4),int);SEC={i for c in SB for i in c[:-1]}
 class Rig:
     p=None
-    def pose(s,W,step=True):
+    def pose(s,W,step=True,RB=None):
         """体の骨を写す → 揺れる骨を1/120秒進める → {骨:(回転,位置)}"""
-        R={};X={};root=W['pelvis'][:3,3]
+        R={};X={};root=W['pelvis'][:3,3] if RB is None else P0[ID['C_Hips']]
         for i in ORD:
-            a=PA.get(i);R[i]=W[MAP[i]][:3,:3]@np.linalg.inv(BD[MAP[i]][:3,:3])@AL[i] if i in MAP else R.get(a,np.eye(3));X[i]=root.copy() if i==ID['C_Hips'] else (X[a]+R[a]@(P0[i]-P0[a]) if a is not None else P0[i])
-        lo=min(X[ID[k]][1] for k in('L_ToeBase','R_ToeBase'))-min(W[k][1,3] for k in('ball_l','ball_r'))
-        for i in X:X[i]=X[i]-[0,lo*.8,0]
+            a=PA.get(i);R[i]=RB[i] if RB and i in RB else W[MAP[i]][:3,:3]@np.linalg.inv(BD[MAP[i]][:3,:3])@AL[i] if i in MAP and not RB else R.get(a,np.eye(3));X[i]=root.copy() if i==ID['C_Hips'] else (X[a]+R[a]@(P0[i]-P0[a]) if a is not None else P0[i])
+        lo=min(X[ID[k]][1] for k in('L_ToeBase','R_ToeBase'))-(P0[ID['L_ToeBase']][1] if RB else min(W[k][1,3] for k in('ball_l','ball_r')))
+        for i in X:X[i]=X[i]-[0,lo*(1 if RB else .8),0]
         if len(CH):
             tip=CH[:,1]
             if s.p is None:s.p=np.array([X[i] for i in tip]);s.q=s.p.copy()
@@ -81,7 +81,7 @@ def mesh(R,X):
     for q in MS:
         v=np.zeros_like(q['v'],float)
         for k in range(4):v+=q['w'][:,k,None]*(np.einsum('nij,nj->ni',A[q['j'][:,k]],q['v'])+T[q['j'][:,k]])
-        f=q['f'];N=normals(v,f).reshape(-1,3,3);uv=q['uv'][f];I=q.get('ink',np.zeros(len(f),bool))
+        f=q['f'];N=normals(v,f).reshape(-1,3,3);uv=q['uv'][f];I=q.get('ink',np.zeros(len(f),bool));I=I|q['sock'] if 'sock' in q else I
         o.append((v[f[~I]].reshape(-1,3),N[~I].reshape(-1,3),uv[~I].reshape(-1,2),60+q['t'],q['id']))
         if I.any():p=v[f[I]].reshape(-1,3);nn=N[I].reshape(-1,3);o.append((p+nn*.25,nn,np.tile((.10,.09,.12),(len(p),1)),-1,2))
     return o
