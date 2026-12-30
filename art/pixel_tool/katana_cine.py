@@ -54,7 +54,9 @@ CK=[[.00,FX+.10,EY+.02,FZ-1.45,FX,EY-.030,FZ, 19,.05],
  [.22,FX+.03,EY,FZ-1.38,FX,EY-.012,FZ, 13.6,0],
  [.40,FX+.02,EY,FZ-1.36,FX,EY-.010,FZ, 12.8,0],
  [.406,-.55,1.45,-5.75,.05,1.14,-3.1, 44,-.05],
- [.64,.10,1.34,-5.60,.05,1.24,-3.1, 37,.02],
+ [.50,-.40,1.42,-5.72,-.10,1.16,-3.1, 43,-.03],
+ [.59,-.32,1.40,-5.68,-.20,1.17,-3.1, 42,0],
+ [.70,.08,1.34,-5.60,.05,1.24,-3.1, 37,.02],
  [1.336,.07,1.30,-5.35,.05,1.26,-3.1, 34,0],
  [1.771,.06,1.30,-5.32,.05,1.27,-3.1, 33.5,0],
  [1.776,1.05,1.85,3.7,.15,1.25,-.6, 46,.03],
@@ -64,7 +66,7 @@ CINE=[];GL=[];LTB=[];EN=[];LNF=[]
 def play(ts):
     for a,b in zip(ts[:-1],ts[1:]):
         t=(a+b)/2;q,ph=body(t);c=CAM.shot(a+1e-5,b-1e-5);q=dict(q,eye=tuple(c['p']));CINE.append((q,ph,None,c,round(float(b-a),4)))
-        g=(.9*np.exp(-((t-HT)/.03)**2) if t>1.2 else 0);GL.append(round(float(g),3));EN.append(int(t>=SL));LNF.append(int(LN<=t<SL));f=t-PRE;LTB.append(([round(.24+9.2*f,4),.055,1.,.62] if f>0 else [0,0,0,round(.45+.20*float(ss(0,.10,t)),3)]) if t<VA else 0)     # 顔を横切る刃の反射: 高さ, 幅, 強さ, 顔の暗さ
+        g=(.9*np.exp(-((t-HT)/.03)**2) if t>1.2 else 0);GL.append(round(float(g),3));EN.append(int(t>=SL));LNF.append(int(LN<=t<SL));f=t-PRE;LTB.append(([round(float(np.interp(f/(VA-PRE),[.125,.375,.625,.875],[.36,.50,.55,.86])),4),.055,1.,.62] if f>0 else [0,0,0,round(.45+.20*float(ss(0,.10,t)),3)]) if t<VA else 0)     # 顔を横切る刃の反射: 高さ, 幅, 強さ, 顔の暗さ
 play(np.linspace(0,PRE,9));NP=len(CINE);play(np.linspace(PRE,VA,5));J0=len(CINE);play([VA,(VA+LN)/2,LN]);play([LN,LN+.03,SL])
 S0=len(CINE);play(np.linspace(SL,SL+.20,8));play(np.linspace(SL+.20,SL+.74,15));play([SL+.74,HT-.09,HT-.015,HT]);HIT=len(CINE);play([HT,HT+.12]);play(np.linspace(HT+.12,BK,7));B0=len(CINE);play(np.linspace(BK,2.02,7));CAM.BL[:3]=[[-.10,0],[-.05,0],[-.02,0]]
 CAM.BL[J0:J0+2]=[[0,0,.10],[-.05,0,.22]];CAM.BL[S0:S0+4]=[[.12,.0],[.10,0],[.06,0],[.03,0]];CAM.BL[B0:B0+3]=[[0,0,.26],[0,0,.14],[0,0,.05]]
