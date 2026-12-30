@@ -5,7 +5,7 @@ import kama as k,anim6 as A
 from kama import np,M,v,ID,DT,Pool,json,os,Image
 from vita import V,unit,rot,HX,slerp
 from mocap import euler
-WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=5.5
+WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=5.0
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def musket(g,d,up):
     """g=握り d=銃口の向き up=上。黒い木の銃床、銀の銃身と帯、銃口の下に十字"""
@@ -57,7 +57,7 @@ KEY=np.array([
  [2.20,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1168,.28],
  [2.38,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1170,.28]])
 PASS=1.32;HIT=(.30,1.52,2.38+(.17 if os.environ.get('TURN','waist')=='waist' else .30));KF=PC(KEY[:,0],KEY[:,1:]);T1=2.38;TURN=os.environ.get('TURN','waist')     # waist=銃だけ腰の周りを回す body=体ごと薙ぐ
-D_=1.42 if TURN=='waist' else .64;BT=PC([0,.15,.32,.44,.58,.92,1.10,1.42],[0,90,195,250,272,308,365,450]);PS=PC([0,.34,.56,.66,.80,.96,1.42],[0,0,90,165,290,360,360]);T2,T3_,T4,FIRE=T1+D_,T1+D_+.28,T1+D_+.46,T1+D_+.70
+D_=1.42 if TURN=='waist' else .64;BT=PC([0,.15,.32,.44,.58,.92,1.08,1.42],[0,90,195,250,272,308,350,372]);PS=PC([0,.34,.56,.66,.80,.96,1.42],[0,0,90,165,290,360,360]);T2=T1+(1.04 if TURN=='waist' else D_);T4=T2+.32;FIRE=T4+.20
 def lean(q,f,side,tw):     # 腰から上を、骨盤を支点に倒す・ひねる
     R=Ro.from_euler('yxz',[tw,-f,-side],degrees=True).as_matrix();q=dict(q);q['chest']=tuple(R@V(*q['chest']))
     q['chestR']=tuple(euler(R@rot(*q['chestR'])));q['hipR']=tuple(euler(Ro.from_euler('yxz',[tw*.45,-f*.25,-side*.3],degrees=True).as_matrix()@rot(*q['hipR'])));q['headR']=tuple(euler(Ro.from_euler('yxz',[tw*.35,-f*.55,-side*.4],degrees=True).as_matrix()@rot(*q['headR'])));return q
@@ -73,19 +73,40 @@ def around(b):     # 腰の周りの通り道。b=0 左, 90 前, 180 右, 270 �
 def waist(t):
     """体は前を向いたまま、銃だけ腰の周りを1周と少し。前と背中で左右の手に渡す。腰は銃と反対へ逃がして重さを出す
     背中では銃を縦に起こして渡し、そのまま縦に1回転させてから前へ戻す"""
-    u=np.clip((t-T1)/(T2-T1),0,1);s_=u*D_;b=float(BT(s_));p=around(b);q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);w=np.sin(np.pi*min(1,u*1.02))**.5
+    u=np.clip((t-T1)/D_,0,1);s_=u*D_;b=float(BT(s_));p=around(b);q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);w=np.sin(np.pi*min(1,u*1.02))**.5
     q['hip']=(q['hip'][0]-p[0]*.20,q['hip'][1]-.05*w,q['hip'][2]-p[2]*.12);q=lean(q,-p[2]*28+3,p[0]*-30,-p[0]*42)
     R=b if 90<=b<=270 else (90+(90-b)*.5 if b<90 else 540-b);L=b if b<90 or b>270 else 180-b;B=np.radians(b);d=V(np.sin(B),.10*np.cos(B)-.06,-np.cos(B));ps_=np.radians(float(PS(s_)));w2=ss(205,240,b)*(1-ss(312,352,b));d=unit(d*(1-w2)+V(-np.cos(ps_),-np.sin(ps_),.0)*w2);up=unit(V(0,1,0)*(1-w2)+V(-np.sin(ps_),np.cos(ps_),0)*w2);k_=ss(80,100,b)*(1-ss(260,280,b))
     q=put(q,around(R),around(L),d,up,.28,1-k_);q['elbR']=tuple(unit(V(.8,.1,.6)));q['elbL']=tuple(unit(V(-.8,.1,.6)));return q
-def raise_(t):
-    q=K.pose('2H_Ranged_Aiming',.02,yaw=6.);q['hip']=(q['hip'][0],q['hip'][1]+.04,q['hip'][2]);q=lean(q,-12,4,-6);q=put(q,(.20,.56,-.04),(-.10,.60,-.12),V(-.45,.86,.10),V(.86,.45,0),.05,0.);return q
+def flow(a,b,w):     # 回ってきた勢いのまま構えへ。銃床が体に当たらないよう、銃口を上げながら体の前を通し、片足を踏み込む
+    q=blend(a,b,w);k_=np.sin(np.pi*w**.62)
+    if 0<w<1:
+        q['sword']=tuple(unit(V(*q['sword'])+V(0,1.5*k_,0)));q['flat']=tuple(unit(V(*q['flat'])+V(0,0,.6*k_)))
+        for c in('grip','handR','handL'):q[c]=tuple(V(*q[c])+V(0,.10,-.20)*k_)
+        for c in('footR','footL'):q[c]=tuple(V(*q[c])+V(0,.35*k_*min(.2,np.linalg.norm(V(*a[c])-V(*b[c]))),0))
+    return q
 SW=waist if TURN=='waist' else sweep
-def at(t):
+FT=[((-.15,-.34),(.02,.05)),((-.02,.06),(.17,-.34)),((-.17,-.36),(.04,.06))]     # 弾くたびの足の置き場(左, 右)の x,z
+def stomp(q,t):
+    """弾いた反動で片足を前へ踏み込み、着地で腰が沈む。もう片足は床を擦って下がる"""
+    q=dict(q);z=np.zeros(2);D=dict(L=z,R=z);y=dict(L=0,R=0);dip=0
+    for i,(h,(l,r_)) in enumerate(zip(HIT,FT)):
+        u=(t-h)/.14
+        if u<=0:break
+        w=ss(0,1,u)
+        for n,to,mv in(('L',l,i!=1),('R',r_,i==1)):
+            D[n]=D[n]+(np.array(to)-D[n])*w;y[n]=.17*np.sin(np.pi*min(1,u))**.8 if mv else 0
+        a=t-h-.12;dip=-.10*np.exp(-a*7)*min(1,a/.03) if a>0 else .02*w
+    k_=1-ss(T2,T4,t)
+    for n in 'LR':f=q['foot'+n];q['foot'+n]=(f[0]+D[n][0]*k_,f[1]+y[n]*k_,f[2]+D[n][1]*k_)
+    m=(D['L']+D['R'])/2*k_;e=V(m[0],dip*k_-.03*k_*(t>HIT[0]),m[1])
+    for c in('hip','grip','handR','handL'):q[c]=tuple(V(*q[c])+e)
+    return q
+def at(t):return stomp(move(t),t)
+def move(t):
     if t<T1:return drill(t)
     if t<T2:return blend(drill(T1),SW(t),ss(T1,T1+.10,t))
-    if t<T3_:return blend(SW(T2),raise_(t),ss(T2,T2+.20,t))
     r=lambda t:np.exp(-(t-FIRE)*5.5)*min(1,(t-FIRE)/.035) if t>FIRE else 0
-    if t<FIRE:return blend(raise_(t),aim(t),ss(T3_,T4,t)**1.4)
+    if t<FIRE:return flow(SW(t),aim(t),ss(T2,T4,t))
     return blend(aim(t,r(t)),drill(0),ss(FIRE+.50,FIRE+.90,t))
 def palm(P):A,_,h=P['T']['J_Bip_L_Hand'];return h+A@V(-.075,-.026,0)
 SMK=[np.random.default_rng(i).normal(0,1,3) for i in range(9)]
