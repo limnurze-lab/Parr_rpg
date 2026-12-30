@@ -1,8 +1,9 @@
 """大剣の子: 購入キャラの動きを組み合わせ、マント・腰布(遅れて揺れる)・割れた後光を足して、試作ページ用の画像にする
-CG=素材フォルダ python3 taiken.py three.min.js 出力先 [動き:番号 ... だけ確認する時]"""
+CG=素材フォルダ HAIR=髪のVRM python3 taiken.py three.min.js 出力先 [動き:番号 ... だけ確認する時]"""
 from cgbake import *
 from multiprocessing import Pool
 from scipy.ndimage import zoom
+from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Ro
 K=1.06;DT=1/120;TAU=2*np.pi
 GOLD=(.80,.60,.28);BLACK=(.13,.11,.15);RED=(.52,.05,.10);M.GLOW=np.array((1.,.80,.40))
@@ -50,28 +51,32 @@ def surf(y,x,sgn):   # 体の表面の奥行き(sgn=-1で背中側)
     k=(abs(V0[:,1]-y)<4)&(abs(V0[:,0]-x)<3.5);return (V0[k,2]*sgn).max()*sgn if k.any() else sgn*6
 CAP=[('pelvis','spine_01',14),('spine_01','spine_03',13),('spine_03','neck_01',12),('thigh_l','calf_l',10),('thigh_r','calf_r',10),('calf_l','foot_l',7),('calf_r','foot_r',7),('upperarm_l','lowerarm_l',6),('upperarm_r','lowerarm_r',6)]
 class Cloth:
-    pad=0;slit=None;vm=8
+    def skin(s):
+        q=s.p.reshape(s.nr,s.nc,3);n=np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0));n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9;return n.reshape(-1,3),s.p
+    over=();pad=0;slit=None;vm=8
     def __init__(s,bone,top,bot,rows,col,lin,slit=None):
         """top/bot: 列ごとの上端・下端の位置(cm・基準の姿勢)"""
-        s.bone=bone;s.col=col;s.lin=lin;top,bot=np.array(top,float),np.array(bot,float);n=len(top);u=np.linspace(0,1,rows)[:,None,None];s.g=top*(1-u)+bot*u;s.nr,s.nc=rows,n
+        s.bone=bone;s.col=col;s.lin=lin;top,bot=np.array(top,float),np.array(bot,float);n=len(top);u=np.linspace(0,1,rows)[:,None,None];s.g=top*(1-u)+bot*u;s.nr,s.nc=rows,n;s.m=n
         s.loc=np.c_[top,np.ones(n)]@np.linalg.inv(BODY.bind[bone]).T;id=np.arange(rows*n).reshape(rows,n);E=[(id[1:],id[:-1],1.),(id[:,1:],id[:,:-1],.9),(id[1:,1:],id[:-1,:-1],.5),(id[1:,:-1],id[:-1,1:],.5),(id[2:],id[:-2],.25),(id[:,2:],id[:,:-2],.35)]
         P=s.g.reshape(-1,3);s.E=[(a.ravel(),b.ravel(),np.linalg.norm(P[a.ravel()]-P[b.ravel()],axis=1),k) for a,b,k in E];s.p=None
         if slit:   # スリット: 列slit[0]とその隣を、割合slit[1]より下で切り離す
             s.slit=slit;R=slit[1]*(rows-1);t=lambda i,j:~((np.maximum(i//n,j//n)>R)&((np.minimum(i%n,j%n)<=slit[0])&(np.maximum(i%n,j%n)>slit[0])));s.E=[(i[m],j[m],L[m],k) for i,j,L,k in s.E for m in [t(i,j)]]
     def step(s,W,Wp,wind,ph):
         a=(s.loc@W[s.bone].T)[:,:3];n=s.nc
-        if s.p is None:s.p=(s.g.reshape(-1,3)-s.g[0].mean(0)+a.mean(0));s.q=s.p.copy()
+        if s.p is None:s.p=(s.g.reshape(-1,3)-s.g.reshape(-1,3)[:s.m].mean(0)+a.mean(0));s.q=s.p.copy()
         r=np.repeat(np.arange(s.nr),n)/(s.nr-1);v=(s.p-s.q)*.972;v*=np.minimum(1,s.vm/np.maximum(np.linalg.norm(v,axis=1),1e-6))[:,None]
-        sway=np.sin(ph*TAU+r*3+np.tile(np.arange(n),s.nr)*.5)[:,None]*[30,0,18]*r[:,None];s.q=s.p.copy();s.p=s.p+v+(np.array([0,-980,0])+wind*r[:,None]+sway+s.pull(W))*DT*DT;s.p[:n]=a
+        sway=np.sin(ph*TAU+r*3+np.tile(np.arange(n),s.nr)*.5)[:,None]*[30,0,18]*r[:,None];s.q=s.p.copy();s.p=s.p+v+(np.array([0,-980,0])+wind*r[:,None]+sway+s.pull(W))*DT*DT;s.p[:s.m]=a
         C=[(W[i][:3,3],W[j][:3,3],R+s.pad) for i,j,R in CAP]
         if s.pad:h=W['head'];C.append(((h@[0,6,0,1])[:3],(h@[0,12,0,1])[:3],9.))
         for it in range(14):
             for i,j,L,k in s.E:
-                d=s.p[i]-s.p[j];l=np.linalg.norm(d,axis=1)+1e-9;w=(d*((l-L)/l*k*.5)[:,None]);c=np.zeros_like(s.p);m=np.zeros(len(s.p));np.add.at(c,i,-w);np.add.at(c,j,w);np.add.at(m,i,1);np.add.at(m,j,1);s.p+=c/np.maximum(m,1)[:,None]*1.7;s.p[:n]=a
+                d=s.p[i]-s.p[j];l=np.linalg.norm(d,axis=1)+1e-9;w=(d*((l-L)/l*k*.5)[:,None]);c=np.zeros_like(s.p);m=np.zeros(len(s.p));np.add.at(c,i,-w);np.add.at(c,j,w);np.add.at(m,i,1);np.add.at(m,j,1);s.p+=c/np.maximum(m,1)[:,None]*1.7;s.p[:s.m]=a
             if it%3==1 or it==13:
                 for A,B,R in C:
                     ab=B-A;h=np.clip(((s.p-A)@ab)/(ab@ab),0,1)[:,None];d=s.p-A-ab*h;l=np.linalg.norm(d,axis=1)[:,None]+1e-9;s.p+=np.where(l<R,d/l*(R-l),0)
-                s.p[:,1]=np.maximum(s.p[:,1],1.5);s.p[:n]=a
+                for O in s.over:   # 髪はマントの外側に乗せる
+                    N,Q=O;d,i=cKDTree(Q).query(s.p,distance_upper_bound=11);k=d<11;h=((s.p[k]-Q[i[k]])*N[i[k]]).sum(1);s.p[k]+=N[i[k]]*np.clip(2.2-h,0,4)[:,None]
+                s.p[:,1]=np.maximum(s.p[:,1],1.5);s.p[:s.m]=a
         fl=s.p[:,1]<2;s.q[fl]=s.p[fl]-(s.p[fl]-s.q[fl])*.4
     def pull(s,W):return 0
     def out(s):
@@ -83,25 +88,27 @@ class Cloth:
         for sg,c0 in((1,s.col),(-1,s.lin)):
             p=q.reshape(-1,3)+n.reshape(-1,3)*.5*sg;col=np.where(tr[:,None],GOLD,c0);o.append((p[f].reshape(-1,3),(n.reshape(-1,3)*sg)[f].reshape(-1,3),np.repeat(col,6,0),-1,2))
         return o
-VH=BODY.skin('GreatSword_Hair')
+import vrmhair
+LOCKS,HIMG=vrmhair.load(os.environ['HAIR'])
 class Hair(Cloth):
-    """腰までの後ろ髪。3列で1束、先細りの束を並べて重ねる。束どうしは弱くつなぎ、まとまって動かす"""
-    def __init__(s,n=9,rows=14):
-        top=[];bot=[]
-        for j in range(n):
-            u=j/(n-1)*2-1;x=u*7.6;y=161-3.5*u*u;z=VH[(abs(VH[:,1]-y)<3)&(abs(VH[:,0]-x)<2.5),2].min()-(.2+.9*(j%2));L=[64,57,67,60,70,61,66,58,63][j%9]*(1-.10*u*u)
-            for e in(-1,0,1):top.append((x+e*1.9,y,z-(e==0)*.5));bot.append((x*1.15+e*.25,y-L,z-2-(e==0)*.3))
-        super().__init__('head',top,bot,rows,(0,0,0),(0,0,0));t=np.linspace(0,1,rows)[:,None];c=np.tile([-1,0,1],n);w=np.interp(t,[0,.25,.7,1],[1.9,2.5,1.9,.25]);mid=s.g[:,1::3,0].repeat(3,1);s.g[...,0]=mid+c*w
-        P=s.g.reshape(-1,3);g=np.tile(np.arange(3*n)//3,rows);s.E=[(i,j,np.linalg.norm(P[i]-P[j],axis=1),np.where(g[i]==g[j],k,.05)) for i,j,_,k in s.E];id=np.arange(len(P)).reshape(rows,-1)
-        for q in(2,4,7):i,j=id[q:].ravel(),id[:-q].ravel();s.E.append((i,j,np.linalg.norm(P[i]-P[j],axis=1),.7))     # 折れ曲がって丸まらないように
-        s.n=n;s.pad=4.5;s.vm=5;s.rest=np.c_[P+np.array([0,0,-5])*np.repeat(np.linspace(0,1,rows),3*n)[:,None],np.ones(len(P))]@np.linalg.inv(BODY.bind['spine_03']).T
-    def pull(s,W):   # 肩から前へ落ちないよう、背中側へゆるく引き戻す
-        d=(s.rest@W['spine_03'].T)[:,:3]-s.p;l=np.linalg.norm(d,axis=1)[:,None]+1e-6;return d/l*np.minimum(l*70,1300)
+    """素材の長い髪。束ごとに芯の線を1本通して揺らし、束の形は芯に沿わせて曲げる。根元は頭に固定、毛先ほど柔らかい"""
+    pad=4;vm=9
+    def __init__(s,rows=13,fix=4):
+        s.mv=[];G=[]
+        for v,f,uv in LOCKS:
+            v=(v-[0,1.32,.01])*[-88,88,-88];t=np.clip((v[:,1].max()-v[:,1])/np.ptp(v[:,1]),0,1);v[:,0]*=.80*(1-.45*t);v[:,2]=v[:,2]*(1-.25*t)-.6;v[:,1]=np.where(v[:,1]<0,v[:,1]*1.28,v[:,1]);v+=[0,150.3,2.1]
+            k=np.linspace(0,1,rows);g=np.array([v[np.argsort(abs(t-x))[:max(6,len(v)//rows)]].mean(0) for x in k]);g[:,1]=v[:,1].max()-k*np.ptp(v[:,1]);G.append(g);s.mv.append((v,f,uv,t*(rows-1)))
+        s.g=np.stack(G,1);s.nr,s.nc=rows,len(G);n=s.nc;s.bone='head';s.m=fix*n;P=s.g.reshape(-1,3);s.loc=np.c_[P[:s.m],np.ones(s.m)]@np.linalg.inv(BODY.bind['head']).T
+        id=np.arange(rows*n).reshape(rows,n);E=[(id[1:],id[:-1],1.),(id[2:],id[:-2],.45),(id[3:],id[:-3],.35),(id[5:],id[:-5],.22)];od=np.argsort(s.g[rows//2,:,0]);E+=[(id[fix:,od[1:]],id[fix:,od[:-1]],.06)]
+        s.E=[(i.ravel(),j.ravel(),np.linalg.norm(P[i.ravel()]-P[j.ravel()],axis=1),k) for i,j,k in E];s.p=None
+        q=P+np.array([0,0,-3])*np.repeat(np.linspace(0,1,rows),n)[:,None];s.rest=np.c_[q,np.ones(len(q))]@np.linalg.inv(BODY.bind['spine_03']).T
+    def pull(s,W):   # 肩から前へ落ちないよう、背中側へごくゆるく引き戻す
+        s.H=W['head'][:3,:3]@BODY.bind['head'][:3,:3].T;d=(s.rest@W['spine_03'].T)[:,:3]-s.p;l=np.linalg.norm(d,axis=1)[:,None]+1e-6;return d/l*np.minimum(l*32,650)
     def out(s):
-        G=s.p.reshape(s.nr,s.nc,3);o=[]
-        for j in range(s.n):
-            q=zoom(G[:,3*j:3*j+3],((s.nr*3)/s.nr,5/3,1),order=2);h,w=q.shape[:2];n=np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0));n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-9;id=np.arange(h*w).reshape(h,w);a,b,c,d=id[:-1,:-1],id[:-1,1:],id[1:,:-1],id[1:,1:];f=np.stack([a,c,b,b,c,d],-1).reshape(-1)
-            v=np.linspace(0,1,h)[:,None,None];e=np.array([.80,.97,1.,.93,.74])[None,:,None]*(1 if j%2 else .93);c=(np.array([.95,.93,.90])*(1-v**2*.55)+np.array([.70,.62,.78])*v**2*.55)*e;o.append((q.reshape(-1,3)[f],n.reshape(-1,3)[f],c.reshape(-1,3)[f],-1,4))
+        P=s.p.reshape(s.nr,s.nc,3);o=[];un=lambda x:x/(np.linalg.norm(x,axis=-1,keepdims=True)+1e-9)
+        for j,(v,f,uv,t) in enumerate(s.mv):
+            k=np.arange(s.nr);at=lambda c:np.stack([np.interp(t,k,c[:,i]) for i in range(3)],1);g0,g1=s.g[:,j],P[:,j];d0=un(at(np.gradient(g0,axis=0))@s.H.T);d1=un(at(np.gradient(g1,axis=0)));e=(v-at(g0))@s.H.T
+            x=np.cross(d0,d1);c=(d0*d1).sum(1)[:,None];e=e+np.cross(x,e)+np.cross(x,np.cross(x,e))/np.maximum(1+c,.15);q=at(g1)+e;o.append((q[f].reshape(-1,3),normals(q,f),uv[f].reshape(-1,2),7,4))
         return o
 def cloths():
     L=[Hair()]
@@ -144,7 +151,7 @@ def finish(W,extra):
         if t in(0,1):   # 短いスカートの両脇にスリット(中は黒いインナー)
             m=BODY.mesh['GreatSword_Cloth_B'];y=VS[m.f].mean(1);c=((y[:,1]>74)&(y[:,1]<91)&(abs(y[:,2]-1)<1.2+(91-y[:,1])*.16)&(abs(y[:,0])>12)&(abs(y[:,0])<30));j=np.repeat(~c[m.fm==m.mats.index('GreatSword_Cloth_'+'AB'[t])],3);v,n,uv=v[j],n[j],uv[j]
         o.append((v*K,n,uv,t,i))
-    return o+[(p*FLIP*K,n*[-1,1,-1],c,-1,i) for p,n,c,_,i in extra]
+    return o+[(p*FLIP*K,n*[-1,1,-1],c,t,i) for p,n,c,t,i in extra]
 def writes(g,f):
     J=[];B=[]
     for v,n,uv,t,i in g:
@@ -154,7 +161,8 @@ def sim(a):
     """一つの動きを通しで布を計算しながら、各コマを書き出す"""
     global T_;n,D,T_,want=a;C=cloths();H=[None];ph=[0.];F=[]
     def run(W,wind=np.zeros(3)):
-        for c in C:c.step(W,None,wind,ph[0])
+        for c in C[1:]:c.step(W,None,wind,ph[0])
+        C[0].over=[c.skin() for c in C[1:3]];C[0].step(W,None,wind,ph[0])
         h=W['head'][:3,3]*.7+W['spine_03'][:3,3]*.3+[0,17,-17];H[0]=h if H[0] is None else H[0]+(h-H[0])*.22;ph[0]=(ph[0]+DT/2.5)%1
     def play(m,end,cb=None,w=np.zeros(3)):
         k=int(round(end/DT));last=None
@@ -178,6 +186,7 @@ def sim(a):
 def ps(a):return M.post(*a)
 if __name__=='__main__':
     T3,D,*only=sys.argv[1:];os.makedirs(D,exist_ok=True);T_=textures(D,1);Image.open(find('GreatSword_Hair_5.png')).convert('RGBA').resize((1024,1024),Image.LANCZOS).save(D+'/tex2.png');Image.open(find('Face.png')).convert('RGBA').resize((1024,1024),Image.LANCZOS).save(D+'/tex5.png');recolor(D)
+    a=np.array(HIMG.resize((1024,1024),Image.LANCZOS)).astype(float)/255;l=a[...,:3].mean(-1);q=np.percentile(l[a[...,3]>.5],[3,97]);l=np.clip((l-q[0])/(q[1]-q[0]),0,1)[...,None];a[...,:3]=np.array([.80,.76,.83])*(1-l)+np.array([.97,.95,.92])*l;Image.fromarray((a*255).astype(np.uint8)).save(D+'/tex7.png')   # 白い髪に塗り替え
     O=['idle','charge','strike','parry','parryB','dodgeR','dodgeL','hit','land','leap'];w={}
     for x in only:k,_,i=x.partition(':');w.setdefault(k,[]).append(i)
     with Pool(4) as P:
