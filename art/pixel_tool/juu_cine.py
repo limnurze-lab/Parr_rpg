@@ -76,4 +76,4 @@ if __name__=='__main__':
     for i,a in v.TX.items():Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(f'{D}/tex{60+i}.png')
     json.dump([[n,[['x',1080,1688]],CINE[int(n[5:])][3]] for n in FR],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS)
     with Pool(4) as P:P.map(k.sim,J,chunksize=1);k.subprocess.run(['node',D+'/r.js',T3,D],check=True);M.atlas(P.map(k.ps,[(f'{D}/{n}','x') for n in FR]),f'{D}/atlas_x.png')
-    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1,'dark':DK,'blur':BL},open(D+'/cine.json','w'));print(len(FR),'コマ',SHORT,JOIN)
+    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1,'dark':DK,'blur':[b if any(BL[max(0,i-1)]) or any(BL[min(len(BL)-1,i+1)]) else [0,0] for i,b in enumerate(BL)]},open(D+'/cine.json','w'));print(len(FR),'コマ',SHORT,JOIN)
