@@ -1,5 +1,5 @@
 """VRoidで服まで着せたキャラ(VRM 0/1)を、そのままの体と服で動かす。動きは大剣の子の素材を写し、髪とスカートの骨は遅れて揺らす
-CG=素材 HAIR=.. HEAD=.. WHOLE=全身のVRM python3 vroid.py three.min.js 出力先 動き:番号 ...   (stand は立ち絵の正面と背面。カメラが違うので、動きとは別の出力先で描く)"""
+CG=素材 HAIR=.. HEAD=.. WHOLE=全身のVRM [WEAPON=scythe PAINT=0] python3 vroid.py three.min.js 出力先 動き:番号 ...   (stand は立ち絵の正面と背面。カメラが違うので、動きとは別の出力先で描く)"""
 import sys;ARG=sys.argv[1:];sys.argv=sys.argv[:1]
 import taiken as t,io,struct
 from taiken import np,Ro,json,os,Image,M,FLIP,K,DT,Pool,normals
@@ -71,7 +71,7 @@ for x in ND:
     for p in J['meshes'][x['mesh']]['primitives']:
         mt=J['materials'][p['material']];nm=mt['name'];ti=mt['pbrMetallicRoughness']['baseColorTexture']['index'];u,f=np.unique(acc(p['indices'])[:,0].astype(int),return_inverse=True);v=acc(p['attributes']['POSITION'])[u]*SG*SC;w=acc(p['attributes']['WEIGHTS_0'])[u].astype(float);w/=w.sum(1,keepdims=True)
         idn=4 if 'HAIR' in nm else 6 if 'line' in nm or 'lash' in nm or 'Brow' in nm else 7 if '_EYE' in nm else 1 if 'Body' in nm else 2 if 'CLOTH' in nm else 9
-        if ti not in TX:o=J['bufferViews'][J['images'][J['textures'][ti]['source']]['bufferView']];s=o.get('byteOffset',0);a=np.array(Image.open(io.BytesIO(B[s:s+o['byteLength']])).convert('RGBA').resize((1024,1024),Image.LANCZOS),float)/255;TX[ti]=paint(a) if idn==2 else a
+        if ti not in TX:o=J['bufferViews'][J['images'][J['textures'][ti]['source']]['bufferView']];s=o.get('byteOffset',0);a=np.array(Image.open(io.BytesIO(B[s:s+o['byteLength']])).convert('RGBA').resize((1024,1024),Image.LANCZOS),float)/255;TX[ti]=paint(a) if idn==2 and os.environ.get('PAINT','1')=='1' else a
         MS.append(dict(v=v,f=f.reshape(-1,3),uv=acc(p['attributes']['TEXCOORD_0'])[u].astype(float),w=w,j=jt[acc(p['attributes']['JOINTS_0'])[u].astype(int)],t=ti,id=idn,nm=nm))
 for q in MS:     # 腰まわりは黒いショートパンツで覆う(大剣の子と同じ形)
     if q['id']==1:
@@ -86,7 +86,11 @@ def mesh(R,X):
         if I.any():p=v[f[I]].reshape(-1,3);nn=N[I].reshape(-1,3);o.append((p+nn*.25,nn,np.tile((.10,.09,.12),(len(p),1)),-1,2))
     return o
 def scene(W,R,X,ex=()):   # 本編の向きへ。剣は、買った動きの手から新しい手へ移す
-    A=W['add_weapon_r'].copy();A[:3,3]+=X[ID['R_Hand']]-W['hand_r'][:3,3];m=t.WPN.mesh['Weapon_GreatSword_A'];o=mesh(R,X)
+    A=W['add_weapon_r'].copy();A[:3,3]+=X[ID['R_Hand']]-W['hand_r'][:3,3]
+    if os.environ.get('WEAPON')=='scythe':
+        from reaper import scythe
+        F=np.array([-1,1,-1]);z=u_(A[:3,2])*F;return [(p*FLIP*K,n*F,c,a,i) for p,n,c,a,i in mesh(R,X)]+[(p,n,c,-1,i) for p,n,c,i in scythe((A@[0,0,-22,1])[:3]*FLIP*K,z,A[:3,1]*F,M)]
+    m=t.WPN.mesh['Weapon_GreatSword_A'];o=mesh(R,X)
     v=t.WPN.skin('Weapon_GreatSword_A');v=(np.c_[v,np.ones(len(v))]@A.T)[:,:3];o.append((v[m.f].reshape(-1,3),normals(v,m.f),m.uv.reshape(-1,2)*[1,-1]+[0,1],3,2));return [(p*FLIP*K,n*[-1,1,-1],c,a,i) for p,n,c,a,i in [*o,*ex]]
 def one(a):
     x,D=a;n,_,k=x.partition(':');g=Rig()
