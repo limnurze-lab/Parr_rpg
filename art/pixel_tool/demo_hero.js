@@ -76,7 +76,7 @@ const back=i>=HT?Math.min(1,(i-HT)/8):0,B=over?1:Math.sin(back*Math.PI*.75);
 kick*=Math.exp(-rd*(i<STEP+3?1.5:9));
 if(i<HT){E.position.y+=(-.75-.17*kick-E.position.y)*(kick>.5?.6:.3);eb.rotation.x=.65+.10*kick;E.position.z=-1.8;ea.rotation.x=-.05}else{eb.rotation.x=over?.65-1.55*back:.65-1.0*B;E.position.z=over?-1.8-1.5*back:-1.8-.7*B;if(over)E.position.y=-.75*(1-back);ea.rotation.x=over?.8*back:.4*B}
 E.position.x*=.8;eb.rotation.y=0;blade.material.color.set('#8f86b8');blade.material.emissive.set('#000');
-E.visible=!(CINE.solo&&CINE.cam[i].p[2]<1);draw(s,c);E.visible=true};   // 前から写す間は敵を隠し、主人公だけを見せる
+E.visible=CINE.en?!!CINE.en[i]||CINE.cam[i].p[2]>=1:!(CINE.solo&&CINE.cam[i].p[2]<1);draw(s,c);E.visible=true};   // 前から写す間は敵を隠し、主人公だけを見せる
 function draw(s,c){if(CINE.dark){qm.uniforms.dk.value=CINE.dark[i];fm.uniforms.bl.value.set(CINE.blur[i][0],CINE.blur[i][1],CINE.blur[i][2]||0)}draw1(s,c);qm.uniforms.dk.value=0;fm.uniforms.bl.value.set(0,0,0)}
 function draw1(s,c){const m=CINE.cam[i],O=m.o||[0,0,0],sh=i>=HT?.10*Math.exp(-(i-HT)*.45):i>=STEP&&i<STEP+3?.05:0,j=()=>(Math.random()-.5)*sh;
 C.fov=m.f;C.near=.05;C.updateProjectionMatrix();C.position.set(m.p[0]+O[0]+j(),m.p[1]+O[1]+j(),m.p[2]+O[2]);C.lookAt(m.l[0]+O[0],m.l[1]+O[1],m.l[2]+O[2]);C.rotateZ(m.r);C.updateMatrixWorld();
@@ -84,7 +84,7 @@ if(rh!==422){rh=422;rw=Math.round(422*innerWidth/innerHeight);[rt1,rt2].forEach(
 const row=Math.ceil((CINE.n||N)/8),x=Math.round((rw-270)/2),cel=i=>hm.uniforms.r.value.set((i%8)/8,1-(Math.floor(i/8)+1)/row,1/8,1/row);hm.uniforms.t.value=ct;cel(i);hm.uniforms.k.value.set(1,1,1,i===HT&&!X?.55:0);
 hq.scale.set(270/rw,1,1);hq.position.set((x+135)/rw,.5,0);
 fr.uniforms.a.value=!X&&i>=CINE.join&&i<=CINE.hit+1?.75:0;fr.uniforms.k.value=i;fr.uniforms.s.value.set(rw,rh);
-R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(fs2,cam);const sp=X&&full&&i>=HT;if(!sp)rr(hs,cam);const gh=CINE.ghost&&CINE.ghost[i];if(gh){const U=hm.uniforms;U.k.value.set(.62,.45,1,.45);gh.forEach(([n,a])=>{cel(n);U.al.value=a;rr(hs,cam)});U.al.value=1;cel(i)}R.setRenderTarget(null);if(X){iai(m,O);rr(xs,cam);if(sp)rr(hs,cam)}else{fm.uniforms.t.value=rt2.texture;rr(fs,cam)}R.autoClear=true}
+R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(fs2,cam);const sp=X&&full&&i>=HT;if(!sp)rr(hs,cam);const gh=CINE.ghost&&CINE.ghost[i];if(gh){const U=hm.uniforms;U.k.value.set(.62,.45,1,.45);gh.forEach(([n,a])=>{cel(n);U.al.value=a;rr(hs,cam)});U.al.value=1;cel(i)}R.setRenderTarget(null);if(X){iai(m,O);rr(xs,cam);if(sp)rr(hs,cam)}else if(CINE.rift){fm.uniforms.t.value=rt2.texture;R.setRenderTarget(rt1);rr(fs,cam);rift(m);R.setRenderTarget(null);rr(xs,cam);if(i>=HT&&CINE.cam[i].p[2]<1)rr(hs,cam)}else{fm.uniforms.t.value=rt2.texture;rr(fs,cam)}R.autoClear=true}
 // 居合の光と空間の断裂。強い光は溜め切った時と斬る直前の1回ずつだけ
 const xm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()},g:{value:new THREE.Vector3()},q:{value:new THREE.Vector4()},w:{value:0},dk:{value:0},T:{value:0}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;uniform vec3 g;uniform vec4 q;uniform float w,dk,T;varying vec2 u;
 float h(vec2 a){return fract(sin(dot(a,vec2(12.99,78.23)))*43758.5);}
@@ -94,6 +94,9 @@ else{c=texture2D(t,p+vec2(sd*q.x,-sd*q.y*.6)).rgb*(1.-dk);if(q.y>.002)c+=vec3(.7
 if(q.z>0.&&a<q.z*(1.-abs(p.x-.5)*1.3)&&p.x<q.w)c=vec3(1.,.97,.95);
 if(g.z>0.){vec2 d=abs(p-g.xy)*vec2(s.x/s.y,1.);float l=max(0.,1.-d.x/(.34*g.z))*step(d.y,.0035+.004*g.z*(1.-d.x/(.34*g.z)))+max(0.,1.-d.y/(.13*g.z))*step(d.x,.003),r=max(0.,1.-length(d)/(.085*g.z));c+=vec3(1.,.93,.85)*(l+floor(r*4.)/4.*.55);}
 gl_FragColor=vec4(mix(c,vec3(1.,.98,.96),w),1.);}`}),xs=quad(xm);
+// 刀の決め技: 刃に走る光 → 白い一閃 → 鍔が鳴ると、奥の敵ごと空間が割れ、閉じると同時に背面へ戻る
+function rift(m){const U=xm.uniforms,pr=pr3(...m.g),u=i>=HT&&m.p[2]<1?ht:-1,L=CINE.ln[i],o=Math.min(1,u/.06),v=Math.max(0,1-Math.max(0,u-.30)/.12);U.t.value=rt1.texture;U.s.value.set(rw,rh);U.T.value+=1/60;U.g.value.set(pr[0],pr[1],CINE.gl[i]);U.dk.value=L?.75:u>=0?.22*v:0;U.w.value=u>=0&&u<.03?.30:0;
+if(L)U.q.value.set(0,0,CINE.ln[i+1]?.010:.004,2);else if(u>=0)U.q.value.set(.10*o*v,.050*o*v,u<.05?.006:0,2);else U.q.value.set(0,0,0,2);if(u>=0)$('fl').style.opacity=Math.min(+$('fl').style.opacity||0,.2)}
 function iai(m,O){const U=xm.uniforms,a=full?X.full[0]:X.short[0],hold=i<X.hold,fl=!hold&&i<a+X.flash,pr=pr3(m.g[0]+O[0],m.g[1]+O[1],m.g[2]+O[2]);U.t.value=rt2.texture;U.s.value.set(rw,rh);U.T.value+=1/60;
 let g=0,w=0,dk=0,k=[0,0,0,2];const sl=i-a-X.flash;
 if(hold){const c1=Math.min(1,(t-ch)/st.ct),b=tf>=0?Math.exp(-tf*7):0;g=.12+.45*c1*c1+1.1*b;w=.22*b;dk=.45*c1}

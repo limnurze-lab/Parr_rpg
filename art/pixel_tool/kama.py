@@ -41,7 +41,7 @@ def sim(a):
             n,q,ph,tr,_,w=L[i-len(pre)]
             if w:CUR[:]=[(R,Y)];M.export(q,ph,f'{D}/{n}',tr)
 def ps(a):return M.post(*a)
-if __name__=='__main__':
+def main():
     sys.argv[1:]=A_
     T3,D,*N=[a for a in A_ if a[:2]!='--'];CN='--cine' in A_;os.makedirs(D,exist_ok=True);an=importlib.import_module(os.environ.get('MOTION','anim7'))
     an.FR=[low(f) for f in an.FR];an.CINE=[low(f) for f in an.CINE]
@@ -65,3 +65,4 @@ if __name__=='__main__':
     else:
         j={};[j.setdefault(f.rsplit('_',1)[0],[]).append(i) for i,f in enumerate(FR)];json.dump(j,open(D+'/anim.json','w'));json.dump(an.DUR,open(D+'/dur.json','w'))
     print(len(FR),'コマ')
+if __name__=='__main__':main()
