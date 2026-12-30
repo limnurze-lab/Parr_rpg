@@ -5,9 +5,9 @@ const tx={};for(const m in ATLAS){const i=new Image(),t=tx[m]=new THREE.Texture(
 const cam=new THREE.OrthographicCamera(0,1,1,0,-1,1),quad=m=>{const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);q.position.set(.5,.5,0);q.frustumCulled=false;s.add(q);return s};
 const vs='varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 // 背景と敵: 色数を絞り、4x4の網目でつなぐ
-const qm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;varying vec2 u;
+const qm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()},rd:{value:0}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;uniform float rd;varying vec2 u;
 float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}void main(){vec2 p=floor(u*s);vec3 c=texture2D(t,(p+.5)/s).rgb;float d=b2(p*.5)*.25+b2(p)-.47;
-float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.06)*.92;c=pow(c,vec3(1.12));vec2 v=u-.5;c*=1.-dot(v,v)*.7;c=floor(c*11.+d*.75+.5)/11.;gl_FragColor=vec4(c+vec3(.012,.008,.03),1.);}`});
+float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.06)*.92;c=mix(c,vec3(1.,.13,.17)*(l*1.7+.05)+max(vec3(0.),c-.6)*1.5,rd);c=pow(c,vec3(1.12));vec2 v=u-.5;c*=1.-dot(v,v)*.7;c=floor(c*11.+d*.75+.5)/11.;gl_FragColor=vec4(c+vec3(.012,.008,.03),1.);}`});
 const hm=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{t:{value:null},r:{value:new THREE.Vector4()},k:{value:new THREE.Vector4(1,1,1,0)},line:{value:0}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec4 r,k;uniform float line;varying vec2 u;void main(){vec4 c=texture2D(t,r.xy+vec2(u.x,u.y)*r.zw);if(c.a<.5||line<.5&&distance(c.rgb,vec3(14.,9.,30.)/255.)<.004)discard;gl_FragColor=vec4(mix(c.rgb,k.rgb,k.a),1.);}`});
 const fm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null}},vertexShader:vs,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}'});
 const qs=quad(qm),hs=quad(hm),fs=quad(fm),hq=hs.children[0];
@@ -38,9 +38,13 @@ R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;
 if(CINE){const N=CINE.dur.length,ct=new THREE.Texture(),im=new Image();im.onload=()=>{ct.image=im;ct.needsUpdate=true};im.src=CINE.src;ct.minFilter=ct.magFilter=THREE.NearestFilter;ct.generateMipmaps=false;
 const sty=document.createElement('style');sty.textContent='body.cine #cue,body.cine #win,body.cine #aim,body.cine #ring{visibility:hidden}';document.head.appendChild(sty);
 const fr=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{a:{value:0},s:{value:new THREE.Vector2()},k:{value:0}},vertexShader:vs,fragmentShader:`uniform float a,k;uniform vec2 s;varying vec2 u;void main(){vec2 p=(floor(u*s)+.5)/s-vec2(.5,.52);float r=length(p*vec2(.8,1.)),g=floor(atan(p.y,p.x)*26.),h=fract(sin(g*12.9+k*7.7)*43758.5);if(r<.30+h*.35||h<.55||a<.01)discard;gl_FragColor=vec4(1.,.86,.93,a);}`}),fs2=quad(fr);
-let i=-1,e=0,full=0,bt=0,boom=0,kick=0,HT=CINE.hit,EN=N,tf=-1,ht=0,held1=0;const len=CINE.dur,X=CINE.x,STEP=X?-9:CINE.step;
-const start=()=>{i=full?0:CINE.short;if(X){[i,EN,HT]=full?X.full:X.short;$('cut').textContent=X.name[full?0:1];ht=0}e=0;boom=0;kick=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
-const end=()=>{i=-1;zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6);if(ch!==null)go('charge');else{T=0;go('idle')}};
+// 飛ぶ斬撃: 三日月の刃と、後ろに引く残光。背景と一緒にドットになる
+const wv=[0,1,2].map(k=>{const p=[],c=[],ix=[],n=28,C3=[[1,.97,.94],[.95,.16,.22],[.75,.05,.12],[0,0,0]];for(let a=0;a<=n;a++){const v=a/n*2-1,h=v*1.35,m=Math.pow(Math.max(0,1-v*v),.7);[[0,0],[.13,0],[.24,1],[.62,3]].forEach(([d,q],j)=>{p.push(Math.sin(h)*1.7,0,-Math.cos(h)*1.15+d*m);c.push(...C3[q].map(x=>x*[1,.45,.22][k]))});if(a<n)for(let j=0;j<3;j++){const o=a*4+j;ix.push(o,o+1,o+4,o+1,o+5,o+4)}}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:2,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;m.frustumCulled=false;m.renderOrder=9;m.rotation.set(.62,0,.20);S.add(m);return m});
+const wave=(w,big)=>{wv.forEach((m,k)=>{const q=w-k*.024;m.visible=w>=0&&q>=0&&q<.34;if(!m.visible)return;const s=(big?1.0:.82)*(.75+Math.min(1,q/.05)*.25)*(q>.2?1-(q-.2)*5:1);m.scale.set(s,s,s*1.15);m.position.set(.12,1.12+q*.9,1.0-q*(big?17:19));m.material.depthTest=q>.17});qm.uniforms.rd.value=w<0?0:Math.min(1,w/.03)*Math.max(0,1-Math.max(0,w-.16)/.28)*(big?.85:.7)};
+let wt=-1;let i=-1,e=0,full=0,bt=0,boom=0,kick=0,HT=CINE.hit,EN=N,tf=-1,ht=0,held1=0;const len=CINE.dur,X=CINE.x,STEP=X?-9:CINE.step;
+const start=()=>{i=full?0:CINE.short;if(X){[i,EN,HT]=full?X.full:X.short;$('cut').textContent=X.name[full?0:1];ht=0;wt=-1}e=0;boom=0;kick=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
+const end=()=>{i=-1;wave(-1);zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6);if(ch!==null)go('charge');else{T=0;go('idle')}};
 const sp1=setPose;setPose=(p,d)=>{const f=fin,was=i;sp1(p,d);if(was<0&&f&&p==='parry'&&br>=100)start()};
 // ひざまずき中は長押しで溜める。最大まで溜めて離すと全編、途中で離すと短縮版
 const ready=()=>brk&&!fin&&!over,btn=x=>x.target.closest&&x.target.closest('button'),press=()=>{held=true;down=null;soft=null;if(ch===null){ch=t;go('charge')}},release=()=>{held=false;full=t-ch>=st.ct;ch=null;brk=0;fin=t+.25;setPose('parry',.3)};
@@ -55,7 +59,8 @@ R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-
 if(X&&ct.image&&ready()&&ch!==null){const c1=Math.min(1,(t-ch)/st.ct);if(c1<1)tf=-1;else if(tf<0){tf=0;beep(2600,.18,'sine',.08)}else tf+=rd;i=Math.min(X.hold-1,Math.floor(c1*X.hold));held1=1;draw(s,c);i=-1;return}
 if(held1){held1=0;if(i<0){C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6)}}
 if(i<0||!ct.image)return hero0(s,c);
-e+=rd;while(i<EN&&e>=len[i]){e-=len[i];i++;if(!X&&full&&i===CINE.short)i=CINE.join;if(i===STEP){kick=1;beep(120,.14,'square',.14)}if(X&&i===(full?X.full:X.short)[0]+X.flash)beep(1500,.22,'sawtooth',.07);if(i===HT){t=fin+.001;stop=0;boom=1;if(X&&full){beep(3200,.10,'square',.10);beep(70,.5,'sawtooth',.16)}}}
+e+=rd;if(X){if(wt>=0)wt+=rd;else if(i>=(full?X.full:X.short)[0]+X.flash+1)wt=0;wave(wt,full);if(!full&&i>=HT)wv.forEach(m=>m.visible=false)}
+while(i<EN&&e>=len[i]){e-=len[i];i++;if(!X&&full&&i===CINE.short)i=CINE.join;if(i===STEP){kick=1;beep(120,.14,'square',.14)}if(X&&i===(full?X.full:X.short)[0]+X.flash)beep(1500,.22,'sawtooth',.07);if(i===HT){t=fin+.001;stop=0;boom=1;if(X&&full){beep(3200,.10,'square',.10);beep(70,.5,'sawtooth',.16);wave(-1)}}}
 if(i>=EN){end();return hero0(s,c)}
 if(boom===1&&stop>.05){boom=2;sparks.forEach(q=>{if(q.v.lengthSq()){q.m.position.add(new THREE.Vector3(-.1,-.6,-1.7));q.life=.7}else{q.m.position.set(.1,1.2,-1.1);q.life=.3}})}
 if(!(boom===1))stop=.1;
@@ -71,7 +76,7 @@ if(rh!==422){rh=422;rw=Math.round(422*innerWidth/innerHeight);[rt1,rt2].forEach(
 const row=Math.ceil(N/8),x=Math.round((rw-270)/2);hm.uniforms.t.value=ct;hm.uniforms.r.value.set((i%8)/8,1-(Math.floor(i/8)+1)/row,1/8,1/row);hm.uniforms.k.value.set(1,1,1,i===HT&&!X?.55:0);
 hq.scale.set(270/rw,1,1);hq.position.set((x+135)/rw,.5,0);
 fr.uniforms.a.value=!X&&i>=CINE.join&&i<=CINE.hit+1?.75:0;fr.uniforms.k.value=i;fr.uniforms.s.value.set(rw,rh);
-R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(fs2,cam);rr(hs,cam);R.setRenderTarget(null);if(X){iai(m,O);rr(xs,cam)}else{fm.uniforms.t.value=rt2.texture;rr(fs,cam)}R.autoClear=true}
+R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(fs2,cam);const sp=X&&full&&i>=HT;if(!sp)rr(hs,cam);R.setRenderTarget(null);if(X){iai(m,O);rr(xs,cam);if(sp)rr(hs,cam)}else{fm.uniforms.t.value=rt2.texture;rr(fs,cam)}R.autoClear=true}
 // 居合の光と空間の断裂。強い光は溜め切った時と斬る直前の1回ずつだけ
 const xm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()},g:{value:new THREE.Vector3()},q:{value:new THREE.Vector4()},w:{value:0},dk:{value:0},T:{value:0}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;uniform vec3 g;uniform vec4 q;uniform float w,dk,T;varying vec2 u;
 float h(vec2 a){return fract(sin(dot(a,vec2(12.99,78.23)))*43758.5);}
@@ -85,10 +90,10 @@ function iai(m,O){const U=xm.uniforms,a=full?X.full[0]:X.short[0],hold=i<X.hold,
 let g=0,w=0,dk=0,k=[0,0,0,2];const sl=i-a-X.flash;
 if(hold){const c1=Math.min(1,(t-ch)/st.ct),b=tf>=0?Math.exp(-tf*7):0;g=.12+.45*c1*c1+1.1*b;w=.22*b;dk=.45*c1}
 else if(fl){g=1.7;dk=.6;w=i===a?.1:.45}
-else if(sl<3){dk=.4;k=[0,0,.004+.003*sl,.35+.4*sl]}
+else if(sl<3)dk=.35
 else if(full&&i<HT){dk=.22;if(i===HT-1)g=.55}
 else if(full){const v=Math.max(0,1-Math.max(0,ht-.34)/.10),o=Math.min(1,ht/.07);if(i<HT+8){k=[.085*o*v,.040*o*v,ht<.05?.006:0,2];dk=.25*v;w=ht>.40&&ht<.5?.35*(1-(ht-.40)/.1):0}}
-else if(i<HT+4)k=[0,0,.010*(1-(i-HT)/4),2];
+else if(i>=HT&&i<HT+3)k=[0,0,.007*(1-(i-HT)/3),2];
 if(i>=HT&&!full)dk=Math.max(0,.4-ht*1.6);
 if(i>=HT&&ht<.5)$('fl').style.opacity=Math.min(+$('fl').style.opacity||0,full?.22:.4);
 U.g.value.set(pr[0],pr[1],g);U.w.value=w;U.dk.value=dk;U.q.value.set(...k)}}
