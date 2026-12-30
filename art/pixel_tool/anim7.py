@@ -30,14 +30,17 @@ arm=lambda t,r=1.:spin(t,t+.001,0,.01,reach=r)[0][1]   # 腕と鎌: KayKit の�
 mix=lambda n,t,s,r=1.,x=-.10:upper(low(n,t,x),arm(s,r))|{'flat':upper(low(n,t,x),arm(s,r))['flat']}
 def run(n,a,b,s0,s1,t0,t1,r=(1.,1.),x=(-.10,-.10),m=6):return [(t0+(t1-t0)*u,mix(n,a+(b-a)*u,s0+(s1-s0)*u,r[0]+(r[1]-r[0])*u,x[0]+(x[1]-x[0])*u)) for u in np.linspace(0,1,m)]
 G=.74                                                  # 振り抜きで両手が柄に届くよう、右手を体へ寄せる
-wind=lambda s=.45:upper(U.pose(RB,.16,x=.25,z=-.08,yaw=-60.),arm(s,.9))     # 体ごと右へひねり、刃を頭の上に見せる
-# 溜め: 低く沈みながら、鎌を左後ろへ引く
-WF=dict(flat=wind()['flat'])     # 途中で刃が裏返らないように、面の向きは早めに決める
-M=mv([(0,I0),(.13,upper(low(RB,.06,.04),arm(.30,.9))|WF),(.34,wind(.38)|WF),(.52,wind()),(.60,wind())],.0001)
+def wind(b=0.):
+    """溜め: しゃがまずに立ったまま、上体だけを左へひねり、鎌を静かに引いて頭の後ろに三日月を見せる"""
+    d=unit(V(-.66,.70,-.12));return dict(I0,hip=(.05,.925-.006*b,.05),hipR=(16,1,-2),chest=(.0,.37,-.03),chestR=(38,-9,-5),headR=(2,-13,-7),footR=(.17,.08,.13),footL=(-.13,.08,-.17),handR=(.05,1.03-.008*b,-.20),grip=(.05,1.03-.008*b,-.20),sword=tuple(d),flat=(-.62,-.76,.12))
+lift=lambda q,h:dict(q,**{c:(q[c][0],q[c][1]+h,q[c][2]) for c in('hip','handR','handL','grip')})     # 腰を上げる(足はそのまま)
+# 溜め: 立ったまま、鎌を左へスッと引く
+M=mv([(0,I0),(.30,wind()),(.52,wind()),(.60,wind())],.0001)
 DUR['charge']=d=[.05,.06,.06,.06,.08,.10,.10];cut('charge',M,d,end=False)
-for j in range(4):S['charge'].append((spine(wind(.45+.012*(1+np.sin(TAU*j/4))))|{c:M.at(.6,False)[c] for c in('hair','clothL','clothR')},j,None))
+for j in range(4):S['charge'].append((spine(wind(np.sin(TAU*j/4)))|{c:M.at(.6,False)[c] for c in('hair','clothL','clothR')},j,None))
 # 反撃: 左から右へ横に刈り抜く → 流れたまま重さに耐える → 引き戻す
-M=mv([(0,wind(.47))]+run(RB,.22,.34,1.04,1.38,.022,.105,(.9,G),(.05,-.22))+run(RB,.35,.42,1.40,1.52,.13,.38,(G,G),(-.22,-.22))+[(.52,mix(RR,.20,1.70,G,-.14)),(.64,mix(RR,.50,2.0,.85,.0)),(.88,I0)])
+LF=lambda L:[(t,lift(q,.15)) for t,q in L]
+M=mv([(0,wind())]+LF(run(RB,.22,.34,1.04,1.38,.022,.105,(.9,G),(.05,-.22))+run(RB,.35,.42,1.40,1.52,.13,.38,(G,G),(-.22,-.22))+[(.52,mix(RR,.20,1.70,G,-.14))])+[(.64,mix(RR,.50,2.0,.85,.0)),(.88,I0)])
 cut('strike',M,[.034]*3+[.10]+[.06]*3+[.06]*4+[.065]*4,{0:.030,1:.062,2:.098},{0:(0,.030),1:(.012,.062),2:(.030,.098),3:(.055,.108)})
 # 勝利: その場で一回転して刈り、構えへ戻って止まる
 M=mv(spin(.62,1.36,0,.30,step=.02,ea=.62)+spin(1.40,1.62,.34,.52)+[(.80,I0),(1.1,I0)])
