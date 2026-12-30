@@ -57,7 +57,7 @@ KEY=np.array([
  [2.20,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1168,.28],
  [2.38,-.10,-.03, -2,-13, 32,  .43,-.09, .06, -.55, .03,-.09,-1170,.28]])
 PASS=1.32;HIT=(.30,1.52,2.38+(.17 if os.environ.get('TURN','waist')=='waist' else .30));KF=PC(KEY[:,0],KEY[:,1:]);T1=2.38;TURN=os.environ.get('TURN','waist')     # waist=銃だけ腰の周りを回す body=体ごと薙ぐ
-D_=1.42 if TURN=='waist' else .64;BT=PC([0,.15,.32,.44,.58,.92,1.08,1.42],[0,90,195,250,272,308,350,372]);PS=PC([0,.34,.56,.66,.80,.96,1.42],[0,0,90,165,290,360,360]);T2=T1+(1.04 if TURN=='waist' else D_);T4=T2+.32;FIRE=T4+.20
+D_=1.42 if TURN=='waist' else .64;BT=PC([0,.15,.32,.44,.58,.92,1.08,1.42],[0,90,195,250,272,308,350,372]);PS=PC([0,.34,.56,.66,.80,.96,1.42],[0,0,90,165,290,360,360]);T2=T1+(1.04 if TURN=='waist' else D_);T4=T2+.30;FIRE=T4+.17
 def lean(q,f,side,tw):     # 腰から上を、骨盤を支点に倒す・ひねる
     R=Ro.from_euler('yxz',[tw,-f,-side],degrees=True).as_matrix();q=dict(q);q['chest']=tuple(R@V(*q['chest']))
     q['chestR']=tuple(euler(R@rot(*q['chestR'])));q['hipR']=tuple(euler(Ro.from_euler('yxz',[tw*.45,-f*.25,-side*.3],degrees=True).as_matrix()@rot(*q['hipR'])));q['headR']=tuple(euler(Ro.from_euler('yxz',[tw*.35,-f*.55,-side*.4],degrees=True).as_matrix()@rot(*q['headR'])));return q
@@ -84,6 +84,12 @@ def flow(a,b,w):     # 回ってきた勢いのまま構えへ。銃床が体に
         for c in('grip','handR','handL'):q[c]=tuple(V(*q[c])+V(0,.10,-.20)*k_)
         for c in('footR','footL'):q[c]=tuple(V(*q[c])+V(0,.35*k_*min(.2,np.linalg.norm(V(*a[c])-V(*b[c]))),0))
     return q
+def hipfire(t,rec=0):
+    """腰だめ。左足を前に腰を落とし、銃床を右の小脇に挟んで左手で銃身を下から支える。撃つと銃口が跳ね、体が押し戻される"""
+    q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);h=q['hip'];q['hip']=(h[0]+.02,h[1]-.11-.03*rec,h[2]-.05+.12*rec);q=lean(q,13-15*rec,4,-30-8*rec)
+    f=q['footL'];q['footL']=(f[0]-.02,f[1],f[2]-.30);f=q['footR'];q['footR']=(f[0]+.08,f[1],f[2]+.16+.05*rec)
+    c=V(*q['hip'])+V(*q['chest']);d=unit(V(-.13,.05+.42*rec,-1));g=c+V(.37,-.27+.03*rec,.02+.13*rec);q=gun(q,d,V(0,1,0),g=g)
+    q['handL']=tuple(g+d*.42+V(0,-.03,0));q['two']=True;q['elbR']=tuple(unit(V(.75,-.1,.8)));q['elbL']=tuple(unit(V(-.7,-.7,.1)));return q
 SW=waist if TURN=='waist' else sweep
 FT=[((-.15,-.34),(.02,.05)),((-.02,.06),(.17,-.34)),((-.17,-.36),(.04,.06))]     # 弾くたびの足の置き場(左, 右)の x,z
 def stomp(q,t):
@@ -106,8 +112,8 @@ def move(t):
     if t<T1:return drill(t)
     if t<T2:return blend(drill(T1),SW(t),ss(T1,T1+.10,t))
     r=lambda t:np.exp(-(t-FIRE)*5.5)*min(1,(t-FIRE)/.035) if t>FIRE else 0
-    if t<FIRE:return flow(SW(t),aim(t),ss(T2,T4,t))
-    return blend(aim(t,r(t)),drill(0),ss(FIRE+.50,FIRE+.90,t))
+    if t<FIRE:return flow(SW(t),hipfire(t),ss(T2,T4,t))
+    return blend(hipfire(t,r(t)),drill(0),ss(FIRE+.50,FIRE+.90,t))
 def palm(P):A,_,h=P['T']['J_Bip_L_Hand'];return h+A@V(-.075,-.026,0)
 SMK=[np.random.default_rng(i).normal(0,1,3) for i in range(9)]
 def extras(P,ph):
