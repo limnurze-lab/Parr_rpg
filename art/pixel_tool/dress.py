@@ -79,10 +79,14 @@ CX=np.vstack([q['x'] for q in CL if q['shell']]);CO=np.concatenate([cover(q) for
 keep=~(hid[H.F0].any(1)|foot[H.F0].any(1)|head[H.F0].any(1));H.PIECES.clear();H.add(H.v0,H.F0[keep],H.SKIN,W,1)
 Ri=np.linalg.inv(R)
 for q in CL:
+    if H.SIRO and 'Tops' in q['mt']:   # 袖口のひらひらは、手首で跳ねて見えるので締める
+        for n in 'LR':h_=H.O[n+'_Hand'];x=q['x'];m=abs(x[:,0])>abs(h_[0])-.09;m&=x[:,0]*h_[0]>0;d=x[m]-h_;r=np.hypot(d[:,1],d[:,2]);k=np.minimum(1,(.036+.35*np.minimum(r,.062))/np.maximum(r,1e-6));d[:,1:]*=k[:,None];x[m]=h_+d
     i=near(q['x']);w=W[i].copy()
     if q['shoe']:w[:]=0;w[np.arange(len(w)),[H.IX['L_Foot' if a<0 else 'R_Foot'] for a in q['x'][:,0]]]=1
     else:
         d=KT.query(q['x'])[0];far=np.clip((d-.03)/.05,0,1)[:,None];hp=np.zeros(len(H.BN));hp[H.IX['C_Hips']]=1;low=(q['x'][:,1]<1.15)[:,None];w=np.where(low,w*(1-far)+hp*far,w)
+    if H.SIRO and 'Tops' in q['mt']:   # 袖口は手のひらではなく前腕に付いて動く
+        for n in 'LR':h=[H.IX[k] for k in H.BN if k==n+'_Hand' or k[:2]==n+'_' and k[-1] in '123'];w[:,H.IX[n+'_LowerArm']]+=w[:,h].sum(1);w[:,h]=0
     q['W']=w;s=((q['x']-BT[i])*NT[i]).sum(1);q['pen']=(s<0)&(d_:=KT.query(q['x'])[0]<.05) if not q['shoe'] else np.zeros(len(w),bool)
 if LK:LK.finish(CL,H,M,W,keep)
 STAT={q['mt']+('/'+str(k)):(len(q['x']),int(q['pen'].sum())) for k,q in enumerate(CL)}
