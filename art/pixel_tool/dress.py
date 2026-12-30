@@ -30,6 +30,7 @@ if LK:
     LK.cut(CL)
     if hasattr(LK,'head'):HD[:]=LK.head(HD)     # 使う髪だけ残す
     for t in{q['t'] for q in HD if q['id']==4}:M.TEX[t]=LK.hair(np.array(Image.open(io.BytesIO((lambda o:GV.b[o.get('byteOffset',0):o.get('byteOffset',0)+o['byteLength']])(GV.j['bufferViews'][GV.j['images'][t]['bufferView']]))).convert('RGBA'),float)/255)
+if LK and hasattr(LK,'vhead') and os.environ.get('SHEAD'):HD[:]=LK.vhead(os.environ['SHEAD'],M,bv('C_Head'))     # VRoidで作った頭に差し替える
 import holy as H
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
@@ -95,7 +96,7 @@ def body(P):
     for q in CL:
         x=np.einsum('vk,kij,vj->vi',q['W'],A,q['x'])+q['W']@b;x=LK.drape(q,x,P,H,M) if LK else x;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],2))
     a,o,t_=P['T']['J_Bip_C_Head']
-    for q in HD:x=((q['v']-bv('C_Head'))*(LK.HEAD if LK else 1)+V(0,.040,0))@a.T+t_;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],q['id']))
+    for q in HD:x=((q['v']-bv('C_Head'))*(LK.HEAD if LK else 1)+V(0,.040,0))@a.T+t_;x=LK.sway(q,x,P,M) if 'low' in q else x;n=H.nrm(x,q['f']);out.append((x[q['f']].reshape(-1,3),n[q['f']].reshape(-1,3),q['uv'][q['f']].reshape(-1,2),q['t'],q['id']))
     return out
 DECO=os.environ.get('DECO','1')=='1'
 def extras(P,ph):
