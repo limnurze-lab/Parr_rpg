@@ -28,9 +28,10 @@ def body(P):
     o=v.mesh(*CUR[0]);CUR.append([(p*v.FLIP,n*F,c,i) for p,n,c,a,i in o if a<0]);return [(p*v.FLIP,n*F,c,a,i) for p,n,c,a,i in o if a>=0]
 def extras(P,ph):return CUR.pop()+reaper.scythe(P['grip']-P['d']*P['q'].get('slide',0),P['d'],P['flat'],M)
 M.body=body;M.extras=extras
+RIG=dict(kh=.10,bend=.45)     # 髪と裾の硬さ・角度の上限
 def sim(a):
     """つながった一続きの動き。髪と裾を1/120秒ずつ進めながら、欲しいコマだけ書き出す"""
-    pre,L,D=a;g=v.Rig();g.kh=.10;g.bend=.45;B=[(bones(q),d) for q,d in pre]+[(bones(x[1]),x[4]) for x in L];o=None
+    pre,L,D=a;g=v.Rig();g.__dict__.update(RIG);B=[(bones(q),d) for q,d in pre]+[(bones(x[1]),x[4]) for x in L];o=None
     for i,((A,X),d) in enumerate(B):
         A0,X0=o or (A,X);k=max(1,int(round(d/DT)))
         for j in range(k):

@@ -123,13 +123,17 @@ def extras(P,ph):
         if 0<=e<.13:
             c=(g+d*.30 if h<2 else g+d*.75)+V(0,.02,-.05)
             for j,x in enumerate(SMK*2):z=j*2.4;w=unit(V(np.cos(z),np.sin(z),.25*x[2]));l=(.20+.16*abs(x[0]))*(1 if e<.05 else .8);b=e*1.9;o.append((*M.tube([c+w*b,c+w*(b+l*.5),c+w*(b+l)],lambda u:.016*(1-u)+.002,lambda u:HX('ffffff')*(1-u)+HX('ffc24a')*u),8))
+    if t<-19:     # 溜め: 銃口に光が集まる
+        c=(-20-t)*.16+.03;s=np.cross(d,V(0,1,0))
+        for w in(s,-s,V(0,1,0),V(0,-1,0)):o.append((*M.tube([m,m+w*c*(1.6 if w[1] else 1)],lambda u:.016*(1-u)+.002,lambda u:HX('ffffff')*(1-u)+HX('b48cff')*u),8))
+    B=P['q'].get('big',1)
     if 0<=a<.085:
         for j in range(8):
-            z=j*np.pi/4;s=np.cross(d,V(0,1,0));w=unit(d*(1.1 if j%2 else .4)+s*np.cos(z)+V(0,1,0)*np.sin(z));o.append((*M.tube([m,m+w*(.30 if j%2 else .20)],lambda u:.035*(1-u)+.002,lambda u:HX('fff6d8')*(1-u)+HX('ffb04a')*u),8))
-        o.append((*M.tube([m,m+d*.5],lambda u:.06*(1-u)+.004,lambda u:HX('ffffff')*(1-u)+HX('ffd070')*u),8))
+            z=j*np.pi/4;s=np.cross(d,V(0,1,0));w=unit(d*(1.1 if j%2 else .4)+s*np.cos(z)+V(0,1,0)*np.sin(z));o.append((*M.tube([m,m+w*B*(.30 if j%2 else .20)],lambda u:.035*B*(1-u)+.002,lambda u:HX('fff6d8')*(1-u)+HX('ffb04a')*u),8))
+        o.append((*M.tube([m,m+d*.5*B],lambda u:.06*B*(1-u)+.004,lambda u:HX('ffffff')*(1-u)+HX('ffd070')*u),8))
     if .04<=a<.75:
         for j,r in enumerate(SMK):
-            l=.115*min(1,(a+.05)/.25)*(1-a/.8)*(1+.25*r[0]);c=m-d*0+V(-.10,.05,-1)*(.10+.35*(1-np.exp(-a*5))*(j/9))+r*.055*(1+a*2)+V(0,.30*a,0)
+            l=.115*(.7+.3*B)*min(1,(a+.05)/.25)*(1-a/.8)*(1+.25*r[0]);c=m-d*0+V(-.10,.05,-1)*(.10+.35*(1-np.exp(-a*5))*(j/9))+r*.055*(1+a*2)+V(0,.30*a,0)
             if l>.012:o.append((*M.tube([c+V(0,l*y,0) for y in np.linspace(-1,1,9)],lambda u,l=l:l*np.sqrt(max(.02,1-(2*u-1)**2)),lambda u:HX('d9d4e4')*(.86+.14*u)),8))
     return o
 M.extras=extras;M.RIM=np.array([.24,.18,.32]);M.IVORY=False
