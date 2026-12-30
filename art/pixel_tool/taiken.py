@@ -194,7 +194,7 @@ def sim(a):
     def play(m,end,cb=None,w=np.zeros(3)):
         k=int(round(end/DT));last=None
         for i in range(k):
-            if i%2==0:last=at(m,i*DT)
+            if i%2==0 or cb:last=at(m,i*DT)
             run(last,w);cb and cb((i+1)*DT,last)
     play('idle',2.5)
     if n in PREV:play(PREV[n],.66 if PREV[n]=='charge' else .45)
@@ -206,8 +206,8 @@ def sim(a):
         while ix[0]<len(t) and u>=t[ix[0]]-DT/2:
             i=ix[0];ix[0]+=1
             if want and str(i) not in want:F.append(None);continue
-            P=at(n,t[i]);ex=[q for c in C for q in c.out()]+[halo(P,H[0])]+(head(P) if HD else []);a,b=TRAIL.get(n,(0,0))
-            if a<=i<b:ex.append(trail(n,t[i]-(.075 if i<3 else .11),t[i]))
+            P=W;tn=u-DT;ex=[q for c in C for q in c.out()]+[halo(P,H[0])]+(head(P) if HD else []);a,b=TRAIL.get(n,(0,0))
+            if a<=i<b:ex.append(trail(n,tn-(.075 if i<3 else .11),tn))
             writes(finish(P,ex),f'{D}/{n}_{i:02d}');F.append(f'{n}_{i:02d}')
     wd=np.array([0,0,-260.]);wd[0]={'dodgeR':900,'dodgeL':-900}.get(n,0);play(n,t[-1]+DT*2,cb,wd);return [x for x in F if x]
 def ps(a):return M.post(*a)
