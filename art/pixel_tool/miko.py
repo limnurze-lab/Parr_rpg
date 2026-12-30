@@ -30,11 +30,11 @@ def finish(CL,H,M,W,keep):
         add(v,f,c,w,i)
     H.add=ad;reaper.finish(CL,H,M,W,keep);H.add=add;M.RIM=V(.30,.20,.30);M.TRAIL=(1.02,.42,1.10,'ff7a5a')
 SM,SD=V(-.155,.085,-.10),unit(V(-.42,-.26,.86))    # 鞘の口と向き(腰から見て)
-def katana(g,d,s,M,L=.88):
+def katana(g,d,s,M,L=.88,tip=1):
     """反りのある細身の刀。s=刃の側"""
     n=np.cross(d,s);T=np.linspace(0,1,14);v=np.zeros((2,14,3,3));o=[]
     for i,t in enumerate(T):
-        c=g+d*(.10+L*t)-s*(.07*t*t);w=.026*(1-ss(.88,1.,t)*.95)
+        c=g+d*(.10+L*t)-s*(.07*t*t);w=.026*(1-ss(.88,1.,t)*.95*tip)*(1 if tip else .82)
         for j,e in enumerate((-1,.15,1)):
             for k,sg in enumerate((1,-1)):v[k,i,j]=c+s*e*w+n*sg*.013*(j==1)
     for k in(0,1):vv,f,c=grid(v[k],lambda i,j:(HX('8f8fae'),HX('ffffff'))[j] if i else GLD);p=M.smooth(vv,f,np.zeros((len(vv),3)));o.append((p[0],p[1],np.repeat(c,3,0),3))
@@ -42,9 +42,9 @@ def katana(g,d,s,M,L=.88):
 def hilt(g,d,M):
     o=[(*M.tube([g-d*.14,g-d*.03,g+d*.09],lambda u:.0165,lambda u:WHT*.95 if int(u*14)%2 else BLK),3)];p,n,m=M.mesh([(g+d*.092,g+d*.104,.040,.040,1)],.002);o.append((p,n,np.tile(GLD,(len(p),1)),3));o.append((*M.tube([g-d*.14,g-d*.155],lambda u:.019,lambda u:GLD),3));return o
 def extras(P,ph,H,M):
-    q=P['q'];dy=P['dy'];Rh,Rc=P['Rh'],P['Rc'];g,d=P['grip'],P['d'];fl=P['flat'];s=-unit(fl-d*(fl@d));vw=unit(V(1.05,2.05,5.7)-g-d*.5);s1=unit(np.cross(d,vw));s=unit(s*.35+s1*(1 if s1@s>0 else -1));s=unit(s-d*(s@d));hp=P['H']+V(0,-.05,0);X=Rh@V(1,0,0);cap=caps(P,H);h=lambda x,y,z:hp+Rh@V(x,y,z);out=hilt(g,d,M)
+    q=P['q'];dy=P['dy'];Rh,Rc=P['Rh'],P['Rc'];g,d=P['grip'],P['d'];fl=P['flat'];s=-unit(fl-d*(fl@d));vw=unit(V(*q.get('eye',(1.05,2.05,5.7)))-g-d*.5);s1=unit(np.cross(d,vw));s=unit(s*.35+s1*(1 if s1@s>0 else -1));s=unit(s-d*(s@d));hp=P['H']+V(0,-.05,0);X=Rh@V(1,0,0);cap=caps(P,H);h=lambda x,y,z:hp+Rh@V(x,y,z);out=hilt(g,d,M)
     md=q.get('mode','held' if q.get('in') else 'cut')
-    if md=='cut' or q.get('out',0)>.03:out+=katana(g,d,s,M) if md=='cut' else katana(g,d,s,M,q['out'])
+    if md=='cut' or q.get('out',0)>.03:out+=katana(g,d,s,M) if md=='cut' else katana(g,d,s,M,min(.86,q['out']+.06),0)
     # 鞘: 黒漆に朱の下げ緒
     sm,sd=(P['H']+Rh@SM,Rh@SD) if md=='cut' else (g+d*(.10+q.get('out',0)),d);up=Rh@V(0,1,0);L=[sm+sd*a+up*.05*a*a for a in(0,.25,.5,.75,.88)];out.append((*M.tube(L,lambda u:.0235,lambda u:GLD if u<.05 or u>.95 else SHU if .15<u<.22 else INK*1.35),3))
     for k in(0,1):out.append((*M.tube([sm+sd*.16,sm+sd*(.20+.05*k)+V(0,-.10,0),sm+sd*(.24+.09*k)+V(.02*np.sin(ph+k),-.26-.05*k,.02)],lambda u:.0085,lambda u:SHU),3))

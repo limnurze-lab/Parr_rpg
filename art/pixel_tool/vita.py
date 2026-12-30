@@ -253,7 +253,9 @@ def main():
     with Pool(4) as P:
         P.map(ex1,[(q,ph,f'{D}/{n}',t) for n,q,ph,t in FR],chunksize=2);subprocess.run(['node',D+'/r.js',T3,D],check=True)
         for t in('x' if CN else 'fc'):atlas(P.map(ps1,[(f'{D}/{f[0]}',t) for f in FR]),f'{D}/atlas_{t}.png')
-    if CN:json.dump({'cam':[c[3] for c in an.CINE],'dur':[c[4] for c in an.CINE],'hit':an.CINE_HIT,'short':an.CINE_SHORT,'join':an.CINE_JOIN,'step':an.CINE_STEP},open(D+'/cine.json','w'))
+    if CN:
+        for c in an.CINE:P=pose(c[0]);c[3]['g']=[round(float(x),3) for x in P['grip']+P['d']*(.10+c[0].get('out',0)*.5)+V(0,0,1)]   # 鍔元(光を置く所)
+        json.dump({'cam':[c[3] for c in an.CINE],'dur':[c[4] for c in an.CINE],'hit':an.CINE_HIT,'short':an.CINE_SHORT,'join':an.CINE_JOIN,'step':an.CINE_STEP,'x':getattr(an,'CINE_X',None)},open(D+'/cine.json','w'))
     else:
         j={}
         for i,f in enumerate(FR):j.setdefault(f[0].rsplit('_',1)[0],[]).append(i)
