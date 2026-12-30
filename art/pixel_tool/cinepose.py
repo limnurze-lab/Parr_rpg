@@ -12,7 +12,7 @@ def blend(a,b,w):
     for c in('hipR','chestR','headR'):q[c]=tuple(euler(slerp(rot(*a[c]),rot(*b[c]),w)))
     for c in VEC:x=V(*a[c])*(1-w)+V(*b[c])*w;q[c]=tuple(unit(x) if c in DIR else x)
     for c in NUM:q[c]=a.get(c,0)*(1-w)+b.get(c,0)*w
-    for c in('two','mode'):q[c]=(a if w<.5 else b).get(c)
+    for c in('two','mode','rev'):q[c]=(a if w<.5 else b).get(c)
     return q
 MOVE=('hip','handR','handL','grip','footR','footL')
 at=lambda q,x,z,y=0:dict(q,**{c:(q[c][0]+x,q[c][1]+y*(c[:4]!='foot'),q[c][2]+z) for c in MOVE},**{c:[(p[0]+x,p[1]+y,p[2]+z) for p in q[c]] for c in('hair','clothL','clothR') if c in q})

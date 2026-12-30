@@ -56,7 +56,7 @@ def pose(q):
         put(n+'_UpperArm',aff(ex,bk,el-sh,pl,ka,s*1.0),sh);put(n+'_LowerArm',aff(ex,bk,h1-el,pl,ka,s*1.0),el)
         hold=n=='R' or two;sh_=s*1.0
         if hold:
-            f=F-d*(F@d);f=unit(f) if np.linalg.norm(f)>.15 else unit(np.cross(d,pl));AH=np.stack([f,d,np.cross(f,d)],1)@fr(ex,V(0,0,-1)).T*sh_
+            d=unit(V(*q['sword']))*(-1 if n=='L' and q.get('rev') else 1);f=F-d*(F@d);f=unit(f) if np.linalg.norm(f)>.15 else unit(np.cross(d,pl));AH=np.stack([f,d,np.cross(f,d)],1)@fr(ex,V(0,0,-1)).T*sh_
         else:AH=aff(ex,bk,F,pl,sh_,sh_)
         put(n+'_Hand',AH,h1)
         pc=h1+AH@(ex*.075+V(0,-.026,0))
@@ -71,7 +71,7 @@ def pose(q):
         kn=ik(hj,an,l1*kl,l2*kl,q['knee'+n]);sh1=kn+unit(an-kn)*l2*kl;pl=unit(kn-(hj+an)/2+V(*q['knee'+n])*.02);dn=lambda a,b:bn(n+b)-bn(n+a)
         put(n+'_UpperLeg',aff(dn('_UpperLeg','_LowerLeg'),V(0,0,-1),kn-hj,pl,kl,s*WD['th']),hj);put(n+'_LowerLeg',aff(dn('_LowerLeg','_Foot'),V(0,0,-1),sh1-kn,pl,kl,s*WD['sh']),kn)
         to=V(*q['toe'+n]);put(n+'_Foot',aff(dn('_Foot','_ToeBase'),V(0,1,0),to,unit(kn-sh1),s,s),sh1);cap+=[(hj,kn,.095,.062,1),(kn,sh1,.062,.045,1)]
-    out.update(grip=gp,d=d,flat=V(*q['flat']),cap=cap,T=T,q=q)
+    d=unit(V(*q['sword']));out.update(grip=gp,d=d,flat=V(*q['flat']),cap=cap,T=T,q=q)
     # 服のすそ: 布の揺れの線に合わせて振る
     for n in 'LR':
         l=[V(*x) for x in q['cloth'+n]];w=unit(l[-1]-l[0])
