@@ -52,15 +52,30 @@ S1=sw((.00,H-.15,-1.30),16,20,(-.05,1.17,-1.62),(-.30,.10,-.95),close=.0,smile=.
 S2=sw((-.02,H-.14,-1.12),11,46,(-.20,1.16,-1.36),(-.96,.02,-.28),up=.35,close=.3,smile=.5)
 S3=sw((-.03,H-.13,-.92),7,84,(-.36,1.16,-.92),(-.36,.02,.93),up=.9,close=.9,smile=.3)
 S4=sw((-.02,H-.11,-.84),4,92,(-.36,1.15,-.80),(-.10,.12,.99),up=1.0,close=1.,smile=.2)
-HT=1.36
-KEY=[(.36,W0),(.46,PO),(.94,P2),(.975,SD),(1.07,HK),(HT-.05,SM),(HT+.02,S1),(HT+.08,S2),(HT+.17,S3),(HT+.32,S4),(HT+.66,I0)]
-GONE=(.94,.975)     # 瞬間移動: この間だけ姿が消え、次のコマではもう目の前にいる
+# 頬杖: 手の弧と、胸→手→頭の順に遅れて動く時間差は、購入した感情モーション(落胆)を左右反転して使う。数値はここに書かず、環境変数CGのFBXから読む
+def _src():
+    from cgfbx import Scene
+    s=Scene(os.environ['CG']+'/emotion/Emotion/CBG_Disappointment.fbx');T=np.arange(0,2.01,.05);I=s.world(0.);W=[s.world(t) for t in T];p=lambda w,n:np.array(w[n])[:3,3];e=lambda w,n:Ro.from_matrix(np.array(w[n])[:3,:3]@np.array(I[n])[:3,:3].T).as_euler('yxz',degrees=True)
+    H_=np.array([p(w,'hand_r')-p(w,'head') for w in W]);h=np.array([e(w,'head') for w in W]);c=np.array([e(w,'spine_03')[1] for w in W]);x=np.array([p(w,'pelvis')[0] for w in W]);k=lambda a:a/a[int(1.7/.05)]
+    return T,np.c_[(H_-H_[int(1.0/.05)])*[1,1,-1]*.0095,k(h),k(c),k(x)]
+ST,SV=_src();sv=lambda u:np.array([np.interp(u,ST,SV[:,i]) for i in range(8)])
+TAU=lambda t:np.interp(t,[.20,.92,1.14],[.05,1.05,1.7]);HA=V(-.42,1.02,FAR-.10);HB=V(-.103,1.332,FAR-.187)
+def chin(t):
+    u=TAU(t);a=sv(u);a0=sv(.05);g=ss(.05,.9,u);L=lambda p,q,w:p+(q-p)*w;l=lambda p,q,w:tuple(V(*p)*(1-w)+V(*q)*w);hy,hp,hr,cy,hx=a[3:];hr=max(hr,-.45)
+    hand=HB+a[:3]+(HA-HB-a0[:3])*(1-ss(.05,.50,u))
+    return P_((L(.02,.075,hx),L(H-.01,H-.035,g),FAR),L(-2,8,cy),L(8,10,cy),L(0,8,cy),(L(0,4,hy),L(-6,4,hp),L(8,31,hr)),l((.33,1.02,FAR-.16),(.36,.975,FAR-.20),g),l((.22,.97,-.05),(.12,.99,-.04),g),l((.97,-.22,0),(1,-.12,0),g),tuple(hand),l((.10,0,FAR+.02),(.13,0,FAR+.03),g),l((-.08,.03,FAR-.06),(-.07,0,FAR-.10),g),close=L(.8,.22,ss(.70,1.15,u)),smile=L(.3,.85,ss(.8,1.4,u)),touch=float(ss(.30,.66,u)),elbL=tuple(unit(V(*l((-.6,-.8,.1),(-.35,-1,-.25),g)))),**SC)
+GO,IN=1.14,1.20     # 消える → 目の前にいる。間は残像だけ
+HT=1.50
+HK0=blend(SD,HK,.55)
+G1=dict(at(P_((.02,H-.16,-1.28),32,10,-6,(2,14,-6),(.10,1.08,-1.60),(.93,.16,.30),(1,0,.05),(.1,1.08,-1.6),(.16,0,-1.5),(-.14,.10,-.95),**two((.10,1.08,-1.60),(.93,.16,.30)),slide=0,close=.5,smile=.6),.20,1.40))
+G2=at(blend(G1,at(SD,.20,1.40),.5),-.36,-.80)
+KEY=[(IN,HK0),(IN+.09,HK),(HT-.05,SM),(HT+.02,S1),(HT+.08,S2),(HT+.17,S3),(HT+.32,S4),(HT+.66,I0)]
 def body(t):
-    if t<.36:u=t/.36;return turn(W0,-300*(1-u)**1.9),OFF     # 回りながら、終わりで緩む
-    if GONE[0]<=t<GONE[1]:return at(SD,0,40),OFF
+    if t<GO:q=chin(t);return (turn(q,-300*(1-t/.40)**1.9) if t<.40 else q),OFF     # 回り終わる前から、手はもう上がり始める
+    if t<IN:return at(SD,0,40),OFF
     for (a,p),(b,q) in zip(KEY[:-1],KEY[1:]):
         if t<=b:
-            u=(t-a)/(b-a);o=blend(p,q,1-(1-u)**2.5 if a in(.36,.975) else 1-(1-u)**2 if a==HT+.17 else u if b in(.94,HT+.08,HT+.17) else u**1.6 if a==HT-.05 else ss(0,1,u));return o,OFF
+            u=(t-a)/(b-a);o=blend(p,q,1-(1-u)**2.5 if a==IN else 1-(1-u)**2 if a==HT+.17 else u if b in(HT+.08,HT+.17) else u**1.6 if a==HT-.05 else ss(0,1,u));return o,OFF
     return I0,OFF
 FI={'Index':(30,48,30),'Middle':(44,58,36),'Ring':(56,64,40),'Little':(64,66,42)};ps0=M.pose
 def pose(q):     # 左手: 軽く握って、甲をこちらへ向け、指を自分の顎に添える形
@@ -111,16 +126,18 @@ def play(ts,sq=None):
         m=(a+b)/2;q,ph=body(m);tr=None
         if HT+.015<m<HT+.315:q=dict(q,cut=(m-HT-.015)/.30)     # 刈り取る弧
         CINE.append((q,ph,tr,CAM.shot(a,b),round(float(b-a) if sq is None else sq,4)))
-play(np.linspace(0,.36,10));play(np.linspace(.36,.46,4));play(np.linspace(.46,.94,6));J0=len(CINE);play([.94,.975]);play([.975,1.0,1.03,1.07]);CAM.BL[J0:J0+4]=[[0,0],[0,0,.30],[-.04,0,.14],[-.03,0,.05]];play(np.linspace(1.07,HT-.05,6))
+play(np.linspace(0,.36,10));play(np.linspace(.36,.92,17));play(np.linspace(.92,GO,5));J0=len(CINE);play([GO,(GO+IN)/2,IN]);play([IN,IN+.03,IN+.06,IN+.09]);CAM.BL[J0:J0+5]=[[0,0],[0,0,.14],[0,0,.24],[-.03,0,.10],[0,0]];play(np.linspace(IN+.09,HT-.05,5))
 play([HT-.05,HT-.028,HT-.006,HT+.015])
 SHORT=JOIN=HIT_=len(CINE);play([HT+.015,HT+.04,HT+.065,HT+.09,HT+.12,HT+.15,HT+.18,HT+.22,HT+.27,HT+.32]+list(HT+.32+.34*np.arange(1,9)/8));CAM.BL[HIT_:]=[[x*k for x in b] for b,k in zip(CAM.BL[HIT_:],[.6,.5,.4,.25]+[0]*6+[.45]*8)]     # 振り抜いた横顔ははっきり見せる
+# 残像: 再生はされない絵をアトラスの末尾に足し、コマごとに [絵の番号, 濃さ] で重ねる
+XT=[(q,OFF,None,CINE[J0][3],.03) for q in(G1,G2)];NC=len(CINE);GH={J0:[[J0-1,.55],[NC,.70]],J0+1:[[J0-1,.28],[NC,.45],[NC+1,.80]],J0+2:[[NC+1,.42],[NC,.20]],J0+3:[[NC+1,.20]]}
 LT='L=normalize(vec3(-.55,.72,.62))';assert LT in M.JS
 M.JS=M.JS.replace(LT,'L=normalize(mix(vec3(-.55,.72,.62),vec3(-.70,.62,-.55),smoothstep(2.4,-.2,cameraPosition.z)))')
 if __name__=='__main__':
-    sys.argv[1:]=ARG;T3,D,*N=ARG;os.makedirs(D,exist_ok=True);FR=[f'cine_{i:02d}' for i in range(len(CINE))]
-    J=[([(W0,2.5/12)]*6,[(FR[i],*CINE[i][:3],CINE[i][4],not N or FR[i] in N) for i in range(len(FR))],D)]
+    sys.argv[1:]=ARG;T3,D,*N=ARG;os.makedirs(D,exist_ok=True);ALL=CINE+XT;FR=[f'cine_{i:02d}' for i in range(len(ALL))]
+    J=[([(W0,2.5/12)]*6,[(FR[i],*CINE[i][:3],CINE[i][4],not N or FR[i] in N) for i in range(len(CINE))],D),([(CINE[J0-1][0],2.5/12)]*6,[(FR[NC],*XT[0][:3],XT[0][4],not N or FR[NC] in N),(FR[NC+1],*XT[1][:3],XT[1][4],not N or FR[NC+1] in N)],D)]
     if N:FR=[f for f in FR if f in N]
     for i,a in v.TX.items():Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(f'{D}/tex{60+i}.png')
-    json.dump([[n,[['x',1080,1688]],CINE[int(n[5:])][3]] for n in FR],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS)
+    json.dump([[n,[['x',1080,1688]],ALL[int(n[5:])][3]] for n in FR],open(D+'/jobs.json','w'));open(D+'/r.js','w').write(M.JS)
     with Pool(4) as P:P.map(k.sim,J,chunksize=1);k.subprocess.run(['node',D+'/r.js',T3,D],check=True);M.atlas(P.map(k.ps,[(f'{D}/{n}','x') for n in FR]),f'{D}/atlas_x.png')
-    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1,**CAM.out()},open(D+'/cine.json','w'));print(len(FR),'コマ',len(CINE),HIT_,round(sum(c[4] for c in CINE),2),'秒')
+    json.dump({'cam':[c[3] for c in CINE],'dur':[c[4] for c in CINE],'hit':HIT_,'short':SHORT,'join':JOIN,'step':-9,'x':None,'solo':1,'n':len(ALL),'ghost':GH,**CAM.out()},open(D+'/cine.json','w'));print(len(FR),'コマ',len(CINE),HIT_,round(sum(c[4] for c in CINE),2),'秒')
