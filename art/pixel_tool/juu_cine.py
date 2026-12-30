@@ -2,7 +2,7 @@
 python3 juu_cine.py three.min.js 出力先 [cine_番号 ...]   出力は atlas_x.png と cine.json"""
 import os;os.environ['MORPH']='Fcl_EYE_Highlight_Hide,Fcl_BRW_Angry,Fcl_EYE_Angry,Fcl_MTH_Fun,Fcl_EYE_Sorrow'
 from juu_play import *
-GRIP,EYE=V(.25,.87,-1.24),V(.20,1.86,-2.75)     # 銃の握りと、銃口を向ける先=寄った時のカメラ(体の座標。画面では z+1)
+GRIP,EYE=V(.25,1.0,-1.24),V(.205,1.93,-2.75)     # 銃の握りと、銃口を向ける先=寄った時のカメラ(体の座標。画面では z+1)
 def stab(u,rec=0.,up=0.):
     """u=0 腰だめ → 1 踏み込みきって顎の下。up=突き上げの足し rec=反動"""
     a=hipfire(0,-.25);w=ss(0,1,u);q=K.pose('2H_Ranged_Aiming',.02,yaw=0.);h=q['hip']
@@ -21,7 +21,7 @@ def look(P):     # 表情: 瞳の光を消し、目だけで上を見る
 FACE={'Fcl_EYE_Highlight_Hide':1.,'Fcl_BRW_Angry':.35,'Fcl_EYE_Angry':.25,'Fcl_MTH_Fun':.35};M.body=look
 ex0=M.extras
 def ex(P,ph):     # 銃口が正面を向くので、口の縁と黒い穴を足す
-    o=ex0(P,ph);d=P['d'];u=P['flat'];g=P['grip']+unit(u-d*(u@d))*.03
+    juu.CROSS[0]=.45 if P['q'].get('eye',0)>1 else 1.;o=ex0(P,ph);d=P['d'];u=P['flat'];g=P['grip']+unit(u-d*(u@d))*.03
     if P['q'].get('bore'):o+=[(*M.tube([g+d*.97,g+d*1.06],lambda u:.024+.005*u,lambda u:juu.SIL),3),(*M.tube([g+d*1.055,g+d*1.062,g+d*1.063],lambda u:.0185*(u<.95)+.0005,lambda u:V(.01,.01,.02)),2),(*M.tube([g+d*1.05,g+d*1.0605,g+d*1.061],lambda u:.0285*(u<.95)+.0005,lambda u:juu.SIL),3)]
     return o
 M.extras=ex
@@ -43,7 +43,7 @@ def body(t):
     if t<.26:return hipfire(0,-.25-.10*ss(0,.26,t)),OFF
     if t<.50:return dict(stab((t-.26)/.24),bore=1,eye=.1),OFF
     if t<1.0:return dict(stab(1,up=ss(.54,.72,t)),bore=1,eye=.1+6*ss(.62,.74,t)),OFF
-    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.5,bore=1,eye=6),hipfire(0),ss(.30,.62,a)),FIRE+a
+    a=t-1.0;r=np.exp(-a*5)*min(1,(a+.02)/.04);return blend(dict(stab(1,rec=r,up=1),big=.36,bore=1,eye=6),hipfire(0),ss(.30,.62,a)),FIRE+a
 CINE=[]
 def play(ts,sq=None):
     ts=np.array(ts)

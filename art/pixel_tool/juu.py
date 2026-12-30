@@ -7,6 +7,7 @@ from vita import V,unit,rot,HX,slerp
 from mocap import euler
 WOOD,DARK,SIL,GOLD=HX('4a2a26'),HX('231a24'),HX('c9c6d8'),HX('d9b45c');FPS=24;END=5.0
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+CROSS=[1.]     # 銃口の下の十字の大きさ
 def musket(g,d,up):
     """g=握り d=銃口の向き up=上。黒い木の銃床、銀の銃身と帯、銃口の下に十字"""
     u=unit(up-d*(up@d));s=np.cross(d,u);p=lambda a,b=0,c=0:g+d*a+u*b+s*c;o=[];t=lambda L,r,c,i=3:o.append((*M.tube(L,r,c),i))
@@ -15,7 +16,7 @@ def musket(g,d,up):
     for b in np.linspace(-.6,1,5):t([p(-.05,-.005),p(-.20,-.035+b*.012),p(-.44,-.075+b*.052)],lambda x:.021+.006*x,lambda x:WOOD if x<.93 else SIL,2)     # 銃床
     for a in(.16,.42,.68,.80):t([p(a-.014,.012),p(a+.014,.012)],lambda x:.031,lambda x:GOLD)
     t([p(-.02,.045,.014),p(.03,.085,.014),p(.075,.070,.014)],lambda x:.011,lambda x:SIL);t([p(-.02,-.03),p(.02,-.062),p(.08,-.03)],lambda x:.006,lambda x:GOLD)
-    t([p(.92,.01),p(.92,-.12)],lambda x:.009,lambda x:SIL);t([p(.92,-.045,-.04),p(.92,-.045,.04)],lambda x:.009,lambda x:SIL);return o
+    z=CROSS[0];t([p(.92,.01),p(.92,-.12*z)],lambda x:.009*z,lambda x:SIL);t([p(.92,-.045*z-.01*(1-z),-.04*z),p(.92,-.045*z-.01*(1-z),.04*z)],lambda x:.009*z,lambda x:SIL);return o
 def blend(a,b,w):
     if w<=0:return a
     if w>=1:return b
