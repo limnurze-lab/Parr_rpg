@@ -25,7 +25,7 @@ if(cur==='land'&&over)i=Math.min(i,DUR.landHold||5);if(i>=D.length){go('idle');r
 const v3=new THREE.Vector3(),pr3=(x,y,z)=>{v3.set(x,y,z).project(C);return[(v3.x+1)/2,(v3.y+1)/2]};
 const bc=new THREE.PerspectiveCamera(50,390/844,.1,60);bc.position.set(1.05,2.05,4.7);bc.lookAt(.15,1.25,-.6);bc.updateMatrixWorld();const bh=new THREE.Vector3(0,1,1).project(bc).y-new THREE.Vector3(0,0,1).project(bc).y;
 const rr0=R.render.bind(R),rr=(s,c)=>{if(!window.__skip)rr0(s,c)};
-R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lastR)/1000);lastR=now;const dt=Math.max(0,t-lastT);lastT=t;T+=rd*(stop>0?.2:1);
+R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lastR)/1000);lastR=now;const dt=Math.max(0,t-lastT);lastT=t;T+=rd*(stop>0?.2:1);if(!CINE)kneel();
 // 振り始めの3コマは停止中も進め、振り抜いた形で止める
 el+=cur==='spin'&&ch!==null?dt*2.4:(cur==='strike'||cur==='land')&&el<.103?rd:dt;
 if(over&&fin){const q=C.aspect<.7?.6:0,j=()=>(Math.random()-.5)*shake;C.position.set(1.05-zoom*.15+j(),2.05-zoom*.12+j(),4.1-zoom*.3+q);C.lookAt(.15,1.25,-.6)}
@@ -37,6 +37,16 @@ const jx=ch!==null&&cur==='charge'?Math.round((Math.random()-.5)*2*Math.min(1,(t
 hq.scale.set(sw/rw,sh/rh,1);hq.position.set((x+sw/2)/rw,(y+sh/2)/rh,0);
 R.autoClear=true;R.setRenderTarget(rt1);rr(s,c);qm.uniforms.t.value=rt1.texture;qm.uniforms.s.value.set(rw,rh);R.setRenderTarget(rt2);rr(qs,cam);R.autoClear=false;rr(hs,cam);R.setRenderTarget(null);fm.uniforms.t.value=rt2.texture;rr(fs,cam)};
 // ---- 決め技の専用カット。時間 t を止めて流すので、判定の長さは変わらない
+// 決め技の共通ルール: ひざまずきは LIM 秒だけ。最大まで溜めて離すと寄りの決め技、途中で離すとその場で溜め攻撃、時間切れは立て直される
+const LIM=2;let full=0,bt=0;
+const ready=()=>brk&&!fin&&!over,btn=x=>x.target.closest&&x.target.closest('button'),press=()=>{held=true;down=null;soft=null;if(ch===null){ch=t;go('charge')}};
+const release=()=>{const c=Math.min(1,(t-ch)/st.ct);held=false;ch=null;brk=0;bt=0;full=c>=1;if(full){fin=t+.25;setPose('parry',.3);return}
+br=0;open=0;hitT=Infinity;ehp=Math.max(0,ehp-dmg(7+15*c));striking=true;setPose('parry2',.45);striking=false;burst(12+30*c|0,c>.5?pink:'#fff');stop=.06+.10*c;shake=.05+.09*c;zoom=.3+.7*c;$('fl').style.opacity=.1+.3*c;beep(700-250*c,.15+.2*c,'sawtooth',.2);bars();if(ehp)next();else fin=t+.4;say(c>.3?'溜め攻撃':'反撃')};
+const kneel=()=>{if(!ready()){bt=0;return}if(!bt)bt=t;if(t>bt+LIM){const c=ch!==null;brk=0;bt=0;ch=null;br=50;n=1;clean=false;if(c){hurt('離し遅れ！');if(hp)say('離し遅れ！')}else{bars();next();say('立て直された！')}return}
+if(ch===null&&held&&t>bt+.3)press();const c=ch===null?0:Math.min(1,(t-ch)/st.ct);if(ch!==null)shake=Math.max(shake,c*.03);$('msg').textContent=ch===null?'長押しで決め技！':c<1?'溜め '+Math.round(c*100)+'%':'離せ!';msgT=.1;$('win').style.width=Math.max(0,(bt+LIM-t)/LIM*100)+'%'};
+addEventListener('pointerdown',x=>{if(ready()&&!btn(x)){press();x.preventDefault();x.stopImmediatePropagation()}},true);
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,x=>{if(ready()&&ch!==null){release();x.stopImmediatePropagation()}},true));
+['keydown','keyup'].forEach(n=>addEventListener(n,x=>{if(!ready()||x.code!=='Space')return;if(n==='keydown'){if(!x.repeat)press()}else if(ch!==null)release();else return;x.preventDefault();x.stopImmediatePropagation()},true));
 if(CINE){const N=CINE.dur.length,ct=new THREE.Texture(),im=new Image();im.onload=()=>{ct.image=im;ct.needsUpdate=true};im.src=CINE.src;ct.minFilter=ct.magFilter=THREE.NearestFilter;ct.generateMipmaps=false;
 const sty=document.createElement('style');sty.textContent='body.cine #cue,body.cine #win,body.cine #aim,body.cine #ring{visibility:hidden}';document.head.appendChild(sty);
 const fr=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{a:{value:0},s:{value:new THREE.Vector2()},k:{value:0}},vertexShader:vs,fragmentShader:`uniform float a,k;uniform vec2 s;varying vec2 u;void main(){vec2 p=(floor(u*s)+.5)/s-vec2(.5,.52);float r=length(p*vec2(.8,1.)),g=floor(atan(p.y,p.x)*26.),h=fract(sin(g*12.9+k*7.7)*43758.5);if(r<.30+h*.35||h<.55||a<.01)discard;gl_FragColor=vec4(1.,.86,.93,a);}`}),fs2=quad(fr);
@@ -44,20 +54,15 @@ const fr=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{a:
 const wv=[0,1,2].map(k=>{const p=[],c=[],ix=[],n=28,C3=[[1,.97,.94],[.95,.16,.22],[.75,.05,.12],[0,0,0]];for(let a=0;a<=n;a++){const v=a/n*2-1,h=v*1.35,m=Math.pow(Math.max(0,1-v*v),.7);[[0,0],[.13,0],[.24,1],[.62,3]].forEach(([d,q],j)=>{p.push(Math.sin(h)*1.7,0,-Math.cos(h)*1.15+d*m);c.push(...C3[q].map(x=>x*[1,.45,.22][k]))});if(a<n)for(let j=0;j<3;j++){const o=a*4+j;ix.push(o,o+1,o+4,o+1,o+5,o+4)}}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:2,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;m.frustumCulled=false;m.renderOrder=9;m.rotation.set(.62,0,.20);S.add(m);return m});
 const wave=(w,big)=>{wv.forEach((m,k)=>{const q=w-k*.024;m.visible=w>=0&&q>=0&&q<.34;if(!m.visible)return;const s=(big?1.0:.82)*(.75+Math.min(1,q/.05)*.25)*(q>.2?1-(q-.2)*5:1);m.scale.set(s,s,s*1.15);m.position.set(.12,1.12+q*.9,1.0-q*(big?17:19));m.material.depthTest=q>.17});qm.uniforms.rd.value=w<0?0:Math.min(1,w/.03)*Math.max(0,1-Math.max(0,w-.16)/.28)*(big?.85:.7)};
-let wt=-1;let i=-1,e=0,full=0,bt=0,boom=0,kick=0,HT=CINE.hit,EN=N,tf=-1,ht=0,held1=0;const len=CINE.dur,X=CINE.x,STEP=X?-9:CINE.step;
+let wt=-1;let i=-1,e=0,boom=0,kick=0,HT=CINE.hit,EN=N,tf=-1,ht=0,held1=0;const len=CINE.dur,X=CINE.x,STEP=X?-9:CINE.step;
 const start=()=>{i=full?0:CINE.short;if(X){[i,EN,HT]=full?X.full:X.short;$('cut').textContent=X.name[full?0:1];ht=0;wt=-1}e=0;boom=0;kick=0;document.body.classList.add('cine');stop=.1;$('msg').textContent='';msgT=0};
 const end=()=>{i=-1;wave(-1);zoom=0;shake=0;document.body.classList.remove('cine');stop=0;C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6);if(ch!==null)go('charge',ANIM.spin?.31:0);else if(ANIM.spin&&!over)go('spin',DUR.spin.slice(0,-4).reduce((a,b)=>a+b)-.35);else{T=0;go('idle')}};
 const sp1=setPose;setPose=(p,d)=>{const f=fin,was=i;sp1(p,d);if(was<0&&f&&p==='parry'&&br>=100)start()};
-// ひざまずき中は長押しで溜める。最大まで溜めて離すと全編、途中で離すと短縮版
-const ready=()=>brk&&!fin&&!over,btn=x=>x.target.closest&&x.target.closest('button'),press=()=>{held=true;down=null;soft=null;if(ch===null){ch=t;go('charge')}},release=()=>{held=false;full=t-ch>=st.ct;ch=null;brk=0;fin=t+.25;setPose('parry',.3)};
-addEventListener('pointerdown',x=>{if(ready()&&!btn(x)){press();x.preventDefault();x.stopImmediatePropagation()}},true);
-['pointerup','pointercancel'].forEach(n=>addEventListener(n,x=>{if(ready()&&ch!==null){release();x.stopImmediatePropagation()}},true));
-['keydown','keyup'].forEach(n=>addEventListener(n,x=>{if(!ready()||x.code!=='Space')return;if(n==='keydown'){if(!x.repeat)press()}else if(ch!==null)release();else return;x.preventDefault();x.stopImmediatePropagation()},true));
 addEventListener('pointerdown',x=>{if(i>=0&&!(x.target.closest&&x.target.closest('button'))){held=true;x.preventDefault();x.stopImmediatePropagation()}},true);
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,x=>{if(i>=0){held=false;down=null;x.stopImmediatePropagation()}},true));
 ['keydown','keyup'].forEach(n=>addEventListener(n,x=>{if(i>=0&&/^(Space|Arrow)/.test(x.code)){if(x.code==='Space')held=n==='keydown';x.preventDefault();x.stopImmediatePropagation()}},true));
 const hero0=R.render;let lr=performance.now();window.cineAt=()=>i;
-R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lr)/1000);lr=now;if(ready()){if(!bt)bt=t;if(ch===null&&held&&t>bt+.3)press();const c1=ch===null?0:Math.min(1,(t-ch)/st.ct);if(ch!==null)shake=Math.max(shake,c1*.03);$('msg').textContent=ch===null?'長押しで決め技！':c1<1?'溜め '+Math.round(c1*100)+'%':'離せ!';msgT=.1}else bt=0;
+R.render=(s,c)=>{const now=window.__now||performance.now(),rd=Math.min(.05,(now-lr)/1000);lr=now;kneel();
 if(X&&ct.image&&ready()&&ch!==null){const c1=Math.min(1,(t-ch)/st.ct);if(c1<1)tf=-1;else if(tf<0){tf=0;beep(2600,.18,'sine',.08)}else tf+=rd;i=Math.min(X.hold-1,Math.floor(c1*X.hold));held1=1;draw(s,c);i=-1;return}
 if(held1){held1=0;if(i<0){C.fov=50;C.near=.1;C.updateProjectionMatrix();C.position.set(1.05,2.05,4.1+(C.aspect<.7?.6:0));C.lookAt(.15,1.25,-.6)}}
 if(i<0||!ct.image)return hero0(s,c);
