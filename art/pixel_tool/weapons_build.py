@@ -7,11 +7,11 @@ def one(a,b,s):
     assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
 def b(f):     # 見た目を変えずに軽くする(劣化なしのWebP)
     q=io.BytesIO();im=Image.open(f'{D}/{f}.png').convert('RGBA');im.save(q,'WEBP',lossless=True,exact=True,method=4);q=q.getvalue();assert Image.open(io.BytesIO(q)).convert('RGBA').tobytes()==im.tobytes();return 'data:image/webp;base64,'+base64.b64encode(q).decode()
-W=['taiken','katana','kama','ken','juu'];hero={}
+W=['taiken','katana','kama','ken','juu','tate'];hero={}
 for w in W:
     a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const BGM={open(D+"/bgm.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps([b("bg"),b("bg_hall")])};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou","kari")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//JUU',open(H+'/juu.js',encoding='utf-8').read()).replace('//LOTUS3',open(H+'/lotus3.js',encoding='utf-8').read()).replace('//TRAIL3',open(H+'/trail3.js',encoding='utf-8').read()).replace('//BGM',open(H+'/bgm.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
+js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const BGM={open(D+"/bgm.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps([b("bg"),b("bg_hall")])};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou","kari")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//JUU',open(H+'/juu.js',encoding='utf-8').read()).replace('//TATE',open(H+'/tate.js',encoding='utf-8').read()).replace('//LOTUS3',open(H+'/lotus3.js',encoding='utf-8').read()).replace('//TRAIL3',open(H+'/trail3.js',encoding='utf-8').read()).replace('//BGM',open(H+'/bgm.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
 h=h[:i]+js+"\n$('ld').remove();"+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>

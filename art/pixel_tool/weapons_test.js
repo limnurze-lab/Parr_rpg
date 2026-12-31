@@ -10,7 +10,7 @@ const ev=(ty,x)=>dispatchEvent(new PointerEvent(ty,{clientX:x,cancelable:true}))
 const adv=s=>{stop=0;for(let i=0;i<Math.round(s*200);i++){stop=0;step(.005)}};
 const set=(w,q,g={},left=0,red=false,dir=1,n=1)=>{begin(w,q);god=g;foe.max=foe.pz=1000;ehp=1000;br=0;lock=0;held=false;down=null;chain={n,i:0,clean:true,just:0,par:0,red,dir,dur:1,hit:t+left};fx.length=0};
 const opn=(w,q,g)=>{set(w,q,g);openUp()};
-for(const w of['taiken','katana','kama','ken']){set(w,'none',{},.05);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' JUST→隙',br===14&&!!op&&op.D===1.2);ev('pointerup',200);ok(w+' すぐ離しても空振りしない',!!op&&ehp===1000);
+for(const w of['taiken','katana','kama','ken','tate']){set(w,'none',{},.05);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' JUST→隙',br===14&&!!op&&op.D===1.2);ev('pointerup',200);ok(w+' すぐ離しても空振りしない',!!op&&ehp===1000);
 set(w,'none',{},.13);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' GOOD +8',br===8);ev('pointerup',200);
 set(w,'none',{},.2);ev('pointerdown',200);ev('pointermove',160);ok(w+' 白スワイプ回避 ゲージなし',br===0&&!!op);ev('pointerup',160);ok(w+' 刻印',seals===(w==='kama'?1:0));
 set(w,'none',{},.03,true,1);ev('pointerdown',200);ev('pointermove',240);ok(w+' 赤JUST +15',br===15);ev('pointerup',240);
@@ -113,5 +113,19 @@ begin('juu','none');ok('銃に不動は出ない',!GK().includes('fudo')&&GK().l
 set('juu','none',{},.02,false,1,3);ev('pointerdown',200);ev('pointermove',240);ev('pointerup',240);const m0=mag.length;set('juu','none',{},.03,true,1,3);ev('pointerdown',200);ev('pointermove',240);ev('pointerup',240);ev('pointerdown',200);ok('銃 ジャスト回避の一発は弾を使わない',ehp===991&&mag.length===6,[ehp,mag.length]);ev('pointerup',200);
 set('juu','none',{},9);foe.max=foe.pz=ehp=200;gauge(9999);press(200);adv(.7);lift();ok('銃 決め技に入る',!!fin&&cur==='leap');adv(2.5);ok('銃 決め技で倒す',dead||ehp<=0);
 begin('juu','none');did('銃 音',()=>{openUp();adv(.1);tap()},['shot']);did('銃 弾切れの音',()=>{mag=[];adv(.3);press(200);lift()},['empty']);ok('銃 赤は使わない',!/#ff2|#f00|#ff3/.test(juuFx+''));hud();ok('銃 弾の表示6つ',$('own').children.length===6)}
+{const hit_=(q,left,red,g)=>{set('tate',q,g||{},left,red);ev('pointerdown',200);ev('pointerup',200)},rel=(q,n,h,g)=>{opn('tate',q,g);sg=n;adv(.05);press(200);adv(h);lift()};
+hit_('none',.03);ok('盾 JUST+20',sg===20&&!!op,sg);hit_('none',.13);ok('盾 GOOD+6',sg===6,sg);set('tate','none',{},.2);dodge(1);ok('盾 回避では溜まらない',sg===0&&!!op);
+set('tate','none',{},0);sg=50;adv(.3);ok('盾 被弾で-30',sg===20&&hp===72,[sg,hp]);set('tate','none',{},.03);sg=95;press(200);lift();ok('盾 上限100',sg===100);
+rel('none',50,.2);ok('盾 浅い7・光は残る',ehp===993&&sg===50,[ehp,sg]);rel('none',0,.7);ok('盾 光なしの最大22',ehp===978,ehp);rel('none',50,.7);ok('盾 光50で32・使い切る',ehp===968&&sg===0,[ehp,sg]);rel('none',100,.7);ok('盾 満タン63',ehp===937&&sg===0,ehp);
+hit_('man',.03);sg=190;chain.hit=t+.03;op=null;chain.i=0;lock=0;press(200);lift();ok('満溢 上限200',sg===200,sg);rel('man',200,.7);ok('満溢 200で93',ehp===907,ehp);set('tate','man',{},0);sg=200;adv(.3);ok('満溢 被弾で半分',sg===100,sg);
+hit_('futai',.03,true);ok('不退 赤JUSTを弾いて+40',sg===40&&!!op&&hp===100,[sg,hp]);set('tate','futai',{},.13,true);sg=50;press(200);lift();ok('不退 赤のカスは-20',sg===30&&!!op,sg);hit_('futai',.03);ok('不退 白は+20',sg===20);set('tate','futai',{},.4,true,1);ev('pointerdown',200);ok('不退 赤を早く触っても硬直しない',lock<=t&&soft==='red');adv(.25);ev('pointermove',240);ev('pointerup',240);ok('不退 赤のスワイプ回避も残る',!!op&&hp===100);
+hit_('none',.03,true);ok('権能なしでは赤は弾けない',sg===0&&!op);
+hit_('heki',.03);ok('聖壁 JUSTで40%返す',ehp===989&&sg===20,ehp);hit_('heki',.13);ok('聖壁 GOODで15%返す',ehp===996,ehp);rel('heki',100,.7);ok('聖壁 光は放てない',ehp===978&&sg===100,[ehp,sg]);
+set('tate','heki',{},0);sg=100;adv(.3);ok('聖壁 満タンの被弾は無傷で250%',hp===100&&ehp===930&&sg===0,[hp,ehp,sg]);ok('聖壁 反射のあとも戦いが続く',!!op||isFinite(chain.hit));
+opn('tate','heki');sg=100;adv(.1);press(200);adv(1.3);lift();ok('聖壁 離し遅れも返す',hp===100&&ehp===930&&!op&&isFinite(chain.hit),[hp,ehp]);set('tate','heki',{},0);sg=99;adv(.3);ok('聖壁 満タンでなければ被弾',hp===72);
+set('tate','heki',{},.03);foe.max=60;ehp=5;press(200);lift();ok('聖壁 返す力で倒せる',ehp===0&&!!dead&&!op);set('tate','heki',{},0);foe.max=60;ehp=5;sg=100;adv(.3);ok('聖壁 反射で倒せる',!!dead&&hp===100);
+rel('none',60,.7,{hou:1});ok('盾 豊穣',ehp===1000-Math.round(34*1.2),ehp);set('tate','none',{},.03);sg=60;foe.max=60;ehp=1;harm(9);nextFoe();ok('盾 光は次の敵へ残る',sg===60);begin('tate','none');ok('盾 出撃で光は0',sg===0);
+did('盾 専用の音',()=>{set('tate','none',{},.03);press(200);lift()},['tateJ']);did('盾 GOODの音',()=>{set('tate','none',{},.13);press(200);lift()},['tateG']);did('盾 反射の音',()=>{set('tate','heki',{},0);sg=100;adv(.3)},['wall']);
+ok('盾 赤は使わない',!/#ff2|#f00|#ff3/.test(tateFx+''+tateGlow));begin('tate','none');sg=100;ok('盾 光の位置は全コマ分',HP.length===NF&&HP.every(q=>q.length===2&&q[0][0]>0&&q[1][0]>5));hud();ok('盾 ゲージのバーは出さない',$('own').children.length===0)}
 return o});console.log(out.join('\n'));
 console.log('errors',errs);await b.close()})()

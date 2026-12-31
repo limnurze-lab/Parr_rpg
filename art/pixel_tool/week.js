@@ -24,7 +24,7 @@ scene='rest';if(k==='izumi'){heal2(35);panel('note',['霞の中に泉があっ�
 const heal2=n=>{hp=Math.min(mh,hp+n)},dayDone=()=>{run.day++;toMap()};
 function nightDone(){if(run.kind==='nushi'){scene='win';panel('win');return}heal2(8);scene='rest';if(run.kind==='kyou')panel('forge');else panel('god',GK().sort(()=>Math.random()-.5).slice(0,3))}
 const CURSE=[['もろい体','受けるダメージ +30%',()=>{buf.hurt*=1.3}],['短い息','最大体力 -20',()=>{mh-=20;hp=Math.min(hp,mh)}],['急く敵','敵の立て直しが1割早い',()=>{buf.gap*=.9}]];
-const FORGE={pow:['刃を鍛える','反撃の威力 +15%',()=>{buf.pow*=1.15}],own:['固有の力を鍛える','闘気解放・満開・刻印・弾の威力 +30%',()=>{buf.own*=1.3}],body:['体を鍛える','最大体力 +15、体力も25戻る',()=>{mh+=15;heal2(25)}]};
+const FORGE={pow:['刃を鍛える','反撃の威力 +15%',()=>{buf.pow*=1.15}],own:['固有の力を鍛える','闘気解放・満開・刻印・弾・盾の光の威力 +30%',()=>{buf.own*=1.3}],body:['体を鍛える','最大体力 +15、体力も25戻る',()=>{mh+=15;heal2(25)}]};
 function weekPanel(k,o,p,on){const next=t=>`<div class="row"><button class="go" id="ok">${t}</button></div>`;
 if(k==='map'){const X=c=>18+c*32,Y=d=>93-d*14.3,m=run.map,op=opts(),n=[];let l='';
 m.e.forEach((s,d)=>s.forEach(([a,b])=>{const on=run.path[d]===a&&run.path[d+1]===b,can=d===run.day-1&&a===run.pos;l+=`<line x1="${X(a)}" y1="${Y(d)}" x2="${X(b)}" y2="${Y(d+1)}" class="${on?'did':can?'can':''}"/>`}));Object.keys(m.ty[5]).forEach(a=>l+=`<line x1="${X(+a)}" y1="${Y(5)}" x2="50" y2="${Y(6)}" class="${run.day===6&&run.pos==a?'can':''}"/>`);
