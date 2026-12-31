@@ -1,8 +1,8 @@
 # 効果音を組む: 素材を頭出しして重ね、32kHz・16bitの短い音にまとめる。 python3 se_build.py 素材の場所 出力.json
-# 素材はすべてCC0(OpenGameArt)。素材そのものはこのリポジトリに置かない
+# 素材はCC0(OpenGameArt)。_o の付く音だけ、作者自作の音を混ぜた版。素材そのものはこのリポジトリに置かない
 import sys,subprocess,json,base64,glob,numpy as np
 SRC,OUT=sys.argv[1:3];SR=32000
-A={'cl':'20-sword*/sword_clash.%s.ogg','sw':'20-sword*/sword - StarNinjas/sword.%s.ogg','im':'10-impact*/impact.%s.ogg','h':'37-hits*/hits/hit%s.mp3.flac','p':'punch/*/qubodupPunch%s.flac','b':'swish-bamboo*/**/swosh-%s.flac','x':'100-cc0-sfx-2/**/sfx100v2_%s.ogg','r':'80-cc0*/**/%s.ogg','f':'75-cc0*/**/bfh1_%s.ogg','m':'magic*/magical_%s.ogg','d':'muffled*/*%s.wav'}
+A={'cl':'20-sword*/sword_clash.%s.ogg','sw':'20-sword*/sword - StarNinjas/sword.%s.ogg','im':'10-impact*/impact.%s.ogg','h':'37-hits*/hits/hit%s.mp3.flac','p':'punch/*/qubodupPunch%s.flac','b':'swish-bamboo*/**/swosh-%s.flac','x':'100-cc0-sfx-2/**/sfx100v2_%s.ogg','r':'80-cc0*/**/%s.ogg','f':'75-cc0*/**/bfh1_%s.ogg','m':'magic*/magical_%s.ogg','d':'muffled*/*%s.wav','o':'own/*%s.wav'}
 C={}
 def load(k,n):
     if (k,n) not in C:
@@ -14,6 +14,8 @@ def one(k,n,v=1,at=0,rate=1,end=None,raw=0):     # 頭の無音を切り、音�
     if rate!=1:x=np.interp(np.arange(0,len(x)-1,rate),np.arange(len(x)),x)
     if end:x=x[:int(end*SR)].copy()
     q=min(len(x),int(.03*SR));x=x.copy();x[-q:]*=np.linspace(1,0,q);x[:20]*=np.linspace(0,1,min(20,len(x)));return np.r_[np.zeros(int(at*SR)),x/np.abs(x).max()*v]
+def cut(k,n,a,v,end):     # a秒から先だけ使う(当たる瞬間を頭に合わせる)
+    x=load(k,n)[int(a*SR):int((a+end)*SR)].copy();q=int(.25*SR);x[-q:]*=np.linspace(1,0,q);x[:60]*=np.linspace(0,1,60);return x/np.abs(x).max()*v
 def mix(*L,g=.9):
     n=max(map(len,L));y=sum(np.pad(x,(0,n-len(x))) for x in L);y=np.tanh(y*1.15);return y/np.abs(y).max()*g
 J=lambda c,g,r=1:mix(one('cl',c,.9,rate=r),one('f','metal_hit_04',.55),one('p','04',.45),one('x','glass_01',.28,at=.004,rate=.8+g*.05),g=.95)     # JUST: キィンと鳴って、芯が残る
@@ -33,6 +35,8 @@ P=dict(
  kill=[mix(one('f','rock_breaking_01',.6),one('d','Explosion',.7,rate=1.6,end=1.2),one('f','metal_falling_02',.5),one('p','03',.7),g=.9)],kneel=[mix(one('f','metal_falling_02',.7),one('h','27',.9),one('f','rock_falling_02',.4),g=.9)],
  hurt=[mix(one('h','02',1,end=.5),one('f','metal_hit_05',.6),one('p','02',.6),g=.9)],ready=[mix(one('x','glass_05',.8),one('x','glass_01',.4,at=.08,rate=1.2),g=.4)],
  mark=[mix(one('r','blade_01',.9),one('x','glass_06',.3),g=.45)],ui=[mix(one('x','switch_02',1,end=.12),g=.4)],boss=[mix(one('x','thunder_01',1,end=3),one('d','Explosion',.6,end=2),g=.9)])
+for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
+P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
 o={k:[base64.b64encode((np.clip(x,-1,1)*32767).astype('<i2').tobytes()).decode() for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))
 for k,v in P.items():print(k,[f'{len(x)/SR:.2f}s 山{np.argmax(np.abs(x))/SR*1000:.0f}ms' for x in v])
 print('合計KB',sum(len(b) for v in o.values() for b in v)//1024)

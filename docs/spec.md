@@ -414,3 +414,5 @@
 - qubodup：37 hits/punches、Punch、Swish - bamboo stick
 - rubberduck：100 CC0 SFX #2、75 CC0 breaking/falling/hit SFX、80 CC0 RPG SFX
 - NenadSimic：Muffled Distant Explosion
+
+作者自作の音（外せる）：SR（致命の一撃の音）＝決め技が入る瞬間、EPIC（ドーン＋鐘＋悲鳴）＝週の主が本気になる瞬間。
