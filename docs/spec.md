@@ -446,3 +446,4 @@ JUSTの重い弾き音・GOOD・刀「時空断ち」・大剣の溜めの音は
 - **曲は戦闘中だけ。それ以外（武器選び・道選び・権能・結果・敗北）は場所の環境音**。戦闘に戻ると曲は続きから
 - 環境音はすべてCC0（OpenGameArt）。聖堂＝Loopable Dungeon Ambience（JaggedStone）＋Storm Arwen 2022（Tsorthan Grove）、広間＝Rain on Window Loop（複数の条件からCC0を選択）＋AMB Rain Loop 1
 - Anathemaはステム（ドラム／ベース／声／シンセとオーケストラ）あり。精鋭と主は、前半は声なし、決め技を耐えて本気になった瞬間に、声の濃い所（元の曲の54秒）へ飛んで声を重ねる。「曲 激」は常に声つき
+- 聖堂に水滴、広間に遠雷（20〜50秒に1度）を追加。Sound Pantry「Ambience & Nature LITE」：商用可・表記任意・そのままの再配布は禁止・**AI生成（ElevenLabs）と明記**。配信先で申告がいる時は、この2つと曲、背景、敵の一部を挙げる。焚き火の音は「静（休息）」の日の候補

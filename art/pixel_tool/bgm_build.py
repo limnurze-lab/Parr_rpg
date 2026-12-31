@@ -11,6 +11,8 @@ def rd(f):return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac
 def put(k,y,rate):     # 前後にも同じ音の続きを付ける(圧縮で頭がずれても、繰り返しは途切れない)
     pad=int(.3*SR);z=np.r_[y[-pad:],y,y[:pad]];b=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-b:a',rate,'-f','mp3','-'],input=z.astype('f4').tobytes(),capture_output=True,check=True).stdout;OUT[k]=dict(s=.15,n=len(y)/SR,d=base64.b64encode(b).decode());return len(b)//1024
 for a in sys.argv[2:]:
+    if a[0]=='!':     # !名前=音 … 1回だけ鳴らす音
+        k,f=a[1:].split('=');y=rd(f);y*=.5/np.abs(y).max();print(k,'%.1fs %dKB'%(len(y)/SR,put(k,y,'64k')));continue
     if a[0]=='@':
         k,f=a[1:].split('=');n,*f=f.split(',');L=int(float(n)*SR);q=3*SR;y=0
         for s in f:
