@@ -59,6 +59,10 @@ P=dict(
  mark=[mix(one('r','blade_01',.9),one('x','glass_06',.3),g=.45)],ui=[mix(one('x','switch_02',1,end=.12),g=.4)],boss=[mix(one('x','thunder_01',1,end=3),one('d','Explosion',.6,end=2),g=.9)])
 for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
 P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
+P['shot']=[mix(one('l','lab6',1,rate=r,end=.6),lp(one('d','Explosion',.5,rate=2.4,end=.4),900),g=.8) for r in(.82,.86,.79)]     # 銃の普段の一発(仮): 預かった銃声を少し低く、短く
+P['fb']=[mix(one('l','lab6',1,rate=.7,end=1.1),one('d','Explosion',.8,rate=1.6,end=1),g=.95)]     # まとめ撃ち・散弾
+P['juuF']=[mix(one('l','lab6',1,rate=2**(-7/12)),one('d','Explosion',.7,rate=1.2,end=2),g=1)]     # 決め技: 7半音下げた銃声
+P['empty']=[one('l','lab10',.6,end=.5)];P['load']=[mix(one('x','switch_02',.9,rate=.8,end=.12),one('r','blade_01',.35,rate=1.4,end=.2),g=.4)]     # 弾切れ、弾が戻る音
 P['just']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # JUST: 効果音ラボの重い弾き音(素材はリポジトリに置かない)の頭に、鉄板の短い当たりを重ねる
 def mp3(x):     # 頭の無音は読み込んだ側で切る
     return base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','96k','-write_xing','0','-f','mp3','-'],input=np.clip(x,-1,1).astype('<f4').tobytes(),capture_output=True,check=True).stdout).decode()

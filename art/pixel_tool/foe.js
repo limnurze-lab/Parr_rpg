@@ -22,7 +22,7 @@ function kpose(lf,fake,act){const A=(n,i)=>[n,clamp(Math.floor(i),0,FOE.a[n].len
 if(dead||scene==='win'||fin&&fin.s===2){set('death');return A('death',kt/.13)}
 if(knee||fin){set('kneel');return A('kneel',kt/.09)}
 if(t<stun){set('hit');return A('hit',kt/.09)}
-if(op){const u=(t-op.t0)/op.D,l=op.t0+op.D-t;if(W==='ken'&&ch!==null&&rn&&u<.62){set('hit');return A('hit',t-rt<.07?1+rn%2:3)}if(u<.4){set('hit');return A('hit',u/.4*5)}if(u<.62){set('idle');return A('idle',0)}set('raise');return l>.13?A('raise_',0):A('cut',(.13-l)/.13*3)}
+if(op){const u=(t-op.t0)/op.D,l=op.t0+op.D-t;if(op.sh){set('hit');return A('hit',t-rt<.07?1+rn%2:3)}if(W==='ken'&&ch!==null&&rn&&u<.62){set('hit');return A('hit',t-rt<.07?1+rn%2:3)}if(u<.4){set('hit');return A('hit',u/.4*5)}if(u<.62){set('idle');return A('idle',0)}set('raise');return l>.13?A('raise_',0):A('cut',(.13-l)/.13*3)}
 if(lf<9&&lf<chain.dur){krec=0;const g=chain.dur-lf;if(act){set('red');return lf>.15?A('redup',fake?1:g/.12):A('redcut',(.15-lf)/.15*4+.5)}set('up');return lf>.13?A('up',fake?2:g/Math.min(.5,(chain.dur-.13)*.7)*5):A('cut',(.13-lf)/.13*2.6)}
 if(krec<.36){set('rec');return A('rec',krec/.12)}set('idle');const r=lf<9?lf-chain.dur:9;     // にらみ合い: 間合いを足で取り直す
 if(!KP.w){KP.rest-=KP.dt;if(r>.45){if(KP.z<-2.5)KP.w='fwd';else if(KP.z>-1.75)KP.w='back';else if(KP.rest<=0&&r>1.1){KP.w='side';KP.d=KP.x>.1?-1:1}}if(KP.w){KP.i=KP.w==='side'?3:0;KP.c=0}}
@@ -44,5 +44,5 @@ if((cur==='strike'||cur==='jab'||cur.startsWith('hiji'))&&t<stun&&kt<.25&&Math.f
 hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam)}
 // 目の光と、赤い攻撃・斬り返しの前の刃の光
 function foeGlow(){if(!KR.on)return;for(const d of DU){const[x,y]=pr3(d.x,d.h,d.z),v=1-d.t*2,w=Math.ceil((2+4*d.t*2)*d.s);g.globalAlpha=v>.6?.75:v>.3?.5:.25;px(x*rw-w/2,(1-y)*rh-w/2,w,w,'#8f95b4')}g.globalAlpha=1;const p=FOE.p[kf],q=(u,v)=>[KR.x+(kflip<0?1-u:u)*KR.w,KR.y+v*KR.w];
-const red=kst==='red'&&chain.hit-t<chain.dur-.12,sg=op&&op.t0+op.D-t<.22;if(kst!=='death'&&kst!=='kneel'){const[x,y]=q(p[0],p[1]),c=red?'#ff3020':'#ffb060';px(x-3,y,2,1,c);px(x+1,y,2,1,c);if(red)px(x-4,y-1,8,1,'#ff302066')}
+const red=kst==='red'&&chain.hit-t<chain.dur-.12,sg=op&&!op.sh&&op.t0+op.D-t<.22;if(kst!=='death'&&kst!=='kneel'){const[x,y]=q(p[0],p[1]),c=red?'#ff3020':'#ffb060';px(x-3,y,2,1,c);px(x+1,y,2,1,c);if(red)px(x-4,y-1,8,1,'#ff302066')}
 if(red||sg){const a=q(p[2],p[3]),b=q(p[4],p[5]),f=.75+.25*Math.sin(TT*30);g.globalAlpha=.45*f;line(...a,...b,11,red?'#ff2010':'#fff');g.globalAlpha=.95;line(...a,...b,4,red?'#ff6a4a':'#fff');g.globalAlpha=1}}

@@ -7,11 +7,11 @@ def one(a,b,s):
     assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
 def b(f):     # 見た目を変えずに軽くする(劣化なしのWebP)
     q=io.BytesIO();im=Image.open(f'{D}/{f}.png').convert('RGBA');im.save(q,'WEBP',lossless=True,exact=True,method=4);q=q.getvalue();assert Image.open(io.BytesIO(q)).convert('RGBA').tobytes()==im.tobytes();return 'data:image/webp;base64,'+base64.b64encode(q).decode()
-W=['taiken','katana','kama','ken'];hero={}
+W=['taiken','katana','kama','ken','juu'];hero={}
 for w in W:
     a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const BGM={open(D+"/bgm.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps([b("bg"),b("bg_hall")])};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou","kari")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//LOTUS3',open(H+'/lotus3.js',encoding='utf-8').read()).replace('//TRAIL3',open(H+'/trail3.js',encoding='utf-8').read()).replace('//BGM',open(H+'/bgm.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
+js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const BGM={open(D+"/bgm.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps([b("bg"),b("bg_hall")])};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou","kari")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//JUU',open(H+'/juu.js',encoding='utf-8').read()).replace('//LOTUS3',open(H+'/lotus3.js',encoding='utf-8').read()).replace('//TRAIL3',open(H+'/trail3.js',encoding='utf-8').read()).replace('//BGM',open(H+'/bgm.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
 h=h[:i]+js+"\n$('ld').remove();"+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
@@ -34,7 +34,8 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 #kc{position:fixed;right:12px;top:36%;text-align:right;pointer-events:none;display:none;text-shadow:2px 2px 0 #171a33}#kc b{display:block;font:italic 900 54px/1 system-ui,sans-serif;color:#ffe296}#kc.up b{animation:kcu .7s ease-out}@keyframes kcu{0%{transform:scale(1.9);color:#fff;text-shadow:0 0 18px #8fd0ff}100%{transform:scale(1)}}#kc b{transform-origin:100% 50%}
 #kc i{display:block;font:italic 800 18px system-ui,sans-serif;color:#fff;transform-origin:100% 50%;font-variant-numeric:tabular-nums}
 #own b{font-size:14px;margin-right:4px;text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}#own i{width:34px;height:12px;background:#171a33;border:2px solid #ffffff59;box-sizing:border-box;transform:skewX(-24deg)}
-#own.katana i{width:20px;height:20px;border-radius:50% 0;transform:rotate(45deg)}#own.kama i{width:15px;height:15px;transform:rotate(45deg)}#own .on{background:var(--c);border-color:#fff}
+#own.katana i{width:20px;height:20px;border-radius:50% 0;transform:rotate(45deg)}#own.kama i{width:15px;height:15px;transform:rotate(45deg)}#own.juu{gap:6px;height:32px}#own.juu i{width:12px;height:30px;transform:none;border:1px solid #171a33;border-radius:6px 6px 1px 1px;background:linear-gradient(#d98a5a 0 34%,#5a3414 34% 39%,#ffd36a 39% 84%,#8a5a1a 84% 89%,#ffd36a 89%)!important;opacity:.18;filter:grayscale(1)}#own.juu i.on{opacity:1;filter:none}#own.juu i.p{background:linear-gradient(#eaffff 0 34%,#1c5a78 34% 39%,#7fe0ff 39% 84%,#1c5a78 84% 89%,#7fe0ff 89%)!important;box-shadow:0 0 8px #7fe0ff}#own.juu i.l{transform:translateY(-6px);box-shadow:0 0 8px #ffd36a}#own.juu i.s{width:18px;border-radius:3px 3px 1px 1px;background:linear-gradient(#b9643c 0 66%,#ffd36a 66%)!important}
+#own .on{background:var(--c);border-color:#fff}
 #own.full b{color:var(--c);font-size:16px}#own.full .on{animation:own .5s steps(2) infinite}@keyframes own{50%{background:#fff}}
 #stock{font-size:13px;font-weight:700;margin-bottom:4px;min-height:1.4em;text-shadow:1px 1px 0 #171a33}
 .num{position:fixed;transform:translate(-50%,0);font:italic 900 24px system-ui,sans-serif;pointer-events:none;text-shadow:2px 2px 0 #171a33;animation:num .9s ease-out forwards;z-index:2}.num.big{font-size:42px}
@@ -63,5 +64,5 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 </style>'''
 h=one('</style>',css,h)
 h=one('<title>パリィ手応えデモ</title>','<title>武器の手触り試作</title>',h)
-h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。大剣・刀・大鎌・拳を選び、武器ごとに違う反撃の操作と、始めの権能、異界の神の権能の噛み合いを8体の敵で確かめる。スマホ縦画面向けのゲーム。">',h)
+h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。大剣・刀・大鎌・拳・銃を選び、武器ごとに違う反撃の操作と、始めの権能、異界の神の権能の噛み合いを8体の敵で確かめる。スマホ縦画面向けのゲーム。">',h)
 open(O,'w',encoding='utf-8').write(h);print(len(h))

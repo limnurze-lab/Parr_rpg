@@ -98,5 +98,20 @@ mode='kari';begin('taiken','none');ok('狩人だけ 1体',list.length===1&&foe.k
 {const seen=new Set();let bad=0;for(let i=0;i<120;i++){newChain(1);seen.add(chain.pt.map(q=>q.join()).join('/'));if(chain.pt.some(q=>q[0]==='r'&&q[1]<.85)||chain.n!==chain.pt.length)bad++}ok('狩人 5つの攻め方が出る',seen.size===5&&!bad,[seen.size,bad])}
 {let n=0,g=0;for(let k=0;k<40;k++){T().pat=[[['w',1.6],['w',.42],['w',1.15]]];newChain(.5);const at=[];for(let i=0;i<900&&!op;i++){stop=0;step(.005);if(!op&&!chain.red&&chain.hit-t<=.02&&chain.hit-t>0&&at.length<3&&(!at.length||t-at.at(-1)>.2)){at.push(t);parry(true)}}if(op){g++;n=at.length>2?[at[1]-at[0],at[2]-at[1]]:0}ehp=foe.max;br=0;knee=null}ok('狩人 ずらした3発目まで弾くと隙ができる',g===40&&n[0]<.75&&n[1]>1,[g,n])}
 harm(9999);adv(2.5);ok('狩人 倒すと終わる',scene==='win',scene);mode='rush';begin('taiken','none');ok('連戦は8体',list.length===8);
+{const G=(q,g={},m)=>{set('juu',q,g,9);if(m)mag=m;openUp();adv(.12)},tap=()=>{press(200);lift()};
+set('juu','none',{},.05);ok('銃 満タン6発で始まる',mag.length===6);mag=[1];ev('pointerdown',200);ok('銃 JUSTで2発戻る',mag.length===3&&!!op,mag);ev('pointerup',200);set('juu','none',{},.12);mag=[1];ev('pointerdown',200);ok('銃 GOODで1発戻る',mag.length===2,mag);ev('pointerup',200);
+G('none');tap();ok('銃 タップで1発6',ehp===994&&mag.length===5&&!!op,[ehp,mag.length]);tap();ok('銃 速すぎる連打は撃てない',mag.length===5);adv(1.3);ok('銃 当てると斬られない',!op&&!chain.free&&hp===100&&chain.clean);
+G('none');for(let i=0;i<6;i++){tap();adv(.16)}ok('銃 1回の隙で6発撃ち切れる',ehp===964&&!mag.length,[ehp,mag]);tap();ok('銃 弾切れでは撃てない',ehp===964);adv(.6);ok('銃 撃ち切ると隙が早く終わる',!op);
+G('none');press(200);adv(1.05);ok('銃 押しっぱなしで連射',mag.length===0&&ehp===964,[ehp,mag]);lift();
+G('none',{},[]);tap();adv(1.1);ok('銃 弾なしの隙は、斬りが普通に来る',!op&&chain.free&&chain.dur===.4);adv(.06);chain.hit=t+.03;ev('pointerdown',200);ev('pointerup',200);ok('銃 その斬りを弾くと弾が戻る',mag.length===2,mag);
+G('none',{},[1,1,1]);tap();adv(1.3);foe.max=60;ehp=1;harm(9);ok('銃 弾は次の敵へ残る',mag.length===2);nextFoe();ok('銃 次の敵でも2発',mag.length===2);
+G('fb');tap();ok('まとめ撃ち タップでは撃てない',ehp===1000&&mag.length===6);G('fb');press(200);adv(.35);lift();ok('まとめ撃ち 3発込めて21',ehp===979&&mag.length===3,[ehp,mag]);G('fb');press(200);adv(.65);lift();ok('まとめ撃ち 6発で42',ehp===958&&!mag.length&&!op,[ehp,mag]);G('fb');press(200);adv(1.4);ok('まとめ撃ち 離し遅れは被弾',hp<100);lift();G('fb',{fudo:1});press(200);adv(1.4);ok('まとめ撃ち 不動で耐える',!!op&&ch!==null&&hp<100);lift();
+set('juu','kyo',{},.03);mag=[1,1];ev('pointerdown',200);ev('pointerup',200);ok('強化弾 JUSTで1つ強化',mag.join()==='2,1,1,1',mag);set('juu','kyo',{},.03);ev('pointerdown',200);ev('pointerup',200);ok('強化弾 満タンなら1つ変わる',mag.join()==='2,1,1,1,1,1',mag);adv(.12);tap();ok('強化弾は12',ehp===988,ehp);set('juu','kyo',{},.12);mag=[1];ev('pointerdown',200);ev('pointerup',200);ok('強化弾 GOODは通常弾',mag.join()==='1,1',mag);
+set('juu','san');ok('散弾 2発',mag.length===2);G('san');const b0=br;tap();ok('散弾 1発15と体勢',ehp===985&&br>=b0+29,[ehp,br]);set('juu','san',{},.03);mag=[];ev('pointerdown',200);ev('pointerup',200);ok('散弾 JUSTでも1発',mag.length===1);
+G('none',{hou:1},[1,1,1,1,1,1]);hp=50;for(let i=0;i<6;i++){tap();adv(.16)}ok('豊穣 撃ち切りの最後が2倍と回復',ehp===958&&hp===55,[ehp,hp]);
+begin('juu','none');ok('銃に不動は出ない',!GK().includes('fudo')&&GK().length===3);begin('juu','fb');ok('まとめ撃ちには出る',GK().includes('fudo'));
+set('juu','none',{},.02,false,1,3);ev('pointerdown',200);ev('pointermove',240);ev('pointerup',240);const m0=mag.length;set('juu','none',{},.03,true,1,3);ev('pointerdown',200);ev('pointermove',240);ev('pointerup',240);ev('pointerdown',200);ok('銃 ジャスト回避の一発は弾を使わない',ehp===991&&mag.length===6,[ehp,mag.length]);ev('pointerup',200);
+set('juu','none',{},9);foe.max=foe.pz=ehp=200;gauge(9999);press(200);adv(.7);lift();ok('銃 決め技に入る',!!fin&&cur==='leap');adv(2.5);ok('銃 決め技で倒す',dead||ehp<=0);
+begin('juu','none');did('銃 音',()=>{openUp();adv(.1);tap()},['shot']);did('銃 弾切れの音',()=>{mag=[];adv(.3);press(200);lift()},['empty']);ok('銃 赤は使わない',!/#ff2|#f00|#ff3/.test(juuFx+''));hud();ok('銃 弾の表示6つ',$('own').children.length===6)}
 return o});console.log(out.join('\n'));
 console.log('errors',errs);await b.close()})()
