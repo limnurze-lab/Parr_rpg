@@ -9,7 +9,7 @@ W=['taiken','katana','kama','ken'];hero={}
 for w in W:
     a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const SED={open(D+"/se.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//VIEW',open(H+'/view.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
+js=f'const SED={open(D+"/se.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
 h=h[:i]+js+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
@@ -17,11 +17,10 @@ body='''<body>
 <canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
 <div class="ui" id="bot"><div id="own"></div><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
-<div id="kc"></div><div id="vw"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
+<div id="kc"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
-css='''.vw #top,.vw #bot,.vw #kc,.vw #cue,.vw #ring,.vw #aim,.vw .num,.vw #msg{display:none!important}#vw{position:fixed;inset:auto 0 0;z-index:4;padding:0 10px calc(env(safe-area-inset-bottom,0px) + 12px);font:14px system-ui,sans-serif;color:#fff}#vw:empty{display:none}#vw b{display:block;text-align:center;font-size:17px;margin-bottom:6px;text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}#vw div{display:flex;gap:6px;margin-top:6px}#vw button{flex:1;min-height:46px;padding:0;background:#171a33d9;color:#fff;border:1px solid #5a5fa8;font:700 14px system-ui,sans-serif}#vw .on{background:#ff4d8d;border-color:#ff4d8d;color:#1a0712}
-#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
+css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
 #fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
 #ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
 #tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}

@@ -20,18 +20,22 @@ def mix(*L,g=.9):
     n=max(map(len,L));y=sum(np.pad(x,(0,n-len(x))) for x in L);y=np.tanh(y*1.15);return y/np.abs(y).max()*g
 def lp(y,f,p=2):     # f Hzより上をなだらかに削る
     w=np.fft.rfftfreq(len(y),1/SR);return np.fft.irfft(np.fft.rfft(y)/(1+(w/f)**(2*p))**.5,len(y))
-def body(f0,d,n):     # 打たれた大盾のような、こもった胴鳴り。弾かれて音程が少し落ちる
-    t=np.arange(int(n*SR))/SR;ph=2*np.pi*np.cumsum(f0*(1+.35*np.exp(-t/.045)))/SR
-    return sum(a*np.sin(ph*k+k)*np.exp(-t/(d*q)) for k,a,q in((1,1,1),(1.52,.7,.8),(2.31,.55,.6),(3.17,.35,.42),(4.6,.2,.25)))*np.minimum(1,t/.002)
+def plate(f0,d,n,sd):     # 厚い鉄板の鳴り。音程の合わない響きを重ね、弾かれて一瞬せり上がる(音程を落とすと太鼓になる)
+    t=np.arange(int(n*SR))/SR;ph=2*np.pi*np.cumsum(1-.07*np.exp(-t/.03))/SR;g=np.random.default_rng(sd);y=0
+    for k,q in enumerate((1,1.47,2.09,2.56,3.39,4.08,5.23,6.4,7.75)):
+        for u in(-1,1):y=y+np.sin(ph*f0*q*(1+u*.0022*(1+k*.3))+g.uniform(0,6.28))*(.75 if k==0 else 1)/(1+k*.28)*np.exp(-t/(d/(1+k*.22)))
+    return y/np.abs(y).max()*np.minimum(1,t/.0008)
 def hall(y,d,f,v,n,sd):     # 広い石の間の響き
     t=np.arange(int(n*SR))/SR;r=np.random.default_rng(sd).normal(size=len(t))*np.exp(-t/d)*np.minimum(1,t/.02);r=lp(r,f);N=len(y)+len(r)
     z=np.fft.irfft(np.fft.rfft(y,N)*np.fft.rfft(r,N),N)[:int(n*SR)];q=int(.2*SR);z[-q:]*=np.linspace(1,0,q);return z/np.abs(z).max()*v
-def par(m,i,just):     # パリィ: こもった重い当たり → 払いのける風 → 響き。刃の擦れる音は入れない
-    hit=mix(lp(one('f','metal_hit_05',.8,rate=m),2500),lp(one('x','metal_hit_01',.9,rate=.9*m,end=.3),4200),lp(one('f','metal_hit_02',.9,rate=.9*m,end=.25),4500),lp(one('im',i,.7,rate=.8*m,end=.2),2600),one('p','04',.35),body(235*m,.13 if just else .06,.8 if just else .3)*.32,g=1)
-    air=lp(one('b','13' if just else '08',.75 if just else .5,at=.03,rate=.85*m),3500)
-    y=mix(hit,air,hall(hit[:int(.25*SR)],.28,2600,.3,1.3,int(m*100)),g=1) if just else mix(hit[:int(.3*SR)],air,g=1)
-    if not just:y=y[:int(.36*SR)];y[-1500:]*=np.linspace(1,0,1500)
-    y=np.tanh(y*(1.25 if just else 1.1));return y/np.abs(y).max()*(.98 if just else .6)
+def par(m,i,just):     # パリィ: 鉄が弾ける当たり → 鉄板の鳴り残り → 外へ払う擦れ → 響き
+    hit=mix(one('f','metal_hit_03',.7,rate=.8*m,end=.25),lp(one('im',i,.8,rate=m,end=.12),6000),one('x','metal_hit_01',.6,rate=1.1*m,end=.15),g=1)
+    ring=plate(430*m,.34 if just else .07,1.2 if just else .3,int(m*100))
+    slide=lp(one('sw','8',1,at=.015,rate=.8*m,end=.4 if just else .15),5000)
+    y=mix(hit*.8,ring*.75,slide*(.45 if just else .3),g=1)
+    if just:y=mix(y,hall(y[:int(.3*SR)],.3,4500,.28,1.3,int(m*100)),g=1)
+    else:y=y[:int(.34*SR)];y[-1500:]*=np.linspace(1,0,1500)
+    w=np.fft.rfftfreq(len(y),1/SR);y=np.fft.irfft(np.fft.rfft(y)*(w**2/(w**2+220**2)),len(y));y=np.tanh(y/np.abs(y).max()*1.6);return y/np.abs(y).max()*(.95 if just else .6)
 def fon(m,sd,n=.34):     # 回避: フォン。風の音の高さが、すっと上がって抜ける
     N=int(n*SR);t=np.arange(N)/N;f=m*(330+620*np.sin(np.pi*np.minimum(1,t*1.15))**1.5);x=np.random.default_rng(sd).normal(size=N);y=np.zeros(N);a=b=0.
     for k in range(N):c=2*np.sin(np.pi*f[k]/SR);h=x[k]-a-.22*b;b+=c*h;a+=c*b;y[k]=b
