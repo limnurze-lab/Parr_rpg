@@ -45,7 +45,7 @@ def slow(m):     # JUST回避に足す音: 低くひと押し、澄んだ響き�
     be=sum(a*np.sin(2*np.pi*m*g*(1+.0025*np.sin(2*np.pi*5*t+k))*t)*np.exp(-t/d) for k,(g,a,d) in enumerate(((1175,1,.3),(1760,.7,.26),(2349,.4,.2),(3520,.2,.14))))*np.minimum(1,t/.012)
     be/=np.abs(be).max();return .5*lo+.42*be+hall(be[:int(.3*SR)],.35,5200,.28,1.1,7)
 P=dict(
- good=[par(1.25,'1',0),par(1.18,'4',0),par(1.32,'9',0)],
+ good=[cut('l','lab2',.08,.6,.8)],tame=[cut('l','lab4',.03,.7,1.65)],jiku=[cut('l','lab3',.13,.95,2.05)],
  dodge=[fon(1,1)*.62,fon(1.08,2)*.62,fon(.94,3)*.62],dodgeJ=[mix(fon(m,k,.42)*.8,np.r_[np.zeros(int(.05*SR)),slow(m)],g=.85) for m,k in((1,4),(1.06,5))],
  punch=[mix(one('p','01',.9,end=.26),one('f','hit_05',.35),g=.7),mix(one('p','05',.9,end=.26),one('f','hit_09',.35),g=.7),mix(one('p','04',.9,end=.26),one('x','hit_03',.35),g=.7)],
  kick=[mix(one('h','10',.8,end=.35),one('p','03',.9),one('x','hit_02',.5),g=.9),mix(one('h','15',.8,end=.35),one('p','02',.9),one('x','hit_01',.5),g=.9)],
@@ -59,7 +59,7 @@ P=dict(
  mark=[mix(one('r','blade_01',.9),one('x','glass_06',.3),g=.45)],ui=[mix(one('x','switch_02',1,end=.12),g=.4)],boss=[mix(one('x','thunder_01',1,end=3),one('d','Explosion',.6,end=2),g=.9)])
 for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
 P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
-P['just']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # JUST: 効果音ラボの重い弾き音(素材はリポジトリに置かない)の頭に、GOODの当たりを重ねる
+P['just']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # JUST: 効果音ラボの重い弾き音(素材はリポジトリに置かない)の頭に、鉄板の短い当たりを重ねる
 def mp3(x):     # 頭の無音は読み込んだ側で切る
     return base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','96k','-write_xing','0','-f','mp3','-'],input=np.clip(x,-1,1).astype('<f4').tobytes(),capture_output=True,check=True).stdout).decode()
 o={k:[mp3(x) for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))
