@@ -6,7 +6,7 @@ F=dict(idle=[('km_warrior_idle_b_sword',x) for x in(0,1.3,2.6,4,5.3,6.6)],up=[(O
  redup=[(SL,x) for x in(.05,.2)],redcut=[(SL,x) for x in(.62,.8,.93,1.02,1.16)],hit=[(HF,x) for x in(.3,.55,.8,1.05,1.5)],raise_=[('km_spin_slash',.1)],kneel=[(KN,x) for x in(.9,1.25,1.5,1.75,2.1,2.6)],death=[(DE,x) for x in(.1,.35,.6,.85,1.1,1.4,1.7,2.1)],
  side=[('km_walk_left@.42',1.6+i*1.0667/10) for i in range(10)],back=[('km_walk_backward@.5',.3667+i*1.1667/8) for i in range(8)],fwd=[('km_walk_forward_sword@.5',1.0333+i*1.2/8) for i in range(8)])
 WALK=('side','back','fwd')
-N=336;COLS=8;SS=2;SPAN=3.46     # 1マス=ゲーム画面の1ドット
+N=224;COLS=8;SS=3;SPAN=3.46     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
 BO=dict(pauldron_l=1.32,pauldron_r=1.32,hand_l=1.16,hand_r=1.16,head=1.04)     # 重装らしく、肩当てと籠手を大きく
 IRON=np.array([[13,12,26],[34,34,54],[62,65,88],[104,109,130],[164,168,178],[226,226,220]],float)
 RUST=np.array([[20,11,22],[52,29,38],[94,52,46],[142,86,58],[192,136,88],[232,196,146]],float)
@@ -26,7 +26,7 @@ def paint(D,k):
     def blur(a,r):
         def b1(x,ax):y=np.cumsum(np.concatenate([np.zeros_like(np.take(x,[0],ax)),x],ax),ax);L=x.shape[ax];i=np.arange(L);hi=np.minimum(i+r+1,L);lo=np.maximum(i-r,0);return np.take(y,hi,ax)-np.take(y,lo,ax)
         k_=b1(b1(m*1.,0),1);return b1(b1(a*m,0),1)/np.maximum(k_,1)
-    l=col@[.3,.59,.11];det=np.clip((l-blur(l,5))/40,-1,1)
+    l=col@[.3,.59,.11];det=np.clip((l-blur(l,3))/40,-1,1)
     L=np.array([-.52,.62,.58]);L/=np.linalg.norm(L);H=L+[0,0,1];H/=np.linalg.norm(H)
     dif=V@L;sp=np.clip(V@H,0,1)**14;rim=np.clip(V@np.array([.85,.25,-.25]),0,1)
     sword=idm>240;v=.06+.50*np.clip(dif,-.1,1)+.42*sp**1.6+.10*det;v=np.where(sword,v+.16,v)
@@ -38,7 +38,7 @@ def paint(D,k):
     o=np.where(rust[...,None],RUST[lv],np.where((dark&~sword)[...,None],CLOTH[lv],IRON[lv]))
     o=np.where(((rim>.62)&(lv<4)&~sword)[...,None],np.array([112,92,190.]),o)     # 奥からの紫の照り返し
     P=np.pad(dep*m,1);I=np.pad(idm*m,1);jump=np.zeros((N,N),bool)
-    for a,b in((0,1),(2,1),(1,0),(1,2)):q=P[a:a+N,b:b+N];jump|=(q-P[1:-1,1:-1]>5.5)&m
+    for a,b in((0,1),(2,1),(1,0),(1,2)):q=P[a:a+N,b:b+N];jump|=(q-P[1:-1,1:-1]>8)&m
     M=np.pad(m,1);out=(M[:-2,1:-1]|M[2:,1:-1]|M[1:-1,:-2]|M[1:-1,2:])&~m
     o=np.where((jump&~sword)[...,None],o*.42+np.array(EDGE)*.58,o);R=np.zeros((N,N,4),np.uint8);R[m]=np.c_[o[m],np.full(m.sum(),255)];R[out]=(*EDGE,255);return Image.fromarray(R)
 if __name__=='__main__' and sys.argv[1]=='list':json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'sword':1.42,'pass':1,'bones':BO,'follow':[F[k][0][0] for k in WALK]},'list':[[f'{k}{i}',*x] for k,v in F.items() for i,x in enumerate(v)]},open(sys.argv[2],'w'))

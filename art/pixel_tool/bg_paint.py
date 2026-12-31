@@ -1,7 +1,8 @@
-"""使い方: python3 bg_paint.py 元の絵 出力.png → 写真調の背景を、主人公と同じ大きさのドットと段のある塗りに描き直す"""
+"""使い方: python3 bg_paint.py 元の絵 出力.png → 写真調の背景を、主人公の1.5倍の大きさのドットと段のある塗りに描き直す"""
 import sys,numpy as np
 from PIL import Image
-A,O=sys.argv[1:];H=450
+A,O=sys.argv[1:];H=300     # 主人公の1.5倍の粗さ
+DARK=.86
 im=Image.open(A).convert('RGB');w=round(im.width/im.height*H);a=np.array(im.resize((w*2,H*2),Image.BOX)).astype(float)
 def kuwa(a,r):     # 細かいざらつきを、筆で置いたような面にまとめる
     P=np.pad(a,((r,r),(r,r),(0,0)),'edge');l=P@[.3,.59,.11];h,w,_=a.shape
@@ -24,4 +25,4 @@ q=v*(len(RAMP)-1);i=np.clip(np.floor(q+.5+d*.22),0,len(RAMP)-1).astype(int)     
 for _ in range(2):
     P=np.pad(i,1,'edge');n=np.stack([P[:-2,1:-1],P[2:,1:-1],P[1:-1,:-2],P[1:-1,2:]]);i=np.where((n!=i).sum(0)>=4,np.sort(n,0)[1],i)
 warm=(a[...,0]-a[...,2]>2)&(i>1)&(i<8);o=i.astype(np.uint8)+warm*10     # がれきと土だけ、わずかに茶
-pal=np.concatenate([RAMP,RAMP*[1.12,.98,.80]]).clip(0,255).astype(int).ravel().tolist();r=Image.fromarray(o.astype(np.uint8),'P');r.putpalette(pal+[0]*(768-len(pal)));r.save(O,optimize=True);print(r.size)
+pal=(np.concatenate([RAMP,RAMP*[1.12,.98,.80]])*DARK).clip(0,255).astype(int).ravel().tolist();r=Image.fromarray(o.astype(np.uint8),'P');r.putpalette(pal+[0]*(768-len(pal)));r.save(O,optimize=True);print(r.size)

@@ -111,12 +111,13 @@ const go=(n,e=0)=>{cur=n;el=e};
 function loadHero(w){const h=HERO[w];HA=h.a;DUR=h.d;NF=Math.max(...Object.values(HA).flat())+1;if(!texs[w]){const i=new Image(),x=texs[w]=new THREE.Texture();i.onload=()=>{x.image=i;x.needsUpdate=true};i.src=h.src;x.minFilter=x.magFilter=THREE.NearestFilter;x.generateMipmaps=false}tex=texs[w];go('idle')}
 const cam=new THREE.OrthographicCamera(0,1,1,0,-1,1),quad=m=>{const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);q.position.set(.5,.5,0);q.frustumCulled=false;s.add(q);return s};
 const vs='varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const qm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()},dk:{value:0},bg:{value:null},bs:{value:new THREE.Vector2(1,1)},bp:{value:new THREE.Vector3(0,0,1)}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;uniform float dk;uniform sampler2D bg;uniform vec2 bs;uniform vec3 bp;varying vec2 u;
+const qm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()},dk:{value:0},bg:{value:null},bs:{value:new THREE.Vector2(1,1)},bp:{value:new THREE.Vector3(0,0,1)},fg:{value:0}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;uniform float dk;uniform sampler2D bg;uniform vec2 bs;uniform vec3 bp;uniform float fg;varying vec2 u;
 float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}void main(){vec2 p=floor(u*s);vec4 e=texture2D(t,(p+.5)/s);vec3 c=e.rgb;float d=b2(p*.5)*.25+b2(p)-.47;
 float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.06)*.92;c=pow(c,vec3(1.12));vec2 v=u-.5;c*=1.-dot(v,v)*.7;c*=1.-dk;c=floor(c*11.+d*.75+.5)/11.;vec2 q=(p+.5-bp.xy)/bp.z/bs;q.x=1.-abs(mod(q.x,2.)-1.);vec3 g=texture2D(bg,q).rgb*(1.-dk);     // 横に足りない分は折り返す
+if(fg>.5){if(e.a<.3+d*.5)discard;gl_FragColor=vec4(c/min(1.,e.a)+vec3(.012,.008,.03),1.);return;}
 float a=floor(clamp(e.a,0.,1.)*4.+d*.8+.5)/4.;gl_FragColor=vec4(e.a<.02?g:g*(1.-a)+c+vec3(.012,.008,.03)*a,1.);}`});
 const hm=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{t:{value:null},r:{value:new THREE.Vector4()},k:{value:new THREE.Vector4(1,1,1,0)}},vertexShader:vs,fragmentShader:'uniform sampler2D t;uniform vec4 r,k;varying vec2 u;void main(){vec4 c=texture2D(t,r.xy+u*r.zw);if(c.a<.5||distance(c.rgb,vec3(14.,9.,30.)/255.)<.004)discard;gl_FragColor=vec4(mix(c.rgb,k.rgb,k.a),1.);}'});
-const fm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null}},vertexShader:vs,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}'});
+const fm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},z:{value:new THREE.Vector2(1,1)}},vertexShader:vs,fragmentShader:'uniform sampler2D t;uniform vec2 z;varying vec2 u;void main(){vec4 c=texture2D(t,u*z);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb,1.);}'});
 const qs=quad(qm),hs=quad(hm),fs=quad(fm),hq=hs.children[0],FX=$('fx'),g=FX.getContext('2d');
 function fit(){const pr=R.getPixelRatio();dot=Math.max(1,Math.round(SZ[2]/2*innerHeight/844*pr))/pr;const w=Math.ceil(innerWidth/dot),h=Math.ceil(innerHeight/dot);if(w===rw&&h===rh)return;rw=w;rh=h;[rt1,rt2].forEach(r=>r&&r.dispose());const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter};rt1=new THREE.WebGLRenderTarget(w,h,o);rt2=new THREE.WebGLRenderTarget(w,h,o);FX.width=w;FX.height=h;FX.style.width=w*dot+'px';FX.style.height=h*dot+'px'}
 function frameOf(){const id=HA.idle[Math.floor(TT*4.8)%HA.idle.length];if(cur==='idle')return id;const D=DUR[cur],A=HA[cur];let e=el,i=0;while(i<D.length&&e>=D[i])e-=D[i++];
@@ -125,14 +126,15 @@ const v3=new THREE.Vector3(),pr3=(x,y,z)=>{v3.set(x,y,z).project(C);return[(v3.x
 const bc=new THREE.PerspectiveCamera(50,390/844,.1,60);bc.position.set(1.05,2.05,4.7);bc.lookAt(.15,1.25,-.6);bc.updateMatrixWorld();const bh=new THREE.Vector3(0,1,1).project(bc).y-new THREE.Vector3(0,0,1).project(bc).y;
 let hx=0,hy=0,hs2=1;
 function draw(){C.updateMatrixWorld();fit();
-R.autoClear=true;R.setRenderTarget(rt1);R.render(S,C);qm.uniforms.t.value=rt1.texture;drawBg();qm.uniforms.s.value.set(rw,rh);qm.uniforms.dk.value=fin&&fin.s<2?.6:0;R.setRenderTarget(rt2);R.render(qs,cam);R.autoClear=false;
-if(scene!=='menu')drawFoe();
+fitC();const Q=qm.uniforms;R.autoClear=true;Q.t.value=rt1.texture;Q.dk.value=fin&&fin.s<2?.6:0;drawBg();
+let un=only(true);R.setRenderTarget(rt1);R.render(S,C);un();Q.s.value.set(cw,chh);Q.fg.value=0;R.setRenderTarget(rtC);R.render(qs,cam);if(scene!=='menu'){R.autoClear=false;drawFoe();R.autoClear=true}
+un=only(false);R.setRenderTarget(rt1);R.render(S,C);un();Q.s.value.set(rw,rh);Q.fg.value=1;R.setRenderTarget(rt2);R.render(qs,cam);R.autoClear=false;
 if(tex&&scene!=='menu'){const f=frameOf(),[w,h]=SZ,row=Math.ceil(NF/NC),q=side*(side>0?.4:.55),a=pr3(q,0,1),b=pr3(q,1,1);let K=(b[1]-a[1])*2/bh;if(Math.abs(K-1)<.04)K=1;
 const U=hm.uniforms;U.t.value=tex;U.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row);const c=ch!==null?t-ch:0,k=U.k.value;
 if(cur==='hit'&&el<.12)k.set(1,.2,.3,.6);else if(ch!==null&&W!=='katana'&&(W==='kama'?!knee&&gatherN(c)>=Math.min(seals,capS())&&seals>0||knee&&c>=FULL:c>=FULL)&&Math.floor(TT*16)%2)k.set(1,.85,.5,.3);else if(knee&&c>=FULL&&Math.floor(TT*16)%2)k.set(1,.85,.5,.3);else k.set(1,1,1,0);
 const jx=ch!==null?Math.round((Math.random()-.5)*2*Math.min(1,c/FULL)):0,sw=Math.round(w*K),sh=Math.round(h*K),x=Math.round(a[0]*rw-sw*656/1280)+jx,y=Math.round(a[1]*rh-sh*(1-1330/1536));hx=x+sw*656/1280;hy=rh-y;hs2=K;
 hq.scale.set(sw/rw,sh/rh,1);hq.position.set((x+sw/2)/rw,(y+sh/2)/rh,0);R.render(hs,cam)}
-R.setRenderTarget(null);fm.uniforms.t.value=rt2.texture;R.render(fs,cam);R.autoClear=true;drawFx()}
+R.setRenderTarget(null);R.clear();const F=fm.uniforms;F.t.value=rtC.texture;F.z.value.set(rw/ZZ/cw,rh/ZZ/chh);R.render(fs,cam);F.t.value=rt2.texture;F.z.value.set(1,1);R.render(fs,cam);R.autoClear=true;drawFx()}
 // ---- 効果(同じドットの大きさで重ねる)
 const fx=[];const px=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
 function line(x0,y0,x1,y1,w,c){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)));for(let i=0;i<=n;i++){const q=i/n,s=w*(1-Math.abs(q-.5)*2*.8);px(x0+(x1-x0)*q-s/2,y0+(y1-y0)*q-s/2,s,s,c)}}
