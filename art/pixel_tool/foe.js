@@ -28,7 +28,7 @@ if(!KP.w){KP.rest-=KP.dt;if(r>.45){if(KP.z<-2.5)KP.w='fwd';else if(KP.z>-1.75)KP
 if(KP.w){KP.c+=KP.dt;const L=FOE.a[KP.w].length;if(KP.c>=1/9){KP.c%=1/9;KP.i++;const sd=KP.w==='side',go=r>.3&&(KP.w==='fwd'?KP.z<-2.5:KP.w==='back'&&KP.z>-1.75);if(sd?KP.i>=L+3||r<.12&&KP.i===8:KP.i%(L/2)===0&&!go){KP.w=null;KP.rest=.5+Math.random()*.8}}if(KP.w)return[KP.w,KP.w==='side'&&KP.d<0?(2*L+6-KP.i)%L:KP.i%L]}     // 逆向きの横歩きは、コマを逆にたどる
 return A('idle',TT*1.1%6)}
 function knight(dt,SP,lf,fake,act,ws){const on=!!SP&&(scene==='fight'||scene==='over'||scene==='rest'&&dead);if(SP)FOE=ORDER[SP];eb.visible=ea.visible=!SP;E.visible=!SP;KR.on=KS.visible=on;if(!on)return;kt+=dt;krec+=dt;
-if(KP.foe!==foe){KP.foe=foe;KP.x=0;KP.z=-2.9;KP.o=0;KP.w=null;KP.rest=.6}KP.dt=dt;const[n,i]=kpose(lf,fake,act),nf=FOE.a[n][i],M=FOE.m[n];if(!M)KP.w=null;kf=nf;kflip=n==='redup'||n==='redcut'?-ws:n==='side'?1:SP==='ren'&&(n==='up'||n==='cut'&&!op)?(chain.i%2?-1:1):kst==='red'||n==='rec'?kflip:1;
+if(KP.foe!==foe){KP.foe=foe;KP.x=0;KP.z=-2.9;KP.o=0;KP.w=null;KP.rest=.6}KP.dt=dt;const[n,i]=kpose(lf,fake,act),nf=FOE.a[n][i],M=FOE.m[n];if(!M)KP.w=null;kf=nf;kflip=n==='redup'||n==='redcut'?-ws:n==='side'?1:(SP==='ren'||SP==='mou')&&(n==='up'||n==='cut'&&!op)?(chain.i%2?-1:1):kst==='red'||n==='rec'?kflip:1;
 const key=n+i;if(KP.f!==key){KP.f=key;const cut=n==='cut'||n==='redcut';
 if(M){const bk=n==='side'&&KP.d<0,q=M[bk?(i+1)%M.length:i],p=M[(i+M.length-1)%M.length],s=bk?-1:1;KP.x+=q[0]*s;KP.z+=q[1]*s;if(q[2]!==p[2])puff(3,.5,q[2]?.2:-.2)}
 if(cut||n==='up'||n==='redup'||n==='kneel'||n==='raise_')KP.x+=(.02-KP.x)*.6;     // 構える時に中央へ踏み直す(武器を画面に収める)
