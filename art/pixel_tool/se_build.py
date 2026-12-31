@@ -18,12 +18,13 @@ def cut(k,n,a,v,end):     # a秒から先だけ使う(当たる瞬間を頭に�
     x=load(k,n)[int(a*SR):int((a+end)*SR)].copy();q=int(.25*SR);x[-q:]*=np.linspace(1,0,q);x[:60]*=np.linspace(0,1,60);return x/np.abs(x).max()*v
 def mix(*L,g=.9):
     n=max(map(len,L));y=sum(np.pad(x,(0,n-len(x))) for x in L);y=np.tanh(y*1.15);return y/np.abs(y).max()*g
-J=lambda c,g,r=1:mix(one('cl',c,.9,rate=r),one('f','metal_hit_04',.55),one('p','04',.45),one('x','glass_01',.28,at=.004,rate=.8+g*.05),g=.95)     # JUST: キィンと鳴って、芯が残る
+def J(c,r,m):     # JUST: ガキン。鉄の塊がぶつかる芯(中低音)を主役に、刃の高い音は短く添え、鉄の響きを残す
+    y=mix(one('x','metal_hit_01',1,rate=.8*m),one('f','metal_hit_04',.9,rate=.85*m),one('f','metal_hit_02',.7,rate=.9),one('p','04',.4),one('h','12',.35,end=.3),one('cl',c,.6,rate=r,end=.45),one('f','metal_hit_03',.5,rate=.6*m),g=1)
+    F=np.fft.rfft(y);w=np.fft.rfftfreq(len(y),1/SR);y=np.fft.irfft(F*(1-.55*(w<180))*(1+.9*np.exp(-(np.log2(np.maximum(w,1)/700))**2)),len(y));y/=np.abs(y).max()     # スマホで鳴る700Hz前後へ寄せる
+    return np.tanh(y*2)/np.tanh(2)*.98     # 歪ませて密度を上げる
 G=lambda c,i:mix(one('cl',c,.6,rate=.9,end=.3),one('im',i,.8,end=.3),g=.7)     # GOOD: 短く詰まった音
 P=dict(
- just=[J('7',0),J('10',1),J('2',2,.94)],good=[G('5','10'),G('8','2'),G('4','8')],
- force=[mix(one('b','08',.8,rate=.85),one('p','03',.6),one('x','air_03',.12),g=.75),mix(one('b','12',.8,rate=.85),one('p','02',.6),one('x','air_03',.12),g=.75)],
- forceJ=[mix(one('b','03',.8,rate=.8),one('p','03',.9),one('x','glass_01',.16,rate=.6),g=.9)],
+ just=[J('7',.62,1),J('10',.66,.95),J('5',.6,1.05)],good=[G('5','10'),G('8','2'),G('4','8')],
  dodge=[mix(one('b','05'),g=.6),mix(one('b','10'),g=.6)],dodgeJ=[mix(one('b','03',.9),one('b','13',.5,at=.05),one('x','glass_05',.12,at=.02),g=.8)],
  punch=[mix(one('p','01',.9,end=.26),one('f','hit_05',.35),g=.7),mix(one('p','05',.9,end=.26),one('f','hit_09',.35),g=.7),mix(one('p','04',.9,end=.26),one('x','hit_03',.35),g=.7)],
  kick=[mix(one('h','10',.8,end=.35),one('p','03',.9),one('x','hit_02',.5),g=.9),mix(one('h','15',.8,end=.35),one('p','02',.9),one('x','hit_01',.5),g=.9)],
