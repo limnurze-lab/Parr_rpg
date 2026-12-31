@@ -11,7 +11,7 @@ W=['taiken','katana','kama','ken'];hero={}
 for w in W:
     a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const SED={open(D+"/se.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
+js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
 h=h[:i]+js+"\n$('ld').remove();"+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
@@ -20,7 +20,7 @@ body='''<body>
 <canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
 <div class="ui" id="bot"><div id="own"></div><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
-<div id="kc"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
+<div id="kc"></div><button id="quit">やめる</button><button id="jv">火花 A</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
 h,n=re.subn(r'<script src="[^"]*three\.min\.js"[^>]*></script>',lambda _:'<script>'+open(D+'/three.min.js',encoding='utf-8').read()+'</script>',h);assert n==1     # 外から読まない
@@ -40,6 +40,7 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 .num{position:fixed;transform:translate(-50%,0);font:italic 900 24px system-ui,sans-serif;pointer-events:none;text-shadow:2px 2px 0 #171a33;animation:num .9s ease-out forwards;z-index:2}.num.big{font-size:42px}
 @keyframes num{0%{opacity:0;margin-top:10px;scale:1.5}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
 #quit{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:4;padding:10px 14px;background:#171a33cc;color:#fff;border:1px solid #8f7bff;font:13px system-ui,sans-serif}
+#jv{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 184px);z-index:4;padding:10px 14px;min-height:44px;background:#171a33cc;color:#ffd23f;border:1px solid #ffd23f;font:13px system-ui,sans-serif}#panel .cr{font-size:12px;color:#9da2d6}
 #panel{position:fixed;inset:0;z-index:5;background:#12142be0;display:none;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);overflow-y:auto;touch-action:pan-y;box-sizing:border-box}
 #panel::before,#panel::after{content:"";margin:auto}
 #panel>*{flex-shrink:0}#panel h1{font-size:24px;margin:0 0 4px}#panel p{margin:0 0 6px;color:#c9cbe8}

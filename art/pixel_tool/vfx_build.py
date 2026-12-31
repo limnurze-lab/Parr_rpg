@@ -1,0 +1,12 @@
+"""使い方: python3 -I vfx_build.py "Super Pixel Effects Gigapackのフォルダ" 素材フォルダ → 使うコマだけ横に並べて vfx.png と vfx.json({名前:[左端,幅,高さ,コマ数]})を作る
+絵は「Super Pixel Effects Gigapack - Will Tice / unTied Games」。ゲームに入れて配るのは可、素材だけの配布は不可なのでリポジトリには載せない"""
+import sys,glob,json
+from PIL import Image
+G,O=sys.argv[1:];L=dict(A='symmetrical_impact_001',B='symmetrical_impact_006',C='symmetrical_impact_004',S='scifi_spark_burst_001');M={};I=[]
+x=0
+for k,n in L.items():
+    F=[Image.open(f).convert('RGBA') for f in sorted(glob.glob(f'{G}/PNG/*/{n}/{n}_large_*/*.png'))];assert F,n
+    w,h=F[0].size;M[k]=[x,w,h,len(F)];I+=[(m,x+i*w) for i,m in enumerate(F)];x+=w*len(F)
+V=Image.new('RGBA',(x,max(v[2] for v in M.values())))
+for m,a in I:V.paste(m,(a,0))
+V.save(O+'/vfx.png');json.dump(M,open(O+'/vfx.json','w'));print(M,V.size)
