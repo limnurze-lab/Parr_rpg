@@ -14,10 +14,10 @@ katana:{name:'刀',who:'異端の巫女',word:'見切る',c:'#ff9fc4',tech:'時�
 kama:{name:'大鎌',who:'死を司る聖女',word:'避けて刈る',c:'#b79bff',tech:'魂刈り',how:'回避すると敵に刻印が付く(最大5)。長押しで刻印を集め、離すと集めた分だけ重く刈る',tip:'白もスワイプで避けて刻む。長押しで集めて刈る',
  pk:{shukaku:['大収穫','刻印の上限が8になり、5つ以上刈ると威力が跳ねる'],kyumei:['吸命','刈った数だけ体力が戻る'],mai:['死の舞','JUSTパリィでも刻印が付く']}}};
 const GOD={fudo:['不動','溜めている間に斬られても止まらない。受けるダメージは半分','#ff8a3d'],rai:['雷神','JUSTパリィと赤のJUST回避で雷が落ちる','#7fd8ff'],hou:['豊穣','最大まで溜めて放つと重くなり、体力も少し戻る','#8fe08a'],shi:['死神','攻撃を当てると呪いが貯まり、8つで弾ける','#c04dff']};
-const TY={omo:{name:'重装の戦士',c:'#4a1f4f',s:1.18,n:[1,2],d:[1.4,1.2],f:[.85,1],dm:28,ma:[1,2.2]},ren:{name:'連撃の剣士',c:'#0f6b6b',s:.92,n:[3,4],d:[.85,.75],f:[.42,.52],dm:14,ma:[.4,.9]},gen:{name:'幻惑の道化',c:'#8a1c3c',s:1,n:[1,3],d:[1.3,1.1],f:[.8,.95],dm:20,ma:[.3,2.4],fe:1},sei:{name:'精鋭 三相の騎士',c:'#b08a2a',s:1.22,n:[2,4],d:[1.2,.85],f:[.45,.95],dm:24,ma:[.5,1.8],fe:1,el:1}};
+const TY={omo:{name:'重装の戦士',spr:1,c:'#4a1f4f',s:1.18,n:[1,2],d:[1.4,1.2],f:[.85,1],dm:28,ma:[1,2.2]},ren:{name:'連撃の剣士',c:'#0f6b6b',s:.92,n:[3,4],d:[.85,.75],f:[.42,.52],dm:14,ma:[.4,.9]},gen:{name:'幻惑の道化',c:'#8a1c3c',s:1,n:[1,3],d:[1.3,1.1],f:[.8,.95],dm:20,ma:[.3,2.4],fe:1},sei:{name:'精鋭 三相の騎士',c:'#b08a2a',s:1.22,n:[2,4],d:[1.2,.85],f:[.45,.95],dm:24,ma:[.5,1.8],fe:1,el:1}};
 const FOES=[['omo',50,30],['ren',90,75],['gen',110,90],['omo',140,110],['ren',170,140],['gen',200,165],['sei',340,280]];
 // ---- 判定と進行
-const T=()=>TY[foe.k],lv=k=>god[k]||0,capS=()=>pk==='shukaku'?8:5;
+const T=()=>TY[foe?foe.k:'omo'],lv=k=>god[k]||0,capS=()=>pk==='shukaku'?8:5;
 const live=()=>scene==='fight'&&!fin&&!dead;
 // 固有ゲージ: 大剣=闘気(パリィ1・粉砕2、満タンの次の溜め攻撃で解放)、刀=花(光で1枚咲き、外すと1枚散る)、大鎌=刻印
 const gval=()=>W==='kama'?seals:own,gmax=()=>W==='kama'?capS():3,full3=()=>gval()>=gmax();
@@ -138,6 +138,7 @@ const cross=(x,y,r,c)=>{px(x-r,y,r*2+1,1,c);px(x,y-r,1,r*2+1,c);px(x-1,y-1,3,3,c
 function arc(cx,cy,r,a0,a1,w,c){const n=Math.ceil(Math.abs(a1-a0)*r);for(let i=0;i<=n;i++){const q=i/n,a=a0+(a1-a0)*q,s=w*Math.sin(Math.PI*q);px(cx+Math.cos(a)*r-s/2,cy+Math.sin(a)*r*.62-s/2,s,s,c)}}
 let rd=0,bl=1;
 function drawFx(){g.clearRect(0,0,rw,rh);if(scene==='menu')return;v3.set(E.position.x,1.55+E.position.y,E.position.z).project(C);const ex=(v3.x+1)/2*rw,ey=(1-v3.y)/2*rh,bx=hx,by=hy-92*hs2;
+foeGlow();
 // 刻印
 if(W==='kama'&&!dead){const n=ch!==null&&op?gatherN(t-ch):0;for(let i=0;i<seals;i++){const a=-Math.PI/2+i/capS()*Math.PI*2+TT*.5,on=i<n;let x=ex+Math.cos(a)*30,y=ey+Math.sin(a)*24;if(on){const q=clamp((t-ch-.05-.15*(i+1))/.1);x+=(bx+26-x)*q;y+=(by-30-y)*q}cross(x,y,on||full3()?4:3,on||full3()&&Math.floor(TT*8)%2?'#fff':'#c9a8ff');cross(x,y,1,'#6b35d6')}}
 // 呪い: 敵の体に広がる紋
@@ -164,7 +165,7 @@ if(f.k==='fin_taiken'){const w=(q<.15?q/.15:v*1.15)*34;px(ex-w/2,0,w,ey+58,'#ffd
 if(f.k==='fin_katana'){const a=f.t>.38;if(a){const o=1-(f.t-.38)/.37;for(let j=0;j<6;j++){const y=rh*.18+j*rh*.085,s=j%2?1:-1;line(-8,y+s*46,rw+8,y-s*40,o*(j===2?7:4)+1,j===2?'#ff9fc4':'#c9b0ff');line(-8,y+s*46,rw+8,y-s*40,o*2+1,'#fff')}}else line(-4,ey+30,rw*Math.min(1,f.t/.06),ey-6,f.t<.12?3:0,'#fff')}
 if(f.k==='fin_kama'){const a=3.0+q*4.2;arc(ex-4,ey+6,74,a-2.2,a,v*16+2,'#6b35d6');arc(ex-4,ey+6,72,a-2,a,v*8+1,'#c9a8ff');arc(ex-4,ey+6,71,a-1.8,a,v*3+1,'#fff')}}}
 // ---- 敵の動きと、1コマの進行
-function enemy(dt){const e=scene==='fight'||scene==='over';let arm=.3,lean=0,z=-2.2,yy=0,xs=0;const lf=chain&&live()&&!op&&!knee&&isFinite(chain.hit)?chain.hit-t:9;left=lf;const act=lf<9&&chain.red&&lf<chain.dur,fake=lf<9&&chain.feint&&lf<.65&&lf>.28;
+function enemy(dt){const SP=T()&&foe&&T().spr;const e=scene==='fight'||scene==='over';let arm=.3,lean=0,z=-2.2,yy=0,xs=0;const lf=chain&&live()&&!op&&!knee&&isFinite(chain.hit)?chain.hit-t:9;left=lf;const act=lf<9&&chain.red&&lf<chain.dur,fake=lf<9&&chain.feint&&lf<.65&&lf>.28;
 if(lf<9&&lf<chain.dur){if(lf>.14){arm=lf>chain.dur*.55?1.8:2.9;lean=-.15}else{arm=1;lean=.35;z=-1}if(chain.free&&lf>.14){arm=3;z=-1.8}if(fake){arm=1.5;lean=.1}}
 else if(lf<9){xs=Math.sin(t*1.7)*.2;arm=.35+.18*Math.sin(t*2.3);lean=.05*Math.sin(t*1.9);z=-2.2+.12*Math.sin(t*1.1);if(T().fe&&Math.sin(t*2.9)>.93)arm=1.4}   // にらみ合い: 横へにじり寄り、構え直す
 if(t<stun){arm=-.2;lean=-.75;z=-2.9}
@@ -174,8 +175,10 @@ if(dead||fin&&fin.s===2){arm=-.8;lean=-.9;z=-3.2}
 if(act)yy=-.25;E.position.y+=(yy-E.position.y)*Math.min(1,dt*10);const ws=act?-chain.dir:1,sw=act&&lf<.14,e1=1-Math.exp(-dt*(sw?35:13));if(act&&!sw){arm=fake?3.2:3.9;lean=-.1}
 armR=armR+(arm-armR)*Math.min(1,dt*(op||t<stun||lf>=(chain?chain.dur:0)?14:40));twist+=((act?(sw?-.35:.25)*ws:0)-twist)*e1;ea.position.x+=(ws*.75-ea.position.x)*e1;E.position.x+=((act?(sw?.15:-.25)*ws:xs)-E.position.x)*e1;ea.rotation.z+=((act?(sw?-.2:.32)*ws:0)-ea.rotation.z)*e1;
 const hot=act&&lf<chain.dur-.25,sg=op&&op.t0+op.D-t<.2;blade.material.color.set(hot?'#ff2b2b':sg?'#fff':'#8f86b8');blade.material.emissive.set(hot?'#a00000':sg?'#888':'#000');eb.rotation.y=twist;ea.rotation.x=-armR;eb.rotation.x+=(lean-eb.rotation.x)*Math.min(1,dt*30);E.position.z+=(z-E.position.z)*Math.min(1,dt*20);
+knight(dt,SP,lf,fake,act,ws);
 const ring=$('ring'),aim=$('aim');v3.set(0,1.9,-1.4).project(C);const x=(v3.x+1)/2*innerWidth,y=(1-v3.y)/2*innerHeight,show=lf<9&&lf<chain.dur&&lf>-.2;[[ring,70+(fake?.55:Math.max(0,lf))/(chain?chain.dur:1)*200],[aim,70]].forEach(([q,d])=>{q.style.display=show?'block':'none';if(show){q.style.width=q.style.height=d+'px';q.style.left=x-d/2+'px';q.style.top=y-d/2+'px'}});if(show&&chain.red&&!chain.cued){chain.cued=true;beep(1200,.22,'triangle',.18)}}
 let ownS='';
+//FOE
 function hud(){const on=scene==='fight'||scene==='over';['top','bot','quit','own'].forEach(k=>$(k).style.visibility=on?'visible':'hidden');if(!on||!foe)return;$('hp').style.width=hp/mh*100+'%';$('br').style.width=br/foe.pz*100+'%';$('eh').style.width=ehp/foe.max*100+'%';
 let s=WP[W].tip;const G=W+gval()+'/'+gmax();if(ownS!==G){ownS=G;$('own').className=W+(full3()?' full':'');$('own').innerHTML='<b>'+(full3()?{taiken:'闘気解放',katana:pk==='hana'?'花':'満開',kama:'刈り時'}[W]:{taiken:'闘気',katana:'花',kama:'刻印'}[W])+'</b>'+Array.from({length:gmax()},(_,i)=>`<i class="${i<gval()?'on':''}"></i>`).join('')}
 if($('tip').textContent!==s)$('tip').textContent=s;const q=[...Object.keys(GOD).filter(lv).map(k=>GOD[k][0]+lv(k))].join('　');if($('stock').textContent!==q)$('stock').textContent=q;
