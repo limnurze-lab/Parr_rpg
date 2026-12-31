@@ -20,7 +20,7 @@ body='''<body>
 <canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
 <div class="ui" id="bot"><div id="own"></div><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
-<div id="kc"></div><button id="quit">やめる</button><button id="jv">火花 A</button><div id="panel" class="p"></div>
+<div id="kc"></div><button id="quit">やめる</button><button id="jv">火花 1</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
 h,n=re.subn(r'<script src="[^"]*three\.min\.js"[^>]*></script>',lambda _:'<script>'+open(D+'/three.min.js',encoding='utf-8').read()+'</script>',h);assert n==1     # 外から読まない
