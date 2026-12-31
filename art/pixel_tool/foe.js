@@ -1,11 +1,12 @@
 // 背景: 描き直した1枚絵を、床の1点(0,0,-2.2)に合わせて敷く。前の床・柱・輪は隠す
 S.children.forEach(o=>{if(o.isMesh||o===grid)o.visible=false});S.background=null;R.setClearColor(0,0);
-const BT=new THREE.Texture(),BI=new Image();BI.onload=()=>{BT.image=BI;BT.needsUpdate=true;qm.uniforms.bs.value.set(BI.width,BI.height)};BI.src=BGI;BT.minFilter=BT.magFilter=THREE.NearestFilter;BT.generateMipmaps=false;
+let BT,BI,bv=1;const BGS=BGI.map(s=>{const x=new THREE.Texture(),m=new Image();m.onload=()=>{x.image=m;x.needsUpdate=true};m.src=s;x.minFilter=x.magFilter=THREE.NearestFilter;x.generateMipmaps=false;return[x,m]}),setBg=n=>{bv=n;[BT,BI]=BGS[n];$('bv').textContent='場所 '+['聖堂','広間'][n]};setBg(1);     // 0=聖堂 1=館の広間
+$('bv').onclick=()=>setBg(1-bv);
 // 敵と背景は粗いドットの層(rtC)、主人公・火花・刃の光は細かい層(rt2)。最後に重ねる
 let rtC,cw=0,chh=0,ZZ=1.5;const BACK=new Set([E]);
 function fitC(){const pr=R.getPixelRatio();ZZ=Math.max(1,Math.round(dot*1.5*pr))/(dot*pr);const w=Math.ceil(rw/ZZ),h=Math.ceil(rh/ZZ);if(w===cw&&h===chh)return;cw=w;chh=h;rtC&&rtC.dispose();rtC=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter})}
 function only(back){const v=[];S.children.forEach(o=>{if(!o.isLight&&o.visible&&BACK.has(o)!==back){o.visible=false;v.push(o)}});return()=>v.forEach(o=>o.visible=true)}
-function drawBg(){const a=pr3(0,0,-2.2),b=pr3(0,1,-2.2),H=rh/ZZ,k=(b[1]-a[1])*rh/64.7*1.5/ZZ;let K=Math.max(k,H/BI.height*1.005);if(Math.abs(K-1)<.03)K=1;qm.uniforms.bg.value=BT;const h=BI.height*K;qm.uniforms.bp.value.set(Math.round(a[0]*rw/ZZ-BI.width*K*.5),Math.round(Math.max(H-h,Math.min(0,a[1]*H-h*BF))),K)}
+function drawBg(){if(!BI.width)return;qm.uniforms.bs.value.set(BI.width,BI.height);const a=pr3(0,0,-2.2),b=pr3(0,1,-2.2),H=rh/ZZ,k=(b[1]-a[1])*rh/64.7*1.5/ZZ;let K=Math.max(k,H/BI.height*1.005);if(Math.abs(K-1)<.03)K=1;qm.uniforms.bg.value=BT;const h=BI.height*K;qm.uniforms.bp.value.set(Math.round(a[0]*rw/ZZ-BI.width*K*.5),Math.round(Math.max(H-h,Math.min(0,a[1]*H-h*BF))),K)}
 const BF=.335;     // 絵の下から何割の所に敵が立つか
 // 重装の騎士: 3Dの騎士から描き出したコマを、敵の位置に立てた板へ貼る。判定やタイミングは変えない
 for(const k in ORDER){const f=ORDER[k],t=f.tx=new THREE.Texture(),m=new Image();m.onload=()=>{t.image=m;t.needsUpdate=true};m.src=f.src;t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false}
