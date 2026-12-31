@@ -3,7 +3,16 @@ WHOLE=全身のVRM PAINT=0 MOTION=anim7 python3 juu_play.py three.min.js 出力�
 import juu
 from juu import *
 from juu import k,K,T1,T2,T4,FIRE
-k.RIG.clear();k.RIG.update(kh=.05,bend=.1,sbend=.86)
+# 衣装(outfit.py で変換したGLB)の材質: 肌・金・透けるヴェール。ヴェールは、色は後ろの髪や体と混ぜ、輪郭は濃い所だけ前の物として扱う
+for q in k.MS:
+    if q['nm']=='SKIN':q['id']=1
+    if 'GOLD' in q['nm']:q['id']=3
+VEIL=[60+q['t'] for q in k.MS if 'Mist' in q['nm']]
+if VEIL:
+    a='const m=new THREE.Mesh(G,M);';assert M.JS.count(a)==1;M.JS=M.JS.replace(a,'''if(k.tex===%d){M.uniforms.lo={value:0};M.fragmentShader=M.fragmentShader.replace('uniform float D,','uniform float lo,D,').replace('if(a.a<.5)discard;if(D<.5){gl_FragColor=vec4(a.rgb,1.);return;}','if(D<.5){if(lo>.5||a.a<.02)discard;gl_FragColor=vec4(a.rgb,a.a);return;}if(lo>.5?(a.a>=.6||a.a<.1):a.a<.6)discard;');M.blending=THREE.NormalBlending;
+const M2=M.clone();M2.uniforms.T.value=M.uniforms.T.value;M2.uniforms.lo.value=1;M2.depthWrite=false;const w=new THREE.Mesh(G,M2);w.frustumCulled=false;w.position.z=1;w.renderOrder=-9;S.add(w);ms.push(M2);M.veil=1}'''%VEIL[0]+a+'if(M.veil)m.renderOrder=9;')
+    a='ms.forEach(m=>m.uniforms.D.value=d);';assert M.JS.count(a)==1;M.JS=M.JS.replace(a,'ms.forEach(m=>{m.uniforms.D.value=d;if(m.veil){m.transparent=d===0;m.depthWrite=d>0}});')
+k.RIG.clear();k.RIG.update(kh=.05,bend=.1,sbend=.86,vbend=.95)
 k.sys.argv[1:]=ARG;A7=k.importlib.import_module('anim7');IDLE=drill(0);OFF=-9;S={};DUR={}
 # 当たった瞬間からの時間, あとは juu.KEY と同じ並び。画面から切れないよう、余韻は体の近くで回す
 KP=np.array([
