@@ -452,3 +452,15 @@ JUSTの重い弾き音・GOOD・刀「時空断ち」・大剣の溜めの音は
 - 全武器共通。赤でも白でも、JUST回避すると敵の次の一撃が0.5秒遅れ、その間のタップで一発（9ダメージ、1回だけ。溜めない反撃の7より少し強い）。押さなければ何も起きず連撃が続く。最後の一撃をかわした時は、いつもの反撃の隙になる
 - 白をかわした時の一発は体勢ゲージを増やさない（早く倒せるのはパリィの役、を守る）
 - 拳のパリィの光は、ほかの武器と共通の火花にした（青い空気のゆがみは廃止）
+
+## 敵に使う人物素材の入手元（Fab、作者のスクショで確認）
+| 素材 | 作者 | 条件 | 手元 |
+|---|---|---|---|
+| Stylized Paladin（白髪の女騎士） | Hawtor Studio | CC-BY（**作者名の表記が必須**）、AI生成ではない | あり |
+| Stylized Dark Witch | Hawtor Studio | CC-BY（表記必須）、AI生成ではない | なし |
+| Free Stylized Assassin | LapaModels | CC-BY（表記必須）、AI生成 | なし |
+| Demon Bull（PolyReady、Free Sample） | PolyReady | Fab Standard License、AI生成 | なし |
+| Paragon: Sevarog | Epic Games | Fab Standard License。Unreal専用の形。商品説明にUnreal以外で使えない条件がないか要確認 | なし |
+
+- `idle_fbx.zip` の牛は Demon Bull とは別物。中に市販ゲーム「Rappelz」のモデルのフォルダ名が残っているので使わない
+- `base_mesh.fbx`（頭巾の旅人）と `sword.2.zip` は入手元が未確認のまま
