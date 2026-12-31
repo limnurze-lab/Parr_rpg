@@ -18,11 +18,11 @@ PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b
  gen=(R_('0c0d1c','1e2238','363e58','586480','8e9cb0','d0dce0'),R_('120f18','2c2632','4e4650','7a7076','a89e9c','d8d0c4'),R_('0c0c16','191a2a','2a2c40','40445a','5c6278','7c8496'),R_('100e1c','211d33','38314c','574b66','7d6f80','a89c9e')),
  kisi=(R_('09080f','17151f','2b2833','484450','7c7680','cfc6b8'),R_('1a0f12','48290f','825018','b98228','e0b450','fbe8a0'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0a0f1c','131f36','1e3350','2e4c6c','4a6f8a','7898a8')))
 IRON,RUST,CLOTH,DRESS=PAL[KIND]
-# 種類ごとの体つき
+# 種類ごとの体つき(布 cape/robe/mantle/veil/scarf/tail/loin は質感が合わないので今は着せない)
 BODY=dict(omo=dict(sword=1.42,bones=dict(pauldron_l=1.32,pauldron_r=1.32,hand_l=1.16,hand_r=1.16,head=1.04)),
- ren=dict(sword=.98,dual=1,hide=['Knight_Skirt'],bones=dict(pauldron_l=.01,pauldron_r=.01,hand_l=1.1,hand_r=1.1),cloth=['scarf','tail','loin']),
- gen=dict(sword=1.45,thin=[.72,1,1],hide=['Knight_Skirt'],bones=dict(pauldron_l=.01,pauldron_r=.01,hand_l=1.05,hand_r=1.05),cloth=['robe','mantle','veil','tail']),
- kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['cape','loin','crown']))
+ ren=dict(sword=.98,dual=1,hide=['Knight_Skirt'],bones=dict(pauldron_l=.01,pauldron_r=.01,hand_l=1.1,hand_r=1.1)),
+ gen=dict(sword=1.45,thin=[.72,1,1],bones=dict(pauldron_l=1.45,pauldron_r=.01,hand_l=1.05,hand_r=1.05)),
+ kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['crown']))
 EDGE=(9,7,20);RT=14
 def smooth(a,m,idm):     # 同じ部品の中だけで、面の向きをならす
     s=a*0;t=a*0
