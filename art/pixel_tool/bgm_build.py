@@ -1,0 +1,26 @@
+"""曲を、つなぎ目の目立たないループに整えて軽くする。 python3 -I bgm_build.py 出力.json 名前=曲.wav,BPM,締めに入る秒[,low] ...
+つなぐのは4小節(4拍子)単位だけ。拍の途中でつなぐとリズムがつまずく
+low = 低い音ばかりの曲。小さなスピーカーでも聞こえるように、低音を減らして倍音を足す"""
+import sys,json,base64,subprocess,numpy as np
+SR=32000;OUT={}
+def flt(x,g):
+    n=len(x);w=np.fft.rfftfreq(n,1/SR);return np.fft.irfft(np.fft.rfft(x,axis=0)*g(w)[:,None],n,axis=0)
+for a in sys.argv[2:]:
+    k,f=a.split('=');f,bpm,end,*o=f.split(',');PH=960/float(bpm);x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,'f4').reshape(-1,2).astype(float)
+    x=x[:int(float(end)*SR)];band=lambda w,l,h:1/(1+(l/np.maximum(w,1))**4)**.5/(1+(w/h)**4)**.5
+    if o:
+        lo=flt(x,lambda w:band(w,45,170));e=np.abs(lo).max();H=np.tanh(lo/e*4);H=flt(H+.5*np.abs(H),lambda w:band(w,190,900));x=flt(x,lambda w:np.where(w<170,.42,1.)+0*w)+H*np.sqrt((x**2).mean()/(H**2).mean())*.5
+    x=flt(x,lambda w:(1-.28*np.exp(-((np.log2(np.maximum(w,1)/3200))/.7)**2))*(1/(1+(35/np.maximum(w,1))**4)**.5))     # 2〜5kHzをほんの少し空け、パリィの音を通す
+    # つなぎ目: 終わりの方と頭の方で、音色と波形がいちばん似ている組を探す
+    m=x.mean(1);N=2048;h=512;S=np.log1p(np.array([np.abs(np.fft.rfft(m[i:i+N]*np.hanning(N)))[:400] for i in range(0,len(m)-N,h)])*8);S/=np.linalg.norm(S,axis=1)[:,None]+1e-9;F=int(1.5*SR/h);best=[]
+    q=int((2 if o else .75)*SR);n=int((len(m)/SR-2*q/SR-.1)/PH);assert n>0;L0=round(n*PH*SR)
+    for i in range(q,len(m)-L0-q-1,h):
+        a,b=i//h,(i+L0)//h
+        if a>=F and b+F<=len(S):best.append(((S[a-F:a+F:3]*S[b-F:b+F:3]).sum(1).mean(),i,i+L0))
+    best.sort(reverse=True);_,i,j=best[0];r=m[i-q:i+q];s=m[j-q-320:j+q+320];c=np.fft.irfft(np.fft.rfft(s,2**17)*np.conj(np.fft.rfft(r,2**17)),2**17)[:641];j+=int(c.argmax())-320;cc=c.max()/np.sqrt((r**2).sum()*(s[int(c.argmax()):][:2*q]**2).sum())
+    L=j-i;t=np.linspace(0,1,2*q)[:,None];p=max(cc,0);u=np.sin(t*np.pi/2);v=np.cos(t*np.pi/2);nrm=np.sqrt(u*u+v*v+2*u*v*p);y=x[i-q:j-q].copy();y[:2*q]=(x[i-q:i+q]*u+x[j-q:j+q]*v)/nrm
+    y/=np.sqrt((y**2).mean());y=np.tanh(y*.17/.9)*.9;g=.1/np.sqrt((y**2).mean());y*=min(g,.95/np.abs(y).max())
+    pad=int(.3*SR);z=np.r_[y[-pad:],y,y[:pad]]     # 前後にも同じ曲の続きを付ける(圧縮で頭がずれても、繰り返しは途切れない)
+    b=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-b:a','96k','-f','mp3','-'],input=z.astype('f4').tobytes(),capture_output=True,check=True).stdout;OUT[k]=dict(s=.15,n=L/SR,d=base64.b64encode(b).decode())
+    st=abs(np.diff(np.r_[y[-2000:],y[:2000]].mean(1)));print(k,'loop %.2f→%.2f (%.1fs) 似かた %.3f 波形 %.2f  %dKB  継ぎ目の段差 %.4f / 周り %.4f'%(i/SR,j/SR,L/SR,best[0][0],cc,len(b)//1024,st[1999],st.max()))
+json.dump(OUT,open(sys.argv[1],'w'))
