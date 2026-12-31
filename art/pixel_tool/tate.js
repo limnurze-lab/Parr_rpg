@@ -3,7 +3,7 @@ const SGK=.2,SGG=6;let sg=0;     // SGK=光1あたりの威力 SGG=カスで溜�
 const scap=()=>pk==='man'?200:100,sfull=()=>W==='tate'&&sg>=scap();
 function sadd(n){const a=sg;sg=clamp(sg+n,0,scap());if(a<100&&sg>=100||a<200&&sg>=200)ready1()}
 // 弾いた時。赤を弾けるのは不退だけ: JUSTで+40、カスは-20
-function guard(just,red){sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
+function guard(just,red){zoom*=.4;punch*=.4;sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
 const shurt=()=>{if(W==='tate')sg=pk==='man'?sg/2:Math.max(0,sg-30)};
 // 聖壁: 満タンで斬られると、無傷のまま2.5倍で返す。動きは増やさず、長い止めと光の壁で見せる
 function wall(){if(W!=='tate'||pk!=='heki'||sg<100)return false;sg=0;ch=null;op=null;soft=null;stat.hit++;go('parry');stop=.36;shake=.22;zoom=1.3;$('fl').style.opacity=.6;fx.push({k:'wall',t:0,d:.6});burst(60,'#fff2b0');se('wall')||beep(120,.7,'sawtooth',.25);say('聖壁反射!!',.9);stun=t+.55;harm(T().dm*2.5*buf.pow*buf.own,{big:1,c:'#ffd23f'});if(ehp>0&&!knee){if(chain.free)newChain(rnd(.6,1));else done()}return true}
