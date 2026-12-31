@@ -60,7 +60,7 @@ function kou(e){const n=e.kou;kst='';stun=t+.55;stop=.2;shake=.24;zoom=1.4;$('fl
 function mark(n){const a=seals;seals=Math.min(capS(),seals+n);if(seals>a){fx.push({k:'mark',t:0,d:.35,i:seals-1});se('mark')||beep(520,.16,'triangle',.14);if(seals===capS())ready1()}}
 // ジャスト回避のごほうび: 敵が空振りした0.5秒の間に、タップで一発。白をかわした時は体勢を削らない(早く倒せるのはパリィの役)
 const POKE=.5;let poke=0,pokeR=false;
-function jab(){poke=0;down=null;go(W==='ken'?'jab':'strike');stun=t+.25;stop=.08;shake=.08;zoom=.6;if(W==='ken'){kup(false);fx.push({k:'hitk',t:0,d:.16,h:KH[SQ[0]],s:1,nw:1})}else burst(16,'#fff');se(W==='ken'?'punch':'slash')||beep(520,.14,'sawtooth',.18);say('一発!',.4);harm(6*buf.pow,{cu:1,fin:!pokeR})}
+function jab(){poke=0;down=null;go(W==='ken'?'jab':'strike');stun=t+.25;stop=.08;shake=.08;zoom=.6;if(W==='ken'){kup(false);fx.push({k:'hitk',t:0,d:.16,h:KH[SQ[0]],s:1,nw:1})}else burst(16,'#fff');se(W==='ken'?'punch':'slash')||beep(520,.14,'sawtooth',.18);say('一発!',.4);harm(9*buf.pow,{cu:1,fin:!pokeR})}
 function dodge(dir){if(!live()||op||knee||t<lock&&!soft)return;const soft0=soft;soft=null;lock=0;const d=soft0==='hold'?hold0:Math.abs(t-chain.hit);if(chain.red&&dir!==chain.dir){lock=t+.35;say('逆!',.4);beep(250,.1,'sine');return}
 if(d<.24){const p=d<.09;side=dir*(W==='ken'?dir>0?.35:.12:1.1);go(dir>0?'dodgeR':'dodgeL');stat.dodge++;say(p?'JUST回避!':'回避');se(p?'dodgeJ':'dodge')||beep(700,.25,'triangle',.2);zoom=(p?1:.4)*(W==='ken'?.5:1);stop=p?.14:.05;if(W==='kama')mark(1);const red=chain.red;if(red&&p){bolt();if(ehp<=0||gauge(15))return}done();if(p&&!op&&!knee&&isFinite(chain.hit)){chain.hit+=POKE;poke=t+POKE;pokeR=red;say('JUST回避! 今だ',.5)}}else{lock=t+.35;beep(250,.1,'sine')}}
 // 反撃: 勝ち負けは離した瞬間に決まる
