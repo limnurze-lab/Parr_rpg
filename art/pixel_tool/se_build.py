@@ -66,6 +66,8 @@ P=dict(
 for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
 P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
 for k in'BCD':P['just'+k]=[jus(k,1,'1'),jus(k,.95,'4'),jus(k,1.05,'9')]
-o={k:[base64.b64encode((np.clip(x,-1,1)*32767).astype('<i2').tobytes()).decode() for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))
+def mp3(x):     # 頭の無音は読み込んだ側で切る
+    return base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','96k','-write_xing','0','-f','mp3','-'],input=np.clip(x,-1,1).astype('<f4').tobytes(),capture_output=True,check=True).stdout).decode()
+o={k:[mp3(x) for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))
 for k,v in P.items():print(k,[f'{len(x)/SR:.2f}s 山{np.argmax(np.abs(x))/SR*1000:.0f}ms' for x in v])
 print('合計KB',sum(len(b) for v in o.values() for b in v)//1024)

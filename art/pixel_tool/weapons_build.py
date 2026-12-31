@@ -1,18 +1,21 @@
 """使い方: python3 weapons_build.py 素材フォルダ 出力.html → 大剣・刀・大鎌を切り替えて遊べる試作を作る(本編は変えない)
 素材フォルダ: {taiken,katana,kama,ken}.png(コマのアトラス) と .json([コマ番号, 時間])、cut_*.png(目元)"""
-import sys,os,re,base64,json
+import sys,os,re,base64,json,io
+from PIL import Image
 D,O=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));h=open(H+'/../../index.html',encoding='utf-8').read()
 def one(a,b,s):
     assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
-b=lambda f:'data:image/png;base64,'+base64.b64encode(open(f'{D}/{f}.png','rb').read()).decode()
+def b(f):     # 見た目を変えずに軽くする(劣化なしのWebP)
+    q=io.BytesIO();im=Image.open(f'{D}/{f}.png').convert('RGBA');im.save(q,'WEBP',lossless=True,exact=True,method=4);q=q.getvalue();assert Image.open(io.BytesIO(q)).convert('RGBA').tobytes()==im.tobytes();return 'data:image/webp;base64,'+base64.b64encode(q).decode()
 W=['taiken','katana','kama','ken'];hero={}
 for w in W:
     a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
 js=f'const SED={open(D+"/se.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
-h=h[:i]+js+h[j:]
+h=h[:i]+js+"\n$('ld').remove();"+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
+<div id="ld">読み込み中…</div><script>onerror=(m,u,l)=>{const e=document.getElementById('ld');if(e)e.textContent='始められませんでした。この画面を送ってください: '+m+' '+l}</script>
 <div class="ui" id="top"><small>敵の体力</small><div class="bar"><i id="eh" style="background:#9f7bff"></i></div><small>敵の体勢</small><div class="bar"><i id="br"></i></div><small style="color:#7dffb0">自分の体力</small><div class="bar"><i id="hp" style="background:#7dffb0"></i></div></div>
 <canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
@@ -20,6 +23,7 @@ body='''<body>
 <div id="kc"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
+h,n=re.subn(r'<script src="[^"]*three\.min\.js"[^>]*></script>',lambda _:'<script>'+open(D+'/three.min.js',encoding='utf-8').read()+'</script>',h);assert n==1     # 外から読まない
 css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
 #fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
 #ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
@@ -45,6 +49,7 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 #panel .row{display:flex;gap:10px;margin-top:6px}#panel .row button{flex:1}#panel .go{background:#ff4d8d;border-color:#ff4d8d;color:#1a0712;font-weight:800}
 #panel .chk{padding:10px 2px;display:flex;gap:10px;align-items:center}#panel .chk input{width:22px;height:22px;accent-color:#ff4d8d}
 #panel dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:8px 0;font-variant-numeric:tabular-nums}#panel dt{color:#c9cbe8}#panel dd{margin:0;font-weight:700}
+#ld{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:30px;background:#12142b;color:#fff;font:700 17px system-ui,sans-serif;text-align:center}
 #panel .jl{margin:8px 0 0}#panel .jr{display:flex;gap:6px}#panel .jr button{flex:1;padding:0 2px;font-size:14px;white-space:nowrap}#panel .jr button.on{border-color:#ffd23f;background:#3a3f7a}
 #panel .seg button.on{border-color:#ffd23f;background:#3a3f7a}#panel button:disabled:not(.nd){opacity:.45}
 #panel .mh{display:flex;justify-content:space-between;align-items:baseline}#panel .mh span{color:#7dffb0;font-weight:700;font-variant-numeric:tabular-nums}
