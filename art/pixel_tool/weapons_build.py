@@ -9,7 +9,7 @@ W=['taiken','katana','kama'];hero={}
 for w in W:
     a,d=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const FOE={json.dumps(dict(json.load(open(D+"/foe_omo.json")),src=b("foe_omo")))};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read())
+js=f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const FOE={json.dumps(dict(json.load(open(D+"/foe_omo.json")),src=b("foe_omo")))};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read())
 h=h[:i]+js+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
@@ -20,7 +20,8 @@ body='''<body>
 <button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
-css='''#fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
+css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
+#fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
 #ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
 #tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}
 #cut{top:44%;padding:0;height:132px;background:linear-gradient(90deg,#0b0714,#1b1030 30%,#0b0714);border-block:3px solid var(--w,#fff);display:flex;align-items:center;justify-content:center;gap:18px;font-size:36px;overflow:hidden}
