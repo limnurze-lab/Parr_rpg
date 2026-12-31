@@ -1,9 +1,9 @@
-"""片手剣+盾の子: 剣と盾を持たせて、盾専用の動き(anim8)でコマにする
+"""片手剣+盾の子: 剣と盾を持たせて、盾専用の動き(anim_tate)でコマにする
 WHOLE=全身のVRM PAINT=0 LEG=0 CETH=盾のobjとtextures(CC0, Cethiel) python3 tate.py three.min.js 出力先 [コマ名_番号 ...]
 SHEET="U:クリップ名:始め:終わり:枚数,K:..." を付けると、素材の動きをそのまま並べて描く(選ぶための見本)
 出力は vita.py と同じ + shield.json(コマごとの盾の画面位置と大きさ。盾の光を重ねる所)"""
 import os,sys,json
-ARG=sys.argv[1:];sys.argv=sys.argv[:1];os.environ.setdefault('MOTION','anim8')
+ARG=sys.argv[1:];sys.argv=sys.argv[:1];os.environ.setdefault('MOTION','anim_tate')
 import kama as k
 from kama import np,M,v,ID,Image
 from vita import V,unit,rot,HX
@@ -59,7 +59,7 @@ for q in v.MS:     # 首から下の肌は黒い上着とタイツで覆う(顔�
 if __name__=='__main__':
     D=ARG[1];sh=os.environ.get('SHEET')
     if sh:
-        import anim8 as an
+        import anim_tate as an
         L=[]
         for i,c in enumerate(sh.split(',')):
             s,n,a,b,m=c.split(':');src=dict(U=an.U,K=an.K)[s];L+=[(f'c{i}{"" if m=="1" else ""}',j,an.spine(src.pose(n,t)),0,None) for j,t in enumerate(np.linspace(float(a),float(b),int(m)))]
