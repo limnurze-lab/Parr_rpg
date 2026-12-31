@@ -405,3 +405,12 @@
 - ブラウザのままか、アプリとしても出すか
 - いずれPCでも出したい（希望）。横長の画面の見せ方、横長の背景、キーボードとマウスの操作を決める
 - 周回中の通貨の名前と使い道の詳細
+
+## 効果音（試作ページのみ）
+電子音から、実録の効果音を重ねた音へ差し替え。同じ音は続けて鳴らさず、高さも少しずつ変える。出撃前の画面で前の音に戻せる。
+
+素材はすべて OpenGameArt の CC0（表記不要・商用可・改変可）。組み合わせは `art/pixel_tool/se_build.py`。
+- StarNinjas：20 Sword Sound Effects、10 Impact/Shield Blocks
+- qubodup：37 hits/punches、Punch、Swish - bamboo stick
+- rubberduck：100 CC0 SFX #2、75 CC0 breaking/falling/hit SFX、80 CC0 RPG SFX
+- NenadSimic：Muffled Distant Explosion
