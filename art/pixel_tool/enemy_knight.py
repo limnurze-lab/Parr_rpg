@@ -10,7 +10,7 @@ KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou') else 'omo'
 if KIND in('ren','mou'):F['idle']=[('km_attack_thrust',x) for x in(.05,.12,.2,.28,.2,.12)]
 if KIND=='gen':F['idle']=[('km_rising_cut',x) for x in(.05,.15,.25,.35,.25,.15)]
 if KIND=='kisi':F['idle']=[('km_idle_combat',x) for x in(0,.7,1.4,2.1,1.4,.7)]
-N=224;COLS=8;SS=3;SPAN=3.46     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
+N=224 if KIND=='mou' else 320 if KIND!='ren' else 264;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
 R_=lambda *a:np.array([[int(h[k:k+2],16) for k in(0,2,4)] for h in a],float)
 # 種類ごとの色(暗→明の6段): 鉄, 錆や飾り, 下の布, 着せた布
 PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b16','341d26','5e342e','8e563a','c08858','e8c492'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c')),
@@ -20,8 +20,8 @@ PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b
  kisi=(R_('09080f','17151f','2b2833','484450','7c7680','cfc6b8'),R_('1a0f12','48290f','825018','b98228','e0b450','fbe8a0'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0a0f1c','131f36','1e3350','2e4c6c','4a6f8a','7898a8')))
 IRON,RUST,CLOTH,DRESS=PAL[KIND]
 # 種類ごとの体つき(布 cape/robe/mantle/veil/scarf/tail/loin は質感が合わないので今は着せない)
-BODY=dict(omo=dict(sword=1.42,bones=dict(pauldron_l=1.32,pauldron_r=1.32,hand_l=1.16,hand_r=1.16,head=1.04)),
- ren=dict(sword=.98,dual=1,hide=['Knight_Skirt'],bones=dict(pauldron_l=.01,pauldron_r=.01,hand_l=1.1,hand_r=1.1)),
+BODY=dict(omo=dict(sword=1.42,blade=dict(json='dk/bl_heavy.json',len=1.02,wide=2.1,grip=1.7,thick=1.7,bevel=.4,two=1),bones=dict(pauldron_l=1.32,pauldron_r=1.32,hand_l=1.16,hand_r=1.16,head=1.04)),
+ ren=dict(sword=.98,blade=dict(json='dk/bl_dao.json',len=1.12,wide=2.5,grip=1.4,thick=1.8,bevel=.75),dual=1,hide=['Knight_Skirt'],bones=dict(pauldron_l=.01,pauldron_r=.01,hand_l=1.1,hand_r=1.1)),
  gen=dict(sword=1.45,thin=[.72,1,1],bones=dict(pauldron_l=1.45,pauldron_r=.01,hand_l=1.05,hand_r=1.05)),
  mou=dict(sword=.9,dual=1,hunch=24),     # 亡者(Meshyで作った体)。体のGLBは list の最後から2番目に渡す
  kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['crown']))
@@ -43,13 +43,13 @@ def paint(D,k):
     l=col@[.3,.59,.11];det=np.clip((l-blur(l,3))/40,-1,1)
     L=np.array([-.52,.62,.58]);L/=np.linalg.norm(L);H=L+[0,0,1];H/=np.linalg.norm(H)
     dif=V@L;sp=np.clip(V@H,0,1)**14;rim=np.clip(V@np.array([.85,.25,-.25]),0,1)
-    sword=idm>240;v=.06+.50*np.clip(dif,-.1,1)+.42*sp**1.6+.10*det;v=np.where(sword,v+.16,v);v=np.where((idm>195)&(idm<215),.12+.62*np.clip(dif*.5+.5,0,1)+.05*sp,v)
+    sword=idm>240;v=.06+.50*np.clip(dif,-.1,1)+.42*sp**1.6+.10*det;v=np.where(sword,v+.16+(.30*np.clip((l-blur(l,2))/22,-1,1) if BODY[KIND].get('blade') else 0),v);v=np.where((idm>195)&(idm<215),.12+.62*np.clip(dif*.5+.5,0,1)+.05*sp,v)
     y=(np.arange(N)[:,None]/N);v-=.10*np.clip((y-.52)/.3,0,1)     # 足元ほど暗くして、床になじませる
     if KIND=='mou':ll=blur(l,1);v=v+np.where(sword,0,np.where(ll>TH[0],.17,.03))+np.where((ll>140)&~sword,.1,0)     # 骨の肌と包帯は明るく
     lv=np.clip(np.floor(v*6.2),0,5).astype(int)
     for _ in range(3):     # 1ドットだけの点々を消す
         P=np.pad(lv,1,'edge');nb=np.stack([P[:-2,1:-1],P[2:,1:-1],P[1:-1,:-2],P[1:-1,2:]]);al=(nb!=lv).all(0);lv=np.where(al,np.sort(nb,0)[1],lv)
-    sat=blur(col[...,0]-col[...,2],2);wear=(idm>195)&(idm<215);gold=(idm>218)&(idm<235);rust=((blur(sat,2)>RT)&~sword&~wear)|gold;dark=(blur(l,2)<30)&~wear&~gold
+    sat=blur(col[...,0]-col[...,2],2);wear=(idm>195)&(idm<215);gold=(idm>218)&(idm<235);rust=((blur(sat,2)>RT)&~sword&~wear)|gold;rust|=sword&(blur(sat,1)>16)&bool(BODY[KIND].get('blade'));dark=(blur(l,2)<30)&~wear&~gold
     o=np.where(rust[...,None],RUST[lv],np.where((dark&~sword)[...,None],CLOTH[lv],IRON[lv]));o=np.where(wear[...,None],DRESS[lv],o)
     if KIND=='mou':     # 亡者: 元の色から 鉄・革・布・骨の肌 を見分ける(包帯は肌より一段明るく)
         cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);sk=(ll>TH[0])&~sword;gr=(cg-(cr+cb)/2>TH[1])&~sk&~sword;br=(cr-cb>TH[2])&~gr&~sk&~sword
@@ -72,4 +72,4 @@ elif __name__=='__main__':
         for i in range(len(f)):
             a,b=f[i-1],f[i];j=2 if a[3]+b[3]<a[6]+b[6] else 5;R.append([round(((a[j]-a[0])-(b[j]-b[0]))*1.5,3),round(((a[j+2]-a[1])-(b[j+2]-b[1]))*1.5,3),j//5])
         mv[k]=R;print(k,[round(sum(r[c] for r in R),2) for c in(0,1)],R)
-    json.dump(dict(m=mv,a=A,p=P,cols=COLS,rows=-(-n//COLS)),open(O+'.json','w'));print(n,W.size)
+    json.dump(dict(m=mv,a=A,p=P,n=N,cols=COLS,rows=-(-n//COLS)),open(O+'.json','w'));print(n,W.size)

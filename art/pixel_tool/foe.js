@@ -10,7 +10,7 @@ const BF=.335;     // 絵の下から何割の所に敵が立つか
 // 重装の騎士: 3Dの騎士から描き出したコマを、敵の位置に立てた板へ貼る。判定やタイミングは変えない
 for(const k in ORDER){const f=ORDER[k],t=f.tx=new THREE.Texture(),m=new Image();m.onload=()=>{t.image=m;t.needsUpdate=true};m.src=f.src;t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false}
 let FOE=ORDER.omo;     // いま戦っている敵の絵(騎士団: omo重装 ren連撃 gen幻惑 kisi精鋭)
-const KC=224,KG=.843,KR={on:false,x:0,y:0,w:0,h:0,p:[0,0,0]};     // 1マスのドット数(粗いドットで)、足元の高さ、画面上の置き場所
+const KC=()=>FOE.n||224,KG=()=>.5+.343*224/KC(),KR={on:false,x:0,y:0,w:0,h:0,p:[0,0,0]};     // 1マスのドット数(粗いドットで)、足元の高さ、画面上の置き場所
 const KS=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:'#05030f',transparent:true,opacity:.6,depthWrite:false,fog:false}));KS.rotation.x=-Math.PI/2;KS.scale.set(1,.5,1);KS.visible=false;S.add(KS);BACK.add(KS);
 let kst='',kt=0,kf=0,kflip=1,krec=9;
 // 置き場所。絵のコマが変わる瞬間だけ動かし、足が着いている間は動かさない
@@ -32,12 +32,12 @@ if(KP.foe!==foe){KP.foe=foe;KP.x=0;KP.z=-2.9;KP.o=0;KP.w=null;KP.rest=.6}KP.dt=d
 const key=n+i;if(KP.f!==key){KP.f=key;const cut=n==='cut'||n==='redcut';
 if(M){const bk=n==='side'&&KP.d<0,q=M[bk?(i+1)%M.length:i],p=M[(i+M.length-1)%M.length],s=bk?-1:1;KP.x+=q[0]*s;KP.z+=q[1]*s;if(q[2]!==p[2])puff(3,.5,q[2]?.2:-.2)}
 if(cut||n==='up'||n==='redup'||n==='kneel'||n==='raise_')KP.x+=(.02-KP.x)*.6;     // 構える時に中央へ踏み直す(武器を画面に収める)
-const w=n==='kneel'?.62:n==='death'?.35:cut||n==='rec'?.5*(.5-FOE.p[FOE.a[cut?n:'cut'].at(-2)][0])*5.1*kflip+.1:0;KP.o+=(w-KP.o)*(cut?.6:.5);if(Math.abs(w-KP.o)<.04)KP.o=w;
+const w=n==='kneel'?.62:n==='death'?.35:cut||n==='rec'?.5*(.5-FOE.p[FOE.a[cut?n:'cut'].at(-2)][0])*5.1*KC()/224*kflip+.1:0;KP.o+=(w-KP.o)*(cut?.6:.5);if(Math.abs(w-KP.o)<.04)KP.o=w;
 if(cut){const s=clamp(-1.5-KP.z,0,.3);KP.z+=s;if(i===(n==='cut'?1:3))puff(9,1.2)}else if(n==='hit'&&i<3){KP.z=Math.max(Math.min(-2.9,KP.z),KP.z-.17);puff(4,.8)}else if(n==='kneel'&&i===2||n==='death'&&i===5)puff(12,1.3)}
 KR.k=SP==='kisi'?1.125:1;KR.p=[KP.x+KP.o,0,KP.z];KS.position.set(KP.x+KP.o,.02,KP.z);
 for(let i=DU.length;i--;){const d=DU[i];d.t+=dt;if(d.t>.5)DU.splice(i,1);else{d.x+=d.v*dt*(1-d.t*2);d.h+=dt*.35}}}
 // ぼかさない粗いドットで置く。大きさは段階で変え、ドットの並びを崩さない
-function drawFoe(){if(!KR.on)return;const[x,y,z]=KR.p,a=pr3(x,0,z),b=pr3(x,1,z);let K=(b[1]-a[1])*rh/64.7*1.0*KR.k;K=Math.abs(K-1)<.09?1:Math.round(K*16)/16;const w=Math.round(KC*K*1.5/ZZ),x0=Math.round(a[0]*rw/ZZ-w/2),y0=Math.round(a[1]*rh/ZZ-w*(1-KG));KR.w=w*ZZ;KR.x=x0*ZZ;KR.y=rh-(y0+w)*ZZ;
+function drawFoe(){if(!KR.on)return;const[x,y,z]=KR.p,a=pr3(x,0,z),b=pr3(x,1,z);let K=(b[1]-a[1])*rh/64.7*1.0*KR.k;K=Math.abs(K-1)<.09?1:Math.round(K*16)/16;const w=Math.round(KC()*K*1.5/ZZ),x0=Math.round(a[0]*rw/ZZ-w/2),y0=Math.round(a[1]*rh/ZZ-w*(1-KG()));KR.w=w*ZZ;KR.x=x0*ZZ;KR.y=rh-(y0+w)*ZZ;
 const U=hm.uniforms,c=kf%FOE.cols,r=Math.floor(kf/FOE.cols);U.t.value=FOE.tx;U.r.value.set((c+(kflip<0?1:0))/FOE.cols,1-(r+1)/FOE.rows,kflip/FOE.cols,1/FOE.rows);
 if((cur==='strike'||cur.startsWith('hiji'))&&t<stun&&kt<.25&&Math.floor(TT*24)%2)U.k.value.set(1,.92,.85,.7);else if(fin&&fin.s<2)U.k.value.set(.03,.02,.08,.5);else U.k.value.set(.2,.15,.42,.10);     // うっすら場の色を混ぜる
 hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam)}
