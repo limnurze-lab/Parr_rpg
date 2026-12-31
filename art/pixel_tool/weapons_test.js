@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),D=process.argv[2];
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('**/three.min.js',r=>r.fulfill({path:D+'three/package/build/three.min.js',contentType:'text/javascript'}));
 await p.goto('file://'+D+'mo/buki.html');await p.waitForTimeout(800);await p.screenshot({path:D+'b_menu.png'});
-await p.click('[data-id=katana]');await p.click('#ok');await p.waitForTimeout(200);await p.screenshot({path:D+'b_perk.png'});await p.click('#ok');await p.waitForTimeout(1500);
+await p.click('[data-m=rush]');await p.click('[data-id=katana]');await p.click('#ok');await p.waitForTimeout(200);await p.screenshot({path:D+'b_perk.png'});await p.click('#ok');await p.waitForTimeout(1500);
 console.log('UI出撃',await p.evaluate(()=>[scene,W,pk,no]));
 const out=await p.evaluate(()=>{window.__stopLoop=1;const o=[],ok=(n,c,x)=>o.push((c?'ok  ':'FAIL')+' '+n+(x!==undefined?' '+JSON.stringify(x):''));
 const ev=(ty,x)=>dispatchEvent(new PointerEvent(ty,{clientX:x,cancelable:true}));
@@ -59,5 +59,16 @@ opn('katana','none',{rai:1});adv(.05);press();f=fl[0];adv(f[0]-t+.05);lift();ok(
 opn('taiken','none',{shi:1});curse=6;press();adv(.7);lift();ok('死神 8つで弾ける',curse===0&&ehp===1000-18-18,[curse,ehp]);
 set('taiken','none');ehp=foe.max=20;foe.pz=1000;openUp();press();adv(1.1);lift();ok('削り切りで撃破',dead>0&&ehp===0);
 set('taiken','none');hp=30;hurt('x');ok('体力3割以上は一撃で倒れない',hp===2||hp===1,hp);hp=20;chain.hit=t-.3;adv(.02);ok('敗北',scene==='over',hp);
-safe=true;set('taiken','none');hp=5;hurt('x');ok('練習',hp===1);safe=false;return o});console.log(out.join('\n'));
+safe=true;set('taiken','none');hp=5;hurt('x');ok('練習',hp===1);safe=false;// 予知の図
+let er1=0,er2=0,er3=0,er4=0,kq=0;for(let i=0;i<2000;i++){const m=makeMap();m.e.forEach((s,d)=>{for(const[a,b]of s){if(!(a in m.ty[d])||!(b in m.ty[d+1])||Math.abs(a-b)>1)er1++;for(const[c,x]of s)if((a-c)*(b-x)<0)er2++;if(m.ty[d][a]==='shizu'&&m.ty[d+1][b]==='shizu')er3++}for(const c of Object.keys(m.ty[d]))if(!s.some(q=>q[0]==c))er1++;for(const c of Object.keys(m.ty[d+1]))if(!s.some(q=>q[1]==c))er1++});
+if(m.ty.some(x=>Object.keys(x).length<2))er1++;if(Object.values(m.ty[0]).some(x=>x!=='osou')||Object.values(m.ty[1]).includes('kyou')||Object.values(m.ty[5]).filter(x=>x==='shizu').length!==1)er4++}ok('図2000枚: 行き止まりなし・交差なし・静かな夜は続かない・日ごとの決まり',!(er1+er2+er3+er4),[er1,er2,er3,er4]);
+mode='week';begin('taiken','none');ok('1週間 図から始まる',scene==='map'&&run.day===0);enter(opts()[0]);ok('襲撃が始まる',scene==='fight'&&list.length===1);
+harm(999);adv(1.6);ok('勝つと権能',scene==='rest'&&$('panel').className==='p god');document.querySelector('#panel .card').click();ok('次の日へ',run.day===1&&scene==='map'&&Object.values(god)[0]===1);
+run.day=4;run.pos=Object.keys(run.map.ty[3])[0]|0;run.map.ty[4]={0:'osou',1:'osou',2:'osou'};enter(1);ok('5日目の襲撃は3体',list.length===3);for(let i=0;i<3;i++){harm(999);adv(1.6)}ok('3体で1回だけ権能',scene==='rest');
+run.day=2;run.map.ty[2]={1:'kyou'};enter(1);ok('強襲は型どおり',chain.pt&&chain.n===chain.pt.length);harm(999);adv(1.6);document.querySelector('[data-id=pow]').click();ok('鍛える',buf.pow===1.15);
+run.day=3;run.map.ty[3]={1:'shizu'};hp=40;enter(1);document.querySelector('[data-id=heal]').click();ok('休む +45',hp===85,hp);
+run.day=1;run.map.ty[1]={1:'kin'};enter(1);const g0=JSON.stringify(god);document.querySelector('[data-id=no]').click();ok('禁忌は断れる',JSON.stringify(god)===g0&&run.day===2);
+run.day=6;ok('7日目は主',opts().join()==='1');enter(1);ok('主が来る',foe.k==='nushi');gauge(9999);press(200);adv(.7);lift();adv(2);ok('主は決め技1回では倒れず本気に',ehp===215&&foe.ph===1&&scene==='fight',[ehp,foe.ph]);newChain(.1);ok('本気の型',TY.nushi.pat2.includes(chain.pt));
+let same=0;for(let i=0;i<200;i++){newChain(.1);if(chain.pt===TY.nushi.pat2[1]){const a=chain.dir;chain.i=1;atk(.9,.08);if(chain.dir===a)same++}}ok('赤の三連は左右交互',same===0);
+gauge(9999);press(200);adv(.7);lift();adv(2.8);ok('主を倒して1週間',scene==='win',[scene,ehp]);mode='rush';return o});console.log(out.join('\n'));
 console.log('errors',errs);await b.close()})()

@@ -9,7 +9,7 @@ W=['taiken','katana','kama'];hero={}
 for w in W:
     a,d=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+open(H+'/weapons.js',encoding='utf-8').read()
+js=f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//WEEK',open(H+'/week.js',encoding='utf-8').read())
 h=h[:i]+js+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
@@ -42,6 +42,14 @@ css='''#fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixel
 #panel .row{display:flex;gap:10px;margin-top:6px}#panel .row button{flex:1}#panel .go{background:#ff4d8d;border-color:#ff4d8d;color:#1a0712;font-weight:800}
 #panel .chk{padding:10px 2px;display:flex;gap:10px;align-items:center}#panel .chk input{width:22px;height:22px;accent-color:#ff4d8d}
 #panel dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:8px 0;font-variant-numeric:tabular-nums}#panel dt{color:#c9cbe8}#panel dd{margin:0;font-weight:700}
+#panel .seg button.on{border-color:#ffd23f;background:#3a3f7a}#panel button:disabled:not(.nd){opacity:.45}
+#panel .mh{display:flex;justify-content:space-between;align-items:baseline}#panel .mh span{color:#7dffb0;font-weight:700;font-variant-numeric:tabular-nums}
+#panel .map{position:relative;height:clamp(400px,58vh,540px);margin:0 0 4px}#panel .map svg{position:absolute;inset:0;width:100%;height:100%}#panel .map line{stroke:#5a60a8;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:3 6}
+#panel .map .can{stroke:#ffd23f;stroke-dasharray:none;stroke-width:3}#panel .map .did{stroke:#fff;stroke-dasharray:none;stroke-width:3}
+#panel .map em{position:absolute;left:0;transform:translateY(-50%);font:13px system-ui,sans-serif;color:#9da2d6}#panel .map em.now{color:#ffd23f;font-weight:700}
+#panel .nd{position:absolute;width:48px;min-height:48px;height:48px;padding:0;margin:-24px 0 0 -24px;background:none;border:0;display:grid;place-items:center;opacity:1}#panel .nd span{width:36px;height:36px;display:grid;place-items:center;background:#1d2048;border:2px solid color-mix(in srgb,var(--c) 60%,#1d2048);color:color-mix(in srgb,var(--c) 75%,#1d2048);font-weight:800;font-size:17px;box-sizing:border-box}
+#panel .nd.big span{width:52px;height:46px;font-size:22px}#panel .nd.can span{border-color:var(--c);color:var(--c);box-shadow:0 0 0 3px #12142b,0 0 0 5px #ffd23f}#panel .nd.sel span{background:var(--c);color:#12142b}#panel .nd.did span{background:#fff;border-color:#fff;color:#12142b}
+#panel .info{min-height:3.2em;margin:0;color:#fff;line-height:1.6}#panel .have{font-size:13px;margin:0}#panel.map{background:#12142b}
 @media (max-height:700px){#panel .card{padding:9px 14px}#panel{gap:7px}}
 </style>'''
 h=one('</style>',css,h)
