@@ -36,12 +36,6 @@ def par(m,i,just):     # パリィ: 鉄が弾ける当たり → 鉄板の鳴り
     if just:y=mix(y,hall(y[:int(.3*SR)],.3,4500,.28,1.3,int(m*100)),g=1)
     else:y=y[:int(.34*SR)];y[-1500:]*=np.linspace(1,0,1500)
     w=np.fft.rfftfreq(len(y),1/SR);y=np.fft.irfft(np.fft.rfft(y)*(w**2/(w**2+220**2)),len(y));y=np.tanh(y/np.abs(y).max()*1.6);return y/np.abs(y).max()*(.95 if just else .6)
-def jus(kind,m,i):     # JUSTの候補。GOODの音を土台に、足すものを変える
-    b=par(m,i,0)/.6;sd=int(m*100)
-    if kind=='B':L=[b,par(m*.8,i,0)/.6*.8,one('p','04',.35),plate(430*m,.13,.6,sd)*.4]     # 太い: 1段低い同じ音を重ね、短く切る
-    if kind=='C':L=[b,lp(one('b','13',.8,at=.03,rate=.9),4000),lp(one('sw','8',.6,at=.02,rate=.9*m,end=.5),6000),hall(b,.38,3500,.45,1.4,sd)]     # 弾き飛ばす: 外へ抜ける風と、広い響き
-    if kind=='D':L=[b,plate(1240*m,.4,1.2,sd)*.45,hall(b,.25,6000,.2,1.1,sd)]     # 澄む: 高い鳴りが残る
-    y=np.tanh(mix(*L,g=1)*1.6);return y/np.abs(y).max()*.95
 def fon(m,sd,n=.34):     # 回避: フォン。風の音の高さが、すっと上がって抜ける
     N=int(n*SR);t=np.arange(N)/N;f=m*(330+620*np.sin(np.pi*np.minimum(1,t*1.15))**1.5);x=np.random.default_rng(sd).normal(size=N);y=np.zeros(N);a=b=0.
     for k in range(N):c=2*np.sin(np.pi*f[k]/SR);h=x[k]-a-.22*b;b+=c*h;a+=c*b;y[k]=b
@@ -51,7 +45,7 @@ def slow(m):     # JUST回避に足す音: 低くひと押し、澄んだ響き�
     be=sum(a*np.sin(2*np.pi*m*g*(1+.0025*np.sin(2*np.pi*5*t+k))*t)*np.exp(-t/d) for k,(g,a,d) in enumerate(((1175,1,.3),(1760,.7,.26),(2349,.4,.2),(3520,.2,.14))))*np.minimum(1,t/.012)
     be/=np.abs(be).max();return .5*lo+.42*be+hall(be[:int(.3*SR)],.35,5200,.28,1.1,7)
 P=dict(
- just=[par(1,'1',1),par(.94,'4',1),par(1.06,'9',1)],good=[par(1.25,'1',0),par(1.18,'4',0),par(1.32,'9',0)],
+ good=[par(1.25,'1',0),par(1.18,'4',0),par(1.32,'9',0)],
  dodge=[fon(1,1)*.62,fon(1.08,2)*.62,fon(.94,3)*.62],dodgeJ=[mix(fon(m,k,.42)*.8,np.r_[np.zeros(int(.05*SR)),slow(m)],g=.85) for m,k in((1,4),(1.06,5))],
  punch=[mix(one('p','01',.9,end=.26),one('f','hit_05',.35),g=.7),mix(one('p','05',.9,end=.26),one('f','hit_09',.35),g=.7),mix(one('p','04',.9,end=.26),one('x','hit_03',.35),g=.7)],
  kick=[mix(one('h','10',.8,end=.35),one('p','03',.9),one('x','hit_02',.5),g=.9),mix(one('h','15',.8,end=.35),one('p','02',.9),one('x','hit_01',.5),g=.9)],
@@ -65,9 +59,7 @@ P=dict(
  mark=[mix(one('r','blade_01',.9),one('x','glass_06',.3),g=.45)],ui=[mix(one('x','switch_02',1,end=.12),g=.4)],boss=[mix(one('x','thunder_01',1,end=3),one('d','Explosion',.6,end=2),g=.9)])
 for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
 P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
-for k in'BCD':P['just'+k]=[jus(k,1,'1'),jus(k,.95,'4'),jus(k,1.05,'9')]
-P['justE']=[one('l','lab1',.95)]     # 効果音ラボの音をそのまま(素材はリポジトリに置かない)
-P['justF']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # 当たりにGOODの音を重ねる
+P['just']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # JUST: 効果音ラボの重い弾き音(素材はリポジトリに置かない)の頭に、GOODの当たりを重ねる
 def mp3(x):     # 頭の無音は読み込んだ側で切る
     return base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','96k','-write_xing','0','-f','mp3','-'],input=np.clip(x,-1,1).astype('<f4').tobytes(),capture_output=True,check=True).stdout).decode()
 o={k:[mp3(x) for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))
