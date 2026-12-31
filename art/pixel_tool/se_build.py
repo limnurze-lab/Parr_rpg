@@ -2,7 +2,7 @@
 # 素材はCC0(OpenGameArt)。_o の付く音だけ、作者自作の音を混ぜた版。素材そのものはこのリポジトリに置かない
 import sys,subprocess,json,base64,glob,numpy as np
 SRC,OUT=sys.argv[1:3];SR=32000
-A={'cl':'20-sword*/sword_clash.%s.ogg','sw':'20-sword*/sword - StarNinjas/sword.%s.ogg','im':'10-impact*/impact.%s.ogg','h':'37-hits*/hits/hit%s.mp3.flac','p':'punch/*/qubodupPunch%s.flac','b':'swish-bamboo*/**/swosh-%s.flac','x':'100-cc0-sfx-2/**/sfx100v2_%s.ogg','r':'80-cc0*/**/%s.ogg','f':'75-cc0*/**/bfh1_%s.ogg','m':'magic*/magical_%s.ogg','d':'muffled*/*%s.wav','o':'own/*%s.wav'}
+A={'cl':'20-sword*/sword_clash.%s.ogg','sw':'20-sword*/sword - StarNinjas/sword.%s.ogg','im':'10-impact*/impact.%s.ogg','h':'37-hits*/hits/hit%s.mp3.flac','p':'punch/*/qubodupPunch%s.flac','b':'swish-bamboo*/**/swosh-%s.flac','x':'100-cc0-sfx-2/**/sfx100v2_%s.ogg','r':'80-cc0*/**/%s.ogg','f':'75-cc0*/**/bfh1_%s.ogg','m':'magic*/magical_%s.ogg','d':'muffled*/*%s.wav','o':'own/*%s.wav','l':'lab/%s.mp3'}
 C={}
 def load(k,n):
     if (k,n) not in C:
@@ -66,6 +66,8 @@ P=dict(
 for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
 P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
 for k in'BCD':P['just'+k]=[jus(k,1,'1'),jus(k,.95,'4'),jus(k,1.05,'9')]
+P['justE']=[one('l','lab1',.95)]     # 効果音ラボの音をそのまま(素材はリポジトリに置かない)
+P['justF']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # 当たりにGOODの音を重ねる
 def mp3(x):     # 頭の無音は読み込んだ側で切る
     return base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','96k','-write_xing','0','-f','mp3','-'],input=np.clip(x,-1,1).astype('<f4').tobytes(),capture_output=True,check=True).stdout).decode()
 o={k:[mp3(x) for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))

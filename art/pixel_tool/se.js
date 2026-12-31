@@ -1,5 +1,5 @@
 // ---- 効果音: 組んだ音(SED)を鳴らす。切ってある時と、まだ音が使えない時は false を返し、前の電子音に任せる
-let seJ='',seOn=true,seOwn=true,seM=null;const seL={},seB={};
+let seJ='E',seOn=true,seOwn=true,seM=null;const seL={},seB={};
 {const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(OC)try{const o=new OC(1,1,44100);for(const k in SED)SED[k].forEach((s,i)=>{const b=atob(s),u=new Uint8Array(b.length);for(let j=0;j<u.length;j++)u[j]=b.charCodeAt(j);     // 始まる前に、裏で読み込んでおく
 const p=o.decodeAudioData(u.buffer,B=>{const d=B.getChannelData(0);let h=0;while(h<d.length&&Math.abs(d[h])<.004)h++;(seB[k]=seB[k]||[])[i]={B,h:Math.max(0,h/B.sampleRate-.001)}},()=>{});if(p&&p.catch)p.catch(()=>{})})}catch(e){}}
 function se(k,v=1,r=1,at=0){if(!seOn||!ac)return false;if(!seM){seM=ac.createDynamicsCompressor();seM.threshold.value=-10;seM.ratio.value=6;seM.attack.value=.002;seM.release.value=.12;seM.connect(ac.destination)}     // 重なっても割れないように抑える
