@@ -10,7 +10,7 @@ const ev=(ty,x)=>dispatchEvent(new PointerEvent(ty,{clientX:x,cancelable:true}))
 const adv=s=>{stop=0;for(let i=0;i<Math.round(s*200);i++){stop=0;step(.005)}};
 const set=(w,q,g={},left=0,red=false,dir=1,n=1)=>{begin(w,q);god=g;foe.max=foe.pz=1000;ehp=1000;br=0;lock=0;held=false;down=null;chain={n,i:0,clean:true,just:0,par:0,red,dir,dur:1,hit:t+left};fx.length=0};
 const opn=(w,q,g)=>{set(w,q,g);openUp()};
-for(const w of['taiken','katana','kama']){set(w,'none',{},.05);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' JUST→隙',br===14&&!!op&&op.D===1.2);ev('pointerup',200);ok(w+' すぐ離しても空振りしない',!!op&&ehp===1000);
+for(const w of['taiken','katana','kama','ken']){set(w,'none',{},.05);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' JUST→隙',br===14&&!!op&&op.D===1.2);ev('pointerup',200);ok(w+' すぐ離しても空振りしない',!!op&&ehp===1000);
 set(w,'none',{},.13);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' GOOD +8',br===8);ev('pointerup',200);
 set(w,'none',{},.2);ev('pointerdown',200);ev('pointermove',160);ok(w+' 白スワイプ回避 ゲージなし',br===0&&!!op);ev('pointerup',160);ok(w+' 刻印',seals===(w==='kama'?1:0));
 set(w,'none',{},.03,true,1);ev('pointerdown',200);ev('pointermove',240);ok(w+' 赤JUST +15',br===15);ev('pointerup',240);
@@ -53,6 +53,18 @@ set('kama','mai',{},.03);press(200);lift();ok('死の舞 JUSTで刻印',seals===
 set('taiken','none',{rai:1},.03);press(200);ok('雷神 JUSTで落雷',ehp===993,ehp);lift();
 opn('taiken','none',{fudo:1});press();adv(1.25);ok('不動 斬られても溜めが続く・半減',ch!==null&&!!op&&hp===86,hp);adv(.8);lift();ok('不動 そのまま粉砕',ehp===974&&hp===86,[ehp,hp]);
 opn('katana','none',{fudo:1});press();adv(1.25);ok('不動+刀 光が引き直される',fl&&fl.length===1&&fl[0][0]>t);ch=null;
+opn('ken','none');press(200);adv(.6);ok('拳 3発で6',ehp===994&&rn===3,[ehp,rn]);lift();ok('拳 締め12',ehp===982&&rn===0,ehp);
+opn('ken','none');press(200);adv(1.17);const g3=br;ok('拳 最大8発',rn===8&&ehp===984,[rn,ehp]);lift();ok('拳 刃合わせ22・ゲージ+10',ehp===962&&Math.abs(br-g3-43)<.01,[ehp,br-g3]);
+opn('ken','none');ev('pointerdown',200);adv(.5);ev('pointermove',230);ok('拳 少しの指ずれでは逃げない',ch!==null&&!!op);ev('pointermove',250);ok('拳 殴りながら逃げる',ch===null&&!op&&hp===100&&rn===0&&cur==='dodgeR');ev('pointerup',250);
+opn('ken','shin');press(200);adv(1);lift();const e4=ehp;adv(.5);ok('震脚 2度目',ehp<e4,[e4,ehp]);
+opn('ken','nai');press(200);adv(.6);lift();ok('内勁 21',ehp===973,ehp);
+set('ken','ren',{},.03);kc=100;press(200);lift();ok('連環 JUSTで2倍',kc===200,kc);hurt('x');ok('連環 被弾で0',kc===0);
+set('ken','ren');kc=1e9;kup(1);ok('連環 上限',kc===9999999&&kmul()===2,[kc,kmul()]);
+const an=[];for(let i=0;i<4;i++){set('ken','none',{},.03,false,1,4);chain.i=i;press(200);lift();an.push(cur)}ok('拳 払い→鉄山靠→最後は大きく',an[0].startsWith('parry')&&an[1].startsWith('kata')&&an[2].startsWith('kata')&&an[1]!==an[2]&&an[3]==='strike',an);
+set('ken','none',{},.03);press(200);lift();ok('拳 単発は手で払う',cur.startsWith('parry'),cur);
+set('ken','none');br=995;openUp();press(200);adv(.6);ok('拳 殴っている途中でひざまずく',!!knee&&ch===null&&hp===100);
+set('ken','none');ehp=5;openUp();press(200);adv(1);ok('拳 殴り切って撃破',dead>0&&ehp===0);lift();
+opn('ken','none',{fudo:1});press(200);adv(1.4);ok('不動+拳 斬られても殴り続ける',ch!==null&&rn===8&&hp===86,[rn,hp]);lift();
 opn('taiken','none',{hou:1});hp=50;press();adv(.7);lift();ok('豊穣',ehp===978&&hp===55,[ehp,hp]);
 opn('kama','none',{hou:1});seals=5;press();adv(.85);lift();ok('豊穣+大鎌 最後の1つが2倍',ehp===930,ehp);
 opn('katana','none',{rai:1});adv(.05);press();f=fl[0];adv(f[0]-t+.05);lift();ok('雷神 反撃では落ちない',ehp===974,ehp);

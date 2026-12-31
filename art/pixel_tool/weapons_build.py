@@ -1,13 +1,13 @@
 """使い方: python3 weapons_build.py 素材フォルダ 出力.html → 大剣・刀・大鎌を切り替えて遊べる試作を作る(本編は変えない)
-素材フォルダ: {taiken,katana,kama}.png(コマのアトラス) と .json([コマ番号, 時間])、cut_*.png(目元)"""
+素材フォルダ: {taiken,katana,kama,ken}.png(コマのアトラス) と .json([コマ番号, 時間])、cut_*.png(目元)"""
 import sys,os,re,base64,json
 D,O=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));h=open(H+'/../../index.html',encoding='utf-8').read()
 def one(a,b,s):
     assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
 b=lambda f:'data:image/png;base64,'+base64.b64encode(open(f'{D}/{f}.png','rb').read()).decode()
-W=['taiken','katana','kama'];hero={}
+W=['taiken','katana','kama','ken'];hero={}
 for w in W:
-    a,d=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w))
+    a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
 js=f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps(b("bg"))};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read())
 h=h[:i]+js+h[j:]
@@ -17,7 +17,7 @@ body='''<body>
 <canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
 <div class="ui" id="bot"><div id="own"></div><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
-<button id="quit">やめる</button><div id="panel" class="p"></div>
+<div id="kc"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
 css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
@@ -25,8 +25,9 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 #ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
 #tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}
 #cut{top:44%;padding:0;height:132px;background:linear-gradient(90deg,#0b0714,#1b1030 30%,#0b0714);border-block:3px solid var(--w,#fff);display:flex;align-items:center;justify-content:center;gap:18px;font-size:36px;overflow:hidden}
-#cut img{height:126px;image-rendering:pixelated}#cut.on{animation:cut .8s ease-out}
-#own{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:8px;--c:#ffd23f}#own.katana{--c:#ff9fc4}#own.kama{--c:#b79bff}
+#cut img{height:126px;width:48vw;max-width:252px;object-fit:cover;image-rendering:pixelated}#cut.on{animation:cut .8s ease-out}
+#own{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:8px;--c:#ffd23f}#own.katana{--c:#ff9fc4}#own.kama{--c:#b79bff}#own.ken{--c:#8fd0ff}#own.ken i{width:22px;height:11px}
+#kc{position:fixed;right:12px;top:36%;text-align:right;pointer-events:none;display:none;text-shadow:2px 2px 0 #171a33}#kc b{display:block;font:italic 900 54px/1 system-ui,sans-serif;color:#ffe296}#kc i{display:block;font:italic 800 18px system-ui,sans-serif;color:#fff;transform-origin:100% 50%;font-variant-numeric:tabular-nums}
 #own b{font-size:14px;margin-right:4px;text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}#own i{width:34px;height:12px;background:#171a33;border:2px solid #ffffff59;box-sizing:border-box;transform:skewX(-24deg)}
 #own.katana i{width:20px;height:20px;border-radius:50% 0;transform:rotate(45deg)}#own.kama i{width:15px;height:15px;transform:rotate(45deg)}#own .on{background:var(--c);border-color:#fff}
 #own.full b{color:var(--c);font-size:16px}#own.full .on{animation:own .5s steps(2) infinite}@keyframes own{50%{background:#fff}}
@@ -55,5 +56,5 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 </style>'''
 h=one('</style>',css,h)
 h=one('<title>パリィ手応えデモ</title>','<title>武器の手触り試作</title>',h)
-h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。大剣・刀・大鎌を選び、武器ごとに違う反撃の操作と、始めの権能、異界の神の権能の噛み合いを7体の敵で確かめる。スマホ縦画面向けのゲーム。">',h)
+h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。大剣・刀・大鎌・拳を選び、武器ごとに違う反撃の操作と、始めの権能、異界の神の権能の噛み合いを7体の敵で確かめる。スマホ縦画面向けのゲーム。">',h)
 open(O,'w',encoding='utf-8').write(h);print(len(h))

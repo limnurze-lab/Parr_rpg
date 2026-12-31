@@ -21,7 +21,7 @@ function kpose(lf,fake,act){const A=(n,i)=>[n,clamp(Math.floor(i),0,FOE.a[n].len
 if(dead||scene==='win'||fin&&fin.s===2){set('death');return A('death',kt/.13)}
 if(knee||fin){set('kneel');return A('kneel',kt/.09)}
 if(t<stun){set('hit');return A('hit',kt/.09)}
-if(op){const u=(t-op.t0)/op.D,l=op.t0+op.D-t;if(u<.4){set('hit');return A('hit',u/.4*5)}if(u<.62){set('idle');return A('idle',0)}set('raise');return l>.13?A('raise_',0):A('cut',(.13-l)/.13*3)}
+if(op){const u=(t-op.t0)/op.D,l=op.t0+op.D-t;if(W==='ken'&&ch!==null&&rn&&u<.62){set('hit');return A('hit',t-rt<.07?1+rn%2:3)}if(u<.4){set('hit');return A('hit',u/.4*5)}if(u<.62){set('idle');return A('idle',0)}set('raise');return l>.13?A('raise_',0):A('cut',(.13-l)/.13*3)}
 if(lf<9&&lf<chain.dur){krec=0;const g=chain.dur-lf;if(act){set('red');return lf>.15?A('redup',fake?1:g/.12):A('redcut',(.15-lf)/.15*4+.5)}set('up');return lf>.13?A('up',fake?2:g/Math.min(.5,(chain.dur-.13)*.7)*5):A('cut',(.13-lf)/.13*2.6)}
 if(krec<.36){set('rec');return A('rec',krec/.12)}set('idle');const r=lf<9?lf-chain.dur:9;     // にらみ合い: 間合いを足で取り直す
 if(!KP.w){KP.rest-=KP.dt;if(r>.45){if(KP.z<-2.5)KP.w='fwd';else if(KP.z>-1.75)KP.w='back';else if(KP.rest<=0&&r>1.1){KP.w='side';KP.d=KP.x>.1?-1:1}}if(KP.w){KP.i=KP.w==='side'?3:0;KP.c=0}}
