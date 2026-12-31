@@ -87,5 +87,9 @@ run.day=3;run.map.ty[3]={0:'osou',1:'shizu',2:'osou'};hp=40;enter(1);document.qu
 run.day=1;run.map.ty[1]={0:'osou',1:'kin',2:'osou'};enter(1);const g0=JSON.stringify(god);document.querySelector('[data-id=no]').click();ok('禁忌は断れる',JSON.stringify(god)===g0&&run.day===2);
 run.day=6;ok('7日目は主',opts().join()==='1');enter(1);ok('主が来る',foe.k==='nushi');gauge(9999);press(200);adv(.7);lift();adv(2);ok('主は決め技1回では倒れず本気に',ehp===215&&foe.ph===1&&scene==='fight',[ehp,foe.ph]);newChain(.1);ok('本気の型',TY.nushi.pat2.includes(chain.pt));
 let same=0;for(let i=0;i<200;i++){newChain(.1);if(chain.pt===TY.nushi.pat2[1]){const a=chain.dir;chain.i=1;atk(.9,.08);if(chain.dir===a)same++}}ok('赤の三連は左右交互',same===0);
-gauge(9999);press(200);adv(.7);lift();adv(2.8);ok('主を倒して1週間',scene==='win',[scene,ehp]);mode='rush';return o});console.log(out.join('\n'));
+gauge(9999);press(200);adv(.7);lift();adv(2.8);ok('主を倒して1週間',scene==='win',[scene,ehp]);mode='week';panel('menu');$('vgo').click();const bt=v=>document.querySelector(`#vw [data-v="${v}"]`).click();ok('連打を見る 始まる',scene==='fight'&&W==='ken'&&vw&&mode==='week'&&getComputedStyle($('top')).display==='none');
+const fr=n=>{for(let i=0;i<n;i++)frame(lastN+16.7)};const vs=new Set();for(let i=0;i<260;i++){fr(1);vs.add(vIdx())}ok('連打を見る 15コマが繰り返す',vs.size===15&&hp===mh&&ehp>9e5&&!knee,vs.size);
+bt('n-1');const q1=[];for(let i=0;i<16;i++){q1.push(vIdx());bt('f')}ok('コマ送り 1つずつ',q1.join()==='0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,0',q1.join());bt('b');bt('b');ok('コマ戻し',vIdx()===14,vIdx());const h0=vIdx();fr(60);ok('止めている間は動かない',vIdx()===h0);
+bt('n2');bt('s0.25');const v3_=new Set();for(let i=0;i<300;i++){fr(1);v3_.add(vIdx())}ok('1発だけ繰り返す',[...v3_].sort().join()==='6,7,8',[...v3_].join());press(200);lift();dodge(1);ok('見ている間は触っても変わらない',ch!==null&&op);
+$('quit').click();ok('やめるとメニューへ',scene==='menu'&&!vw&&!document.body.classList.contains('vw'));mode='rush';begin('ken','none');ok('そのあと普通に戦える',foe.max<1e4&&live());return o});console.log(out.join('\n'));
 console.log('errors',errs);await b.close()})()
