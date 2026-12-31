@@ -10,14 +10,14 @@ const ev=(ty,x)=>dispatchEvent(new PointerEvent(ty,{clientX:x,cancelable:true}))
 const adv=s=>{stop=0;for(let i=0;i<Math.round(s*200);i++){stop=0;step(.005)}};
 const set=(w,q,g={},left=0,red=false,dir=1,n=1)=>{begin(w,q);god=g;foe.max=foe.pz=1000;ehp=1000;br=0;lock=0;held=false;down=null;chain={n,i:0,clean:true,just:0,par:0,red,dir,dur:1,hit:t+left};fx.length=0};
 const opn=(w,q,g)=>{set(w,q,g);openUp()};
-for(const w of['taiken','katana','kama']){set(w,'none',{},.05);ev('pointerdown',200);ok(w+' JUST→隙',br===14&&!!op&&op.D===1.2);ev('pointerup',200);ok(w+' すぐ離しても空振りしない',!!op&&ehp===1000);
-set(w,'none',{},.13);ev('pointerdown',200);ok(w+' GOOD +8',br===8);ev('pointerup',200);
+for(const w of['taiken','katana','kama']){set(w,'none',{},.05);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' JUST→隙',br===14&&!!op&&op.D===1.2);ev('pointerup',200);ok(w+' すぐ離しても空振りしない',!!op&&ehp===1000);
+set(w,'none',{},.13);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' GOOD +8',br===8);ev('pointerup',200);
 set(w,'none',{},.2);ev('pointerdown',200);ev('pointermove',160);ok(w+' 白スワイプ回避 ゲージなし',br===0&&!!op);ev('pointerup',160);ok(w+' 刻印',seals===(w==='kama'?1:0));
 set(w,'none',{},.03,true,1);ev('pointerdown',200);ev('pointermove',240);ok(w+' 赤JUST +15',br===15);ev('pointerup',240);
 set(w,'none',{},.03,true,1);dodge(-1);ok(w+' 逆',lock>t&&!op);
 set(w,'none',{},.2);ev('pointerdown',200);ev('pointerup',200);ok(w+' 早押し硬直',lock>t&&!op);
 set(w,'none',{},0);adv(.3);ok(w+' 被弾',hp===72,hp);
-opn(w,'none');adv(1.15);ok(w+' 斬り返しは普通の攻撃になる',!op&&chain.free&&Math.abs(chain.hit-t-.05)<.02);ev('pointerdown',200);ok(w+' それをパリィ→隙1.2',!!op&&op.D===1.2);ev('pointerup',200);
+opn(w,'none');adv(1.15);ok(w+' 斬り返しは普通の攻撃になる',!op&&chain.free&&Math.abs(chain.hit-t-.05)<.02);ev('pointerdown',200);if(w==='kama')adv(.1);ok(w+' それをパリィ→隙1.2',!!op&&op.D===1.2);ev('pointerup',200);
 opn(w,'none');adv(.1);press(200);adv(1.15);ok(w+' 離し遅れは斬られる',hp===72&&ch===null&&!op,hp);lift();
 set(w,'none');gauge(1000);ok(w+' ひざまずき',!!knee);press(200);adv(.7);lift();ok(w+' 決め技開始',!!fin);adv(2.6);ok(w+' 決め技で撃破→神選択',scene==='god',[scene,ehp]);
 set(w,'none');gauge(1000);adv(2.05);ok(w+' 決め技の時間切れ',!knee&&br===500&&hp===100);
@@ -35,13 +35,17 @@ let bad=0,mis=0;for(let i=0;i<300;i++){opn('katana',i%2?'none':'miokuri');adv(rn
 opn('katana','miokuri');adv(.05);press();f=fl[1];adv(f[0]-t+.05);lift();ok('見送り 2度目42',ehp===958,ehp);
 opn('katana','shingan');chain.just=2;press();ok('心眼 光が延びる',Math.abs(fl[0][1]-.21)<.001);ch=null;
 opn('katana','hana');for(let i=0;i<3;i++){openUp();press();adv(fl[0][0]-t+.05);lift()}adv(.5);ok('花散らし 3枚で+40',ehp===1000-130&&petals===0,ehp);
+for(const l of[.15,.05,0,-.05,-.15])for(const d of[-1,1]){set('kama','none',{},l);ev('pointerdown',200);adv(.06);ev('pointermove',200+d*12);ok('大鎌 直前に触れて振ると回避 '+l,seals===1&&br===0&&stat.dodge===1&&hp===100&&!!op,[seals,br,hp]);ev('pointerup',200)}
+set('kama','none',{},.05);ev('pointerdown',200);adv(.03);ev('pointerup',203);ok('大鎌 タップは離した瞬間にパリィ',br===14&&seals===0,br);
+set('kama','none',{},-.15);ev('pointerdown',200);adv(.1);ok('大鎌 遅めの押しっぱなしもパリィ',br===8&&hp===100,[br,hp]);ev('pointerup',200);
+set('kama','none',{},.05);ev('pointerdown',200);adv(.5);ok('大鎌 パリィから押し続けて溜め',ch!==null&&stat.just===1);ev('pointerup',200);
 opn('kama','none');seals=5;press();adv(.4);lift();ok('大鎌 途中で2つ・残り3',ehp===970&&seals===3,[ehp,seals]);
 opn('kama','none');seals=5;press();adv(.85);lift();ok('大鎌 5つ60',ehp===940&&seals===0);
 opn('kama','none');seals=3;press();adv(1.25);ok('大鎌 遅れは刻印-1',seals===2&&hp===72);lift();
 set('kama','none');for(let i=0;i<9;i++)mark(1);ok('上限5',seals===5);set('kama','shukaku');for(let i=0;i<9;i++)mark(1);ok('大収穫 上限8',seals===8);
 openUp();press();adv(.85);lift();ok('大収穫 5つで跳ねる',ehp===924,ehp);
 opn('kama','kyumei');hp=50;seals=3;press();adv(.6);lift();ok('吸命 +9',hp===59,hp);
-set('kama','mai',{},.03);press(200);ok('死の舞 JUSTで刻印',seals===1);lift();
+set('kama','mai',{},.03);press(200);lift();ok('死の舞 JUSTで刻印',seals===1);lift();
 set('taiken','none',{rai:1},.03);press(200);ok('雷神 JUSTで落雷',ehp===993,ehp);lift();
 opn('taiken','none',{fudo:1});press();adv(1.25);ok('不動 斬られても溜めが続く・半減',ch!==null&&!!op&&hp===86,hp);adv(.8);lift();ok('不動 そのまま粉砕',ehp===968&&hp===86,[ehp,hp]);
 opn('katana','none',{fudo:1});press();adv(1.25);ok('不動+刀 光が引き直される',fl&&fl.length===1&&fl[0][0]>t);ch=null;

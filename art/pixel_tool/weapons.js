@@ -39,7 +39,7 @@ function struck(why){hurt(why);go('hit');if(!hp){scene='over';say('敗北',1e9);
 function parry(just){combo++;stat[just?'just':'good']++;chain.par++;if(just)chain.just++;stop=just?.16:.07;shake=just?.12:.05;zoom=just?1:.4;punch=just?1:0;flip^=1;go(flip?'parry':'parryB');burst(just?34:14,just?'#ffd23f':'#fff');$('fl').style.opacity=just?.5:.18;say((just?'JUST!':'GOOD')+(combo>1?' ×'+combo:''));beep(just?1800:900,.18);beep(just?2600:500,.3,'triangle');
 if(just&&pk==='mai')mark(1);if(lv('shi'))cursed(1);if(just)bolt();if(ehp>0&&!gauge(just?14:8))done()}
 function mark(n){const a=seals;seals=Math.min(capS(),seals+n);if(seals>a){fx.push({k:'mark',t:0,d:.35,i:seals-1});beep(520,.16,'triangle',.14)}}
-function dodge(dir){if(!live()||op||knee||t<lock&&!soft)return;soft=null;lock=0;const d=Math.abs(t-chain.hit);if(chain.red&&dir!==chain.dir){lock=t+.35;say('逆!',.4);beep(250,.1,'sine');return}
+function dodge(dir){if(!live()||op||knee||t<lock&&!soft)return;const soft0=soft;soft=null;lock=0;const d=soft0==='hold'?hold0:Math.abs(t-chain.hit);if(chain.red&&dir!==chain.dir){lock=t+.35;say('逆!',.4);beep(250,.1,'sine');return}
 if(d<.24){const p=d<.09;side=dir*1.1;go(dir>0?'dodgeR':'dodgeL');stat.dodge++;say(p?'JUST回避!':'回避');beep(700,.25,'triangle',.2);zoom=p?1:.4;stop=p?.14:.05;if(W==='kama')mark(1);if(chain.red&&p){bolt();if(ehp<=0||gauge(15))return}done()}else{lock=t+.35;beep(250,.1,'sine')}}
 // 反撃: 勝ち負けは離した瞬間に決まる
 function release(){if(ch===null)return;const h=t-ch;if(knee){finish(h>=FULL);return}if(!op){ch=null;return}
@@ -69,15 +69,19 @@ if(op){if(ch===null&&held&&t>op.t0+.25&&t<op.t0+op.D-.35)charge();   // 最後�
 if(t>=op.t0+op.D){if(ch!==null){slashed();return}   // 溜めていなければ、その斬りはいつものパリィと回避で受けられる
 }
 if(ch===null&&t>op.t0+op.D-.2){const e=op.t0+op.D;op=null;chain={n:1,i:0,clean:true,just:0,par:0};atk(.4,0,true);chain.hit=e;chain.dur=.4}return}
+if(soft==='hold'&&t>=softT){tapped();return}
 if(soft==='white'&&t>softT){soft=null;flip^=1;go('parry',.17);beep(300,.08,'sine')}
 if(t>chain.hit+.24)struck(chain.red?'武器と反対へ！':'被弾')}
 // ---- 入力
 const btn=e=>e.target&&e.target.closest&&e.target.closest('.p,button');
+let hold0=0;
+function tapped(){soft=null;down=null;if(live()&&!op&&!knee)parry(hold0<.075)}
 function press(x){held=true;if(!live())return;down=x===undefined?null:{x};if(knee){if(ch===null)charge();return}if(op){charge();return}
-if(t<lock)return;if(chain.red){if(chain.hit-t<chain.dur)soft='red';return}const d=Math.abs(t-chain.hit);if(d<.16){down=null;parry(d<.075)}else{lock=t+.3;soft='white';softT=t+.15}}
-function lift(){held=false;down=null;if(soft==='red')say('スワイプ!',.4),beep(300,.1,'sine');else if(soft&&live()){go('parry',.17);beep(300,.08,'sine')}soft=null;if(scene==='fight')release()}
+if(t<lock)return;if(chain.red){if(chain.hit-t<chain.dur)soft='red';return}const d=Math.abs(t-chain.hit);if(d<.16&&W==='kama'&&down){soft='hold';softT=t+.09;hold0=d;return}   // 大鎌は回避が主役: 触れてから0.09秒だけ、振るかどうかを待つ。判定は触れた時刻のまま
+if(d<.16){down=null;parry(d<.075)}else{lock=t+.3;soft='white';softT=t+.15}}
+function lift(){held=false;if(soft==='hold')tapped();down=null;if(soft==='red')say('スワイプ!',.4),beep(300,.1,'sine');else if(soft&&live()){go('parry',.17);beep(300,.08,'sine')}soft=null;if(scene==='fight')release()}
 addEventListener('pointerdown',e=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();if(btn(e))return;e.preventDefault();press(e.clientX)});
-addEventListener('pointermove',e=>{if(down&&Math.abs(e.clientX-down.x)>18){const d=Math.sign(e.clientX-down.x);down=null;if(!op&&!knee)dodge(d)}});
+addEventListener('pointermove',e=>{if(down&&Math.abs(e.clientX-down.x)>(W==='kama'?10:18)){const d=Math.sign(e.clientX-down.x);down=null;if(!op&&!knee)dodge(d)}});
 ['pointerup','pointercancel'].forEach(k=>addEventListener(k,e=>{if(!btn(e)||held)lift()}));
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space'){if(scene==='fight')press();e.preventDefault()}if(e.code==='ArrowLeft')dodge(-1);if(e.code==='ArrowRight')dodge(1)});addEventListener('keyup',e=>{if(e.code==='Space')lift()});
 addEventListener('blur',()=>{held=false;down=null});
