@@ -25,9 +25,9 @@ def aim(B,s,part,d,roll=0):     # 手足の1本を、体の外から見た向き
     for c in ch:B[ID[f'{s}_{c}']]=R@B[ID[f'{s}_{c}']]
 def hand(B,s,d,palm,curl=1.):     # 指の向き d, 手のひらの向き palm。curl 1=握り拳 0=開いた手
     g=1 if s=='L' else -1;h=ID[s+'_Hand'];d=u_(np.array(d,float));p=np.array(palm,float);p=u_(p-d*(p@d));a=u_(P0[ID[s+'_Middle1']]-P0[h]);n=np.array([0,-1.,0]);n=u_(n-a*(n@a));f=lambda x,y:np.stack([x,y,np.cross(x,y)],1);B[h]=f(d,p)@f(a,n).T
-    for x,sp in(('Index',6),('Middle',1),('Ring',-4),('Little',-9)):
+    for x,sp,lo in(('Index',7,.04),('Middle',1,.17),('Ring',-5,.31),('Little',-11,.40)):     # 開いた手は、小指へ行くほど軽く曲げて力を抜く
         q=B[h]@Ro.from_euler('y',-g*sp*(1-curl)*.8,degrees=True).as_matrix()
-        for i,z in((1,78),(2,95),(3,62)):q=q@Ro.from_euler('z',-g*(z*curl+5*(1-curl)),degrees=True).as_matrix();B[ID[f'{s}_{x}{i}']]=q
+        for i,z in((1,78),(2,95),(3,62)):q=q@Ro.from_euler('z',-g*(z*(curl+(1-curl)*lo)+4*(1-curl)),degrees=True).as_matrix();B[ID[f'{s}_{x}{i}']]=q
     for i,q in((1,(.90*g,-.35,.12)),(2,(.45*g,-.42,-.79)),(3,(-.1*g,-.05,-1.))):
         if i<3:a=P0[ID[f'{s}_Thumb{i+1}']]-P0[ID[f'{s}_Thumb{i}']]
         z=Ro.align_vectors([u_(np.array(q)*curl+u_(a)*(1-curl))],[u_(a)])[0].as_matrix();B[ID[f'{s}_Thumb{i}']]=B[h]@z
