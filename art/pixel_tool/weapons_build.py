@@ -16,7 +16,7 @@ body='''<body>
 <div class="ui" id="top"><small>敵の体力</small><div class="bar"><i id="eh" style="background:#9f7bff"></i></div><small>敵の体勢</small><div class="bar"><i id="br"></i></div><small style="color:#7dffb0">自分の体力</small><div class="bar"><i id="hp" style="background:#7dffb0"></i></div></div>
 <canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
-<div class="ui" id="bot"><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
+<div class="ui" id="bot"><div id="own"></div><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
 <button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
@@ -25,7 +25,11 @@ css='''#fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixel
 #tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}
 #cut{top:44%;padding:0;height:132px;background:linear-gradient(90deg,#0b0714,#1b1030 30%,#0b0714);border-block:3px solid var(--w,#fff);display:flex;align-items:center;justify-content:center;gap:18px;font-size:36px;overflow:hidden}
 #cut img{height:126px;image-rendering:pixelated}#cut.on{animation:cut .8s ease-out}
-#stock{font-weight:700;margin-bottom:6px;min-height:1.4em;text-shadow:1px 1px 0 #171a33}
+#own{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:8px;--c:#ffd23f}#own.katana{--c:#ff9fc4}#own.kama{--c:#b79bff}
+#own b{font-size:14px;margin-right:4px;text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}#own i{width:34px;height:12px;background:#171a33;border:2px solid #ffffff59;box-sizing:border-box;transform:skewX(-24deg)}
+#own.katana i{width:20px;height:20px;border-radius:50% 0;transform:rotate(45deg)}#own.kama i{width:15px;height:15px;transform:rotate(45deg)}#own .on{background:var(--c);border-color:#fff}
+#own.full b{color:var(--c);font-size:16px}#own.full .on{animation:own .5s steps(2) infinite}@keyframes own{50%{background:#fff}}
+#stock{font-size:13px;font-weight:700;margin-bottom:4px;min-height:1.4em;text-shadow:1px 1px 0 #171a33}
 .num{position:fixed;transform:translate(-50%,0);font:italic 900 24px system-ui,sans-serif;pointer-events:none;text-shadow:2px 2px 0 #171a33;animation:num .9s ease-out forwards;z-index:2}.num.big{font-size:42px}
 @keyframes num{0%{opacity:0;margin-top:10px;scale:1.5}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
 #quit{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:4;padding:10px 14px;background:#171a33cc;color:#fff;border:1px solid #8f7bff;font:13px system-ui,sans-serif}

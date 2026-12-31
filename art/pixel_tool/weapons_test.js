@@ -1,6 +1,6 @@
 // 論理テスト: node weapons_test.js 作業フォルダ/ (中に mo/buki.html と three/package/build/three.min.js)
 const {chromium}=require('playwright'),D=process.argv[2];
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('**/three.min.js',r=>r.fulfill({path:D+'three/package/build/three.min.js',contentType:'text/javascript'}));
 await p.goto('file://'+D+'mo/buki.html');await p.waitForTimeout(800);await p.screenshot({path:D+'b_menu.png'});
 await p.click('[data-id=katana]');await p.click('#ok');await p.waitForTimeout(200);await p.screenshot({path:D+'b_perk.png'});await p.click('#ok');await p.waitForTimeout(1500);
@@ -23,18 +23,22 @@ set(w,'none');gauge(1000);ok(w+' ひざまずき',!!knee);press(200);adv(.7);lif
 set(w,'none');gauge(1000);adv(2.05);ok(w+' 決め技の時間切れ',!knee&&br===500&&hp===100);
 set(w,'none');gauge(1000);press(200);adv(2.05);ok(w+' 溜めすぎ',!knee&&hp===72);lift()}
 opn('taiken','none');adv(.05);press();adv(.3);lift();ok('大剣 浅い7',ehp===993,ehp);
-opn('taiken','none');adv(.05);press();adv(.7);lift();ok('大剣 溜め22・無傷',ehp===978&&hp===100);ok('ゲージ=22/1000*1000*1.5',Math.abs(br-33)<.01,br);
-opn('taiken','none');adv(.05);press();adv(1.05);lift();ok('大剣 粉砕32',ehp===968&&!op,ehp);
-opn('taiken','funsai');let ds=[];for(let i=0;i<5;i++){ds.push(op.D);const e=op.t0+op.D;press();adv(e-t-.08);lift()}ok('粉砕の連続 1.2→.75',ds.join()==='1.2,1,0.85,0.75,0.75',ds);ok('  5回とも32',ehp===840,ehp);
-opn('taiken','chikusei');chain.par=3;adv(.05);press();adv(.2);lift();ok('蓄勢 浅くても重い',ehp===1000-19,ehp);
-opn('taiken','zankyo');adv(.05);press();adv(.7);lift();const e1=ehp;adv(.5);ok('残響 追撃',e1===978&&ehp===966,[e1,ehp]);
-opn('katana','none');adv(.05);press();let f=fl[0];adv(f[0]-t+.05);lift();ok('刀 光30',ehp===970);
-opn('katana','none');adv(.05);press();f=fl[0];adv(f[0]-t-.1);lift();ok('刀 早い7',ehp===993);
+opn('taiken','none');adv(.05);press();adv(.7);lift();ok('大剣 溜め18・無傷',ehp===982&&hp===100&&own===0);ok('ゲージ=18*1.5',Math.abs(br-27)<.01,br);
+opn('taiken','none');adv(.05);press();adv(1.05);lift();ok('大剣 粉砕26・闘気+2',ehp===974&&!op&&own===2,[ehp,own]);
+set('taiken','none',{},.03);press(200);ok('大剣 パリィで闘気+1',own===1);lift();
+opn('taiken','none');own=3;adv(.05);press();adv(1.05);lift();ok('闘気粉砕40・使い切る',ehp===960&&own===0,[ehp,own]);
+opn('taiken','none');own=3;adv(.05);press();adv(.2);lift();ok('浅い溜めでは闘気を使わない',ehp===993&&own===3);
+opn('taiken','chikusei');own=3;adv(.05);press();adv(.2);lift();ok('蓄勢 浅くても解放',ehp===968&&own===0,ehp);
+opn('taiken','funsai');let ds=[];for(let i=0;i<5;i++){ds.push(op.D);const e=op.t0+op.D;press();adv(e-t-.08);lift()}ok('粉砕の連続 1.2→.75',ds.join()==='1.2,1,0.85,0.75,0.75',ds);ok('  2回溜めて1回解放',ehp===1000-26*5-14&&own===3,[ehp,own]);
+opn('taiken','zankyo');adv(.05);press();adv(.7);lift();const e1=ehp;adv(.5);ok('残響 追撃',e1===982&&ehp===970,[e1,ehp]);
+opn('katana','none');adv(.05);press();let f=fl[0];adv(f[0]-t+.05);lift();ok('刀 光26・花+1',ehp===974&&own===1);
+opn('katana','none');adv(.05);press();f=fl[0];own=2;adv(f[0]-t-.1);lift();ok('刀 早い7・花-1',ehp===993&&own===1);
 opn('katana','none');adv(.05);press();f=fl[0];adv(f[0]+f[1]-t+.08);lift();ok('刀 遅い14',ehp===986);
 let bad=0,mis=0;for(let i=0;i<300;i++){opn('katana',i%2?'none':'miokuri');adv(rnd(.03,.3));press();if(!fl.length)mis++;for(const q of fl)if(q[0]-t<.3||q[0]+q[1]>op.t0+op.D+.001)bad++;ch=null}ok('刀 光は花びらの0.3秒後・斬られる前',bad===0&&mis===0,[bad,mis]);
-opn('katana','miokuri');adv(.05);press();f=fl[1];adv(f[0]-t+.05);lift();ok('見送り 2度目42',ehp===958,ehp);
+opn('katana','miokuri');adv(.05);press();f=fl[1];adv(f[0]-t+.05);lift();ok('見送り 2度目38',ehp===962,ehp);
 opn('katana','shingan');chain.just=2;press();ok('心眼 光が延びる',Math.abs(fl[0][1]-.21)<.001);ch=null;
-opn('katana','hana');for(let i=0;i<3;i++){openUp();press();adv(fl[0][0]-t+.05);lift()}adv(.5);ok('花散らし 3枚で+40',ehp===1000-130&&petals===0,ehp);
+opn('katana','none');for(let i=0;i<4;i++){openUp();press();adv(fl[0][0]-t+.05);lift()}ok('刀 3枚咲くと次が+16',ehp===1000-26*4-16&&own===0,[ehp,own]);
+opn('katana','hana');for(let i=0;i<3;i++){openUp();press();adv(fl[0][0]-t+.05);lift()}adv(.5);ok('花散らし 3枚目で+40',ehp===1000-78-40&&own===0,ehp);
 for(const l of[.15,.05,0,-.05,-.15])for(const d of[-1,1]){set('kama','none',{},l);ev('pointerdown',200);adv(.06);ev('pointermove',200+d*12);ok('大鎌 直前に触れて振ると回避 '+l,seals===1&&br===0&&stat.dodge===1&&hp===100&&!!op,[seals,br,hp]);ev('pointerup',200)}
 set('kama','none',{},.05);ev('pointerdown',200);adv(.03);ev('pointerup',203);ok('大鎌 タップは離した瞬間にパリィ',br===14&&seals===0,br);
 set('kama','none',{},-.15);ev('pointerdown',200);adv(.1);ok('大鎌 遅めの押しっぱなしもパリィ',br===8&&hp===100,[br,hp]);ev('pointerup',200);
@@ -47,13 +51,13 @@ openUp();press();adv(.85);lift();ok('大収穫 5つで跳ねる',ehp===924,ehp);
 opn('kama','kyumei');hp=50;seals=3;press();adv(.6);lift();ok('吸命 +9',hp===59,hp);
 set('kama','mai',{},.03);press(200);lift();ok('死の舞 JUSTで刻印',seals===1);lift();
 set('taiken','none',{rai:1},.03);press(200);ok('雷神 JUSTで落雷',ehp===993,ehp);lift();
-opn('taiken','none',{fudo:1});press();adv(1.25);ok('不動 斬られても溜めが続く・半減',ch!==null&&!!op&&hp===86,hp);adv(.8);lift();ok('不動 そのまま粉砕',ehp===968&&hp===86,[ehp,hp]);
+opn('taiken','none',{fudo:1});press();adv(1.25);ok('不動 斬られても溜めが続く・半減',ch!==null&&!!op&&hp===86,hp);adv(.8);lift();ok('不動 そのまま粉砕',ehp===974&&hp===86,[ehp,hp]);
 opn('katana','none',{fudo:1});press();adv(1.25);ok('不動+刀 光が引き直される',fl&&fl.length===1&&fl[0][0]>t);ch=null;
-opn('taiken','none',{hou:1});hp=50;press();adv(.7);lift();ok('豊穣',ehp===974&&hp===55,[ehp,hp]);
+opn('taiken','none',{hou:1});hp=50;press();adv(.7);lift();ok('豊穣',ehp===978&&hp===55,[ehp,hp]);
 opn('kama','none',{hou:1});seals=5;press();adv(.85);lift();ok('豊穣+大鎌 最後の1つが2倍',ehp===930,ehp);
-opn('katana','none',{rai:1});adv(.05);press();f=fl[0];adv(f[0]-t+.05);lift();ok('雷神 反撃では落ちない',ehp===970,ehp);
-opn('taiken','none',{shi:1});curse=6;press();adv(.7);lift();ok('死神 8つで弾ける',curse===0&&ehp===1000-22-18,[curse,ehp]);
-set('taiken','none');ehp=foe.max=30;foe.pz=1000;openUp();press();adv(1.1);lift();ok('削り切りで撃破',dead>0&&ehp===0);
+opn('katana','none',{rai:1});adv(.05);press();f=fl[0];adv(f[0]-t+.05);lift();ok('雷神 反撃では落ちない',ehp===974,ehp);
+opn('taiken','none',{shi:1});curse=6;press();adv(.7);lift();ok('死神 8つで弾ける',curse===0&&ehp===1000-18-18,[curse,ehp]);
+set('taiken','none');ehp=foe.max=20;foe.pz=1000;openUp();press();adv(1.1);lift();ok('削り切りで撃破',dead>0&&ehp===0);
 set('taiken','none');hp=30;hurt('x');ok('体力3割以上は一撃で倒れない',hp===2||hp===1,hp);hp=20;chain.hit=t-.3;adv(.02);ok('敗北',scene==='over',hp);
 safe=true;set('taiken','none');hp=5;hurt('x');ok('練習',hp===1);safe=false;return o});console.log(out.join('\n'));
 console.log('errors',errs);await b.close()})()
