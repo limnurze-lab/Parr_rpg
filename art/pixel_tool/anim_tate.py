@@ -24,12 +24,25 @@ def seq(keys,t):     # [(秒, 姿勢, なめらかさ)] の途中の姿勢
     for (a,p,_),(b,q,e) in zip(keys,keys[1:]):
         if t<b:u=max(0,(t-a)/(b-a));return blend(p,q,u if e==0 else ss(0,1,u) if e==1 else 1-(1-u)**2)
     return keys[-1][1]
-def cut(n,keys,d,first=0.,trail=None,ph=9):
+def shock(q,a,A):
+    """衝撃: 当たった瞬間から、胴・頭・腕が少しずつ遅れて震え、すぐ収まる。a=当たってからの秒 A=強さ"""
+    if a<0 or a>.45:return q
+    w=lambda d:A*np.exp(-max(0,a-d)*8)*np.sin(max(0,a-d)*2*np.pi*6.5);q=dict(q);T=lambda c,p,r:tuple(euler(Ro.from_euler('yxz',[r*.6,p,r],degrees=True).as_matrix()@rot(*q[c])))
+    q['chestR']=T('chestR',7*w(0),3*w(0));q['headR']=T('headR',-10*w(.03),4*w(.03));h=q['hip'];q['hip']=(h[0],h[1]-.035*abs(w(0)),h[2]+.02*w(0))
+    for c,k in(('handL',1.),('handR',-.7),('grip',-.7)):v=q[c];q[c]=(v[0]+.02*w(.02)*k,v[1]+.045*w(.02),v[2]+.03*w(.02))
+    return q
+def twirl(q,u):     # 手首で剣をくるりと回す(画面の面で1回転)
+    if not 0<u<1:return q
+    R=Ro.from_euler('z',-360*u*u*(3-2*u),degrees=True).as_matrix();return dict(q,sword=tuple(R@V(*q['sword'])),flat=tuple(R@V(*q['flat'])))
+def cut(n,keys,d,first=0.,trail=None,ph=9,hits=(),spin=None):
     c=first+np.cumsum([0]+d[:-1]);L=[]
     for i,t in enumerate(c):
         tr=None
         if trail and i in trail:a,b=trail[i];tr=[(q['grip'],q['sword']) for q in(seq(keys,x) for x in np.linspace(a,b,14))]
-        L.append((spine(seq(keys,t)),t*ph,tr))
+        q=seq(keys,t)
+        for h,A in hits:q=shock(q,t-h,A)
+        if spin:q=twirl(q,(t-spin[0])/(spin[1]-spin[0]))
+        L.append((spine(q),t*ph,tr))
     S[n]=L;DUR[n]=d
 SN=dict(shN=tuple(unit(V(-.55,.12,-1))))
 def sg(src,n,a,b,t0,t1,**k):return [(t,dict(q,**SN),0) for t,q in seg(src,n,a,b,t0,t1,step=.012,**k)]
@@ -38,17 +51,23 @@ W=dict(x=.06,z=-.04);LI=N_.dur(ID1);kamae=lambda u:dict(N_.pose(ID1,LI*(u%1),**W
 S['idle']=[(spine(kamae(i/12)),TAU*i/12,None) for i in range(12)]
 # 白: 盾の裏拳で、体の前から左の外へ払い開く / その逆に、外から体の前へ押さえ込む
 D13=[.05]*3+[.055]*4+[.055]*3+[.06]*3
-cut('parry',sg(N_,SHA,.24,.36,0,.12,x=(.16,.30),z=-.04)+sg(N_,SHA,.36,.52,.15,.36,x=(.30,.24),z=-.04)+[(.66,I0,1)],D13)
-cut('parryB',sg(N_,SHA,.33,.20,0,.12,x=(.26,.10),z=-.04)+sg(N_,SHA,.20,.17,.14,.32,x=(.10,.06),z=-.04)+[(.62,I0,1)],D13)
+cut('parry',sg(N_,SHA,.24,.36,0,.12,x=(.16,.30),z=-.04)+sg(N_,SHA,.36,.52,.15,.36,x=(.30,.24),z=-.04)+[(.66,I0,1)],D13,hits=[(0,1.3)])
+cut('parryB',sg(N_,SHA,.33,.20,0,.12,x=(.26,.10),z=-.04)+sg(N_,SHA,.20,.17,.14,.32,x=(.10,.06),z=-.04)+[(.62,I0,1)],D13,hits=[(0,1.3)])
 # 溜め: 腰を落とし、剣を右の低い所へ引く → 反撃: 踏み込んで下から斬り上げる
 A_=dict(x=.10,z=-.08);tame=lambda b=0.:dict(U.pose(RA,.175+.012*b,**A_),**SN)
 cut('charge',[(0,I0,1)]+sg(U,RA,.09,.175,.14,.34,**A_)+[(.6,tame(),1)],[.05,.06,.06,.06,.08,.10,.10]);S['charge']+=[(spine(tame(np.sin(TAU*j/4))),j,None) for j in range(4)]
-cut('strike',sg(U,RA,.175,.32,-.03,.10,x=(.10,.30),z=-.08)+sg(U,RA,.32,.43,.13,.36,x=.30,z=-.08)+sg(U,RA+'_Rec',.10,.55,.42,.68,x=(.30,.10),z=-.08)+[(.88,I0,1)],[.034]*3+[.10]+[.06]*3+[.06]*4+[.065]*4,.02,{0:(-.03,.02),1:(-.01,.054),2:(.01,.088),3:(.04,.12)})
+cut('strike',sg(U,RA,.175,.32,-.03,.10,x=(.10,.30),z=-.08)+sg(U,RA,.32,.43,.13,.36,x=.30,z=-.08)+sg(U,RA+'_Rec',.10,.55,.42,.68,x=(.30,.10),z=-.08)+[(.88,I0,1)],[.034]*3+[.10]+[.06]*3+[.06]*4+[.065]*4,.02,{0:(-.03,.02),1:(-.01,.054),2:(.01,.088),3:(.04,.12)},hits=[(.06,.8)],spin=(.36,.66))
+# 浅い一太刀: 横へ素早く薙ぐ
+RB='Sword_Regular_B';B_=dict(x=.16,z=-.08)
+cut('strikeS',sg(U,RB,.20,.34,-.03,.09,**B_)+sg(U,RB,.34,.42,.11,.22,**B_)+[(.46,I0,1)],[.034]*3+[.06]*3+[.06]*3,.02,{0:(-.03,.02),1:(-.01,.054),2:(.01,.088)},hits=[(.05,.6)])
+# 光の解放: 斬り上げ → 返す刀で薙ぐ → 跳んで身を翻し、叩き斬る → 剣を回して構えへ。当たりは .04 .22 .52
+BR=sg(U,RA,.165,.32,-.02,.09,x=(.12,.26),z=-.08)+sg(U,RA,.32,.36,.10,.13,x=.26,z=-.08)+sg(U,RB,.17,.21,.16,.18,**B_)+sg(U,RB,.21,.34,.185,.27,**B_)+sg(U,RB,.34,.37,.28,.31,**B_)+sg(U,RC,.34,.60,.345,.47,x=.20,z=-.10)+sg(U,RC,.60,.82,.475,.56,x=.20,z=-.10)+sg(U,RC,.82,1.0,.58,.86,x=.20,z=-.10)+sg(U,RC,1.10,1.40,.90,1.12,x=(.20,.08),z=-.08)+[(1.30,I0,1)]
+cut('burst',BR,[.034]*18+[.05]*3+[.07]*8,.01,{0:(-.02,.01),1:(-.01,.044),2:(.01,.078),3:(.04,.112),5:(.16,.18),6:(.17,.214),7:(.18,.248),8:(.21,.28),13:(.42,.452),14:(.45,.486),15:(.47,.52),16:(.48,.554),17:(.51,.588)},hits=[(.04,.6),(.22,.7),(.52,1.4)],spin=(.92,1.18))
 # 決め技(仮の短い版): 跳んで身を翻し、着地と同時に叩き斬る
 C_=dict(x=.16,z=-.10);AIR=.52
 cut('leap',[(0,I0,1)]+sg(U,RC,.20,AIR,.07,.17,**C_),[.05,.06,.06,9])
 cut('land',sg(U,RC,AIR,.80,-.03,.11,**C_)+sg(U,RC,.80,1.10,.15,1.15,**C_)+sg(U,RC,1.10,1.40,1.17,1.36,**C_)+[(1.56,I0,1)],[.034]*3+[.045]*4+[.06]*5+[.62]+[.08]*4,.02,{0:(-.03,.02),1:(-.005,.054),2:(.02,.088),3:(.05,.12)});DUR['landHold']=12
 for n,c in(('dodgeR','Dodge_Right'),('dodgeL','Dodge_Left')):
     k=[(t,dict(upper(q,I0),**SN),0) for t,q in seg(K,c,.04,.38,.0,.34,fix=True,x=.08)];cut(n,[(-.06,I0,0)]+k+[(.50,I0,1)],[.045]*2+[.055]*5+[.06]*2)
-cut('hit',sg(N_,'CombatDamage01',.06,.60,0,.42,**W)+[(.62,I0,1)],[.06,.07,.07,.07]+[.07]*5,.02)
+cut('hit',sg(N_,'CombatDamage01',.06,.60,0,.42,**W)+[(.62,I0,1)],[.06,.07,.07,.07]+[.07]*5,.02,hits=[(0,1.6)])
 FR=[(n,i,*f) for n,s in S.items() for i,f in enumerate(s)]

@@ -7,7 +7,7 @@ ARG=sys.argv[1:];sys.argv=sys.argv[:1];os.environ.setdefault('MOTION','anim_tate
 import kama as k
 from kama import np,M,v,ID,Image
 from vita import V,unit,rot,HX
-k.RIG.clear();k.RIG.update(kh=.07,bend=.2,sbend=.86);k.low=lambda f:f
+k.RIG.clear();k.RIG.update(kh=.055,bend=.32,sbend=.86);k.low=lambda f:f
 if 'J_Bip_C_UpperChest' not in M.O:M.O['J_Bip_C_UpperChest']=M.O['J_Bip_C_Chest']*.55+M.O['J_Bip_C_Neck']*.45     # 胸の骨が1本少ない体を補う(姿勢の計算だけに使う)
 C=os.environ['CETH']+'/';SILV,EDGE,GOLD,NAVY=HX('8f97b4'),HX('e6ebf7'),HX('d9b45c'),HX('2c3560')
 def obj(n):

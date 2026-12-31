@@ -3,7 +3,13 @@ const SGK=.2,SGG=6;let sg=0;     // SGK=光1あたりの威力 SGG=カスで溜�
 const scap=()=>pk==='man'?200:100,sfull=()=>W==='tate'&&sg>=scap();
 function sadd(n){const a=sg;sg=clamp(sg+n,0,scap());if(a<100&&sg>=100||a<200&&sg>=200)ready1()}
 // 弾いた時。赤を弾けるのは不退だけ: JUSTで+40、カスは-20
-function guard(just,red){zoom*=.4;punch*=.4;sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
+// 満タンなら、隙にタップした瞬間に解放する(満溢は200で。100を超えていれば、いつもの長押しでも放てる)
+const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=scap();let tq=[];
+function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+1.05;newChain(rnd(.45,.6)+rnd(...T().ma)*.7+.6);const a=Math.round(d*.25);tq=[[.04,a,0],[.22,a,1],[.52,Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}))}
+function stepTate(){while(tq.length&&t>=tq[0].t){const{d,i}=tq.shift(),L=i===2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=L?.2:.05;shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L,cu:L?2:0,c:L?'#ffd23f':'#fff'})}}
+// 衝撃が全身を波のように抜ける: 絵の横ずれを上下に走らせ、同時に少しだけ潰れて戻る。止めの間も進む
+let wb=null;const wob=a=>{if(W==='tate')wb={t:TT,a}},wobA=()=>{if(!wb)return 0;const a=wb.a*Math.exp(-(TT-wb.t)*7);if(a<.35){wb=null;return 0}return a};
+function guard(just,red){zoom*=.4;punch*=.4;wob(just?4.5:2.6);sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
 const shurt=()=>{if(W==='tate')sg=pk==='man'?sg/2:Math.max(0,sg-30)};
 // 聖壁: 満タンで斬られると、無傷のまま2.5倍で返す。動きは増やさず、長い止めと光の壁で見せる
 function wall(){if(W!=='tate'||pk!=='heki'||sg<100)return false;sg=0;ch=null;op=null;soft=null;stat.hit++;go('parry');stop=.36;shake=.22;zoom=1.3;$('fl').style.opacity=.6;fx.push({k:'wall',t:0,d:.6});burst(60,'#fff2b0');se('wall')||beep(120,.7,'sawtooth',.25);say('聖壁反射!!',.9);stun=t+.55;harm(T().dm*2.5*buf.pow*buf.own,{big:1,c:'#ffd23f'});if(ehp>0&&!knee){if(chain.free)newChain(rnd(.6,1));else done()}return true}
@@ -18,7 +24,7 @@ function tateFx(f,q,v,ex,ey){
 if(f.k==='guard'){if(!f.p)f.p=SHC();const[x,y,r]=f.p,R1=r*(1+q*(f.j?1.5:.7));arc2(x,y,R1,v*(f.j?5:3)+1,f.j?'#ffe08a':'#dfe6ff');if(f.j){arc2(x,y,R1*.7,v*3+1,'#fff');tcross(x,y,r*(.8+q*.5),v*5,'#fff')}return}
 if(f.k==='back'){if(!f.p)f.p=SHC();const[x,y]=f.p,u=Math.min(1,q*2.2);line(x,y,x+(ex-x)*u,y+(ey+8-y)*u,v*(f.j?7:4)+1,'#ffe08a');line(x,y,x+(ex-x)*u,y+(ey+8-y)*u,v*(f.j?3:2)+1,'#fff');return}
 if(f.k==='wall'){if(!f.p)f.p=SHC();const[x,y]=f.p,cx=(x+ex)/2,cy=(y+ey)/2+6,e=1-(1-q)**3,H=70+e*26,B=46+e*18;for(let i=0;i<=B*2;i++){const u=i/B-1,h=H*(1-.35*Math.abs(u)**2.2);if(i%2||v>.6)px(cx-B+i,cy-h,1,h*1.9,(i+Math.floor(TT*30))%5?'#ffe08a55':'#ffffff88');px(cx-B+i,cy-h,2,3,'#fff');px(cx-B+i,cy+h*.9,2,2,'#ffe08a')}tcross(cx,cy-8,H*.62,v*9+1,'#fff');for(let j=0;j<12;j++){const a=j*.5236+.2;line(cx+Math.cos(a)*B*(.8+e*.6),cy+Math.sin(a)*H*(.7+e*.5),cx+Math.cos(a)*B*(1.1+e*1.3),cy+Math.sin(a)*H*(.9+e*.9),v*4,j%2?'#ffe08a':'#fff')}return}
-const F=f.k==='fin_tate',G=F?1:f.g,r=44+G*26,a=F?-2.9+q*1.1:.6-Math.min(1,q*2.4)*2.3;     // 一閃: 白い三日月。溜めたゲージで大きくなる
+const F=f.k==='fin_tate',G=F?1:f.g,r=44+G*26,m=Math.min(1,q*2.4),a=F?-2.9+q*1.1:f.i===1?2.9-m*2.6:f.i===2?-.2-m*2.9:.6-m*2.3;     // 一閃: 白い三日月。溜めたゲージで大きくなる
 if(F){for(let j=0;j<2;j++){const h=Math.min(1,q*5)*(120-j*30);tcross(ex,ey-6,h,(j?.5:1)*(v*18+1),j?'#fff':'#ffe08a')}}
 for(const[w,c]of[[15,'#ffe08a'],[9,'#fff2c4'],[4,'#fff']])arc(ex-2,ey+8,r+q*12,a-1.5,a+1.5,(w*(.35+.65*G))*v+1,c);
 if(G>=1)for(let i=0;i<14;i++){const z=i*2.4,d=r*.5+q*(30+i*4);px(ex+Math.cos(z)*d,ey+8+Math.sin(z)*d*.7-q*14,v*3+1,v*3+1,i%2?'#fff':'#ffe08a')}}
