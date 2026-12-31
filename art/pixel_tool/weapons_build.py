@@ -20,8 +20,7 @@ body='''<body>
 <div id="kc"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
-css='''.jl{margin:12px 0 6px}.jr{display:flex;gap:6px}.jr button{flex:1;min-height:46px;margin:0;padding:0 2px;font-size:13px}.jr .on{background:#ffd23f;color:#171a33}
-#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
+css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
 #fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
 #ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
 #tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}
@@ -46,6 +45,7 @@ css='''.jl{margin:12px 0 6px}.jr{display:flex;gap:6px}.jr button{flex:1;min-heig
 #panel .row{display:flex;gap:10px;margin-top:6px}#panel .row button{flex:1}#panel .go{background:#ff4d8d;border-color:#ff4d8d;color:#1a0712;font-weight:800}
 #panel .chk{padding:10px 2px;display:flex;gap:10px;align-items:center}#panel .chk input{width:22px;height:22px;accent-color:#ff4d8d}
 #panel dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:8px 0;font-variant-numeric:tabular-nums}#panel dt{color:#c9cbe8}#panel dd{margin:0;font-weight:700}
+#panel .jl{margin:8px 0 0}#panel .jr{display:flex;gap:6px}#panel .jr button{flex:1;padding:0 2px;font-size:14px;white-space:nowrap}#panel .jr button.on{border-color:#ffd23f;background:#3a3f7a}
 #panel .seg button.on{border-color:#ffd23f;background:#3a3f7a}#panel button:disabled:not(.nd){opacity:.45}
 #panel .mh{display:flex;justify-content:space-between;align-items:baseline}#panel .mh span{color:#7dffb0;font-weight:700;font-variant-numeric:tabular-nums}
 #panel .map{position:relative;height:clamp(400px,58vh,540px);margin:0 0 4px}#panel .map svg{position:absolute;inset:0;width:100%;height:100%}#panel .map line{stroke:#5a60a8;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:3 6}
