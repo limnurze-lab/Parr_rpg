@@ -13,7 +13,7 @@ let ok=ty.flatMap(m=>Object.values(m)).filter(x=>x==='kyou').length>=2;e.forEach
 if(ok)return{ty,e:e.map(s=>[...s].map(q=>q.split('>').map(Number)))}}}
 const HPD=[50,65,85,105,130,150];
 // その夜の敵。1週目は重装。襲撃は日が進むと続けて来る
-function foesOf(k,d){const f=(ty,h,z)=>[ty,Math.round(h),Math.round(z)];if(k==='nushi')return[f('nushi',430,190)];if(k==='kyou')return[f('kisi',HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(['ren','gen']),HPD[d]*1.1,HPD[d]*.95)];
+function foesOf(k,d){const f=(ty,h,z)=>[ty,Math.round(h),Math.round(z)];if(k==='nushi')return[f('nushi',430,190)];if(k==='kyou')return[f('kisi',HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(['ren','gen','kari']),HPD[d]*1.1,HPD[d]*.95)];
 const n=d<2?1:d<4?2:3;return Array.from({length:n},()=>f('omo',HPD[d]*(n>1?.72:1),HPD[d]*(n>1?.62:.85)))}
 const opts=()=>run.day===6?[1]:run.day===0?Object.keys(run.map.ty[0]).map(Number):run.map.e[run.day-1].filter(q=>q[0]===run.pos).map(q=>q[1]);
 function startWeek(){run={map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};toMap()}

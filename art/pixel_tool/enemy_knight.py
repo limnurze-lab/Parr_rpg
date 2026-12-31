@@ -1,4 +1,4 @@
-"""使い方: python3 enemy_knight.py list 注文.json 種類 / pack 絵のフォルダ 出力名 種類(omo重装 ren連撃 gen幻惑 kisi精鋭) → 重装の騎士のコマ一覧と、1枚へのまとめ"""
+"""使い方: python3 enemy_knight.py list 注文.json 種類 / pack 絵のフォルダ 出力名 種類(omo重装 ren連撃 gen幻惑 kisi精鋭 mou亡者 kari狩人) → 重装の騎士のコマ一覧と、1枚へのまとめ"""
 import json,sys,numpy as np
 from PIL import Image
 OV,SL,HF,KN,DE='km_attack_overhead','km_attack_slash_sword','km_hit_front','km_kneel_oath','km_death_backward_inplace'
@@ -6,17 +6,18 @@ F=dict(idle=[('km_warrior_idle_b_sword',x) for x in(0,1.3,2.6,4,5.3,6.6)],up=[(O
  redup=[(SL,x) for x in(.05,.2)],redcut=[(SL,x) for x in(.62,.8,.93,1.02,1.16)],hit=[(HF,x) for x in(.3,.55,.8,1.05,1.5)],raise_=[('km_spin_slash',.1)],kneel=[(KN,x) for x in(.9,1.25,1.5,1.75,2.1,2.6)],death=[(DE,x) for x in(.1,.35,.6,.85,1.1,1.4,1.7,2.1)],
  side=[('km_walk_left@.42',1.6+i*1.0667/10) for i in range(10)],back=[('km_walk_backward@.5',.3667+i*1.1667/8) for i in range(8)],fwd=[('km_walk_forward_sword@.5',1.0333+i*1.2/8) for i in range(8)])
 WALK=('side','back','fwd')
-KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou') else 'omo'
+KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou','kari') else 'omo'
 if KIND in('ren','mou'):F['idle']=[('km_attack_thrust',x) for x in(.05,.12,.2,.28,.2,.12)]
 if KIND=='gen':F['idle']=[('km_rising_cut',x) for x in(.05,.15,.25,.35,.25,.15)]
 if KIND=='kisi':F['idle']=[('km_idle_combat',x) for x in(0,.7,1.4,2.1,1.4,.7)]
-N=224 if KIND=='mou' else 320 if KIND!='ren' else 264;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
+N=224 if KIND=='mou' else 296 if KIND=='kari' else 320 if KIND!='ren' else 264;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
 R_=lambda *a:np.array([[int(h[k:k+2],16) for k in(0,2,4)] for h in a],float)
 # 種類ごとの色(暗→明の6段): 鉄, 錆や飾り, 下の布, 着せた布
 PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b16','341d26','5e342e','8e563a','c08858','e8c492'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c')),
  ren=(R_('100d18','292430','4a4148','75686a','a89a92','ded2c0'),R_('160b12','3a1c20','6c3428','9c5434','c88654','ecc08a'),R_('0d0a12','1c1620','32272f','4c3d42','6c5a58','8c7a72'),R_('140e14','2c2024','4c3a38','74604f','a08c70','cabb98')),
  gen=(R_('0c0d1c','1e2238','363e58','586480','8e9cb0','d0dce0'),R_('120f18','2c2632','4e4650','7a7076','a89e9c','d8d0c4'),R_('0c0c16','191a2a','2a2c40','40445a','5c6278','7c8496'),R_('100e1c','211d33','38314c','574b66','7d6f80','a89c9e')),
  mou=(R_('0f0e18','272632','474653','6c6a72','9a9790','d2ccbc'),R_('150c12','35201e','5c382a','845438','b07c50','d8b080'),R_('0d0e12','1f221f','363b2f','525843','747a5c','9ca07e'),R_('1a1420','42343a','6e5a54','9a8470','c4b092','eadcbc')),
+ kari=(R_('0a0a14','171926','282d3d','40475a','656c80','9aa1ae'),R_('110b10','2a1c1c','4a3428','6e5038','94744e','c2a06e'),R_('09080f','15131c','24202a','37313a','50484c','746a68'),R_('1c1826','3c3846','6a6470','98909a','c4bcbc','ece6da')),
  kisi=(R_('09080f','17151f','2b2833','484450','7c7680','cfc6b8'),R_('1a0f12','48290f','825018','b98228','e0b450','fbe8a0'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0a0f1c','131f36','1e3350','2e4c6c','4a6f8a','7898a8')))
 IRON,RUST,CLOTH,DRESS=PAL[KIND]
 # 種類ごとの体つき(布 cape/robe/mantle/veil/scarf/tail/loin は質感が合わないので今は着せない)
@@ -24,6 +25,7 @@ BODY=dict(omo=dict(sword=1.42,blade=dict(json='dk/bl_heavy.json',len=1.02,wide=2
  ren=dict(sword=.98,blade=dict(json='dk/bl_dao.json',len=1.12,wide=2.5,grip=1.4,thick=1.8,bevel=.75),dual=1,hide=['Knight_Skirt'],bones=dict(pauldron_l=.01,pauldron_r=.01,hand_l=1.1,hand_r=1.1)),
  gen=dict(sword=1.45,thin=[.72,1,1],bones=dict(pauldron_l=1.45,pauldron_r=.01,hand_l=1.05,hand_r=1.05)),
  mou=dict(sword=.9,dual=1,hunch=24),     # 亡者(Meshyで作った体)。体のGLBは list の最後から2番目に渡す
+ kari=dict(sword=1.34,hunch=9,blade=dict(json='dk/bl_saw.json',len=1,wide=1.25,grip=1.2,thick=1.5,bevel=.5)),     # 狩人(Horror Cityの探偵の体、ノコギリ鉈は saw_blade.py)
  kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['crown']))
 TH=(104,3,26);EDGE=(9,7,20);RT=14
 def smooth(a,m,idm):     # 同じ部品の中だけで、面の向きをならす
@@ -54,12 +56,16 @@ def paint(D,k):
     if KIND=='mou':     # 亡者: 元の色から 鉄・革・布・骨の肌 を見分ける(包帯は肌より一段明るく)
         cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);sk=(ll>TH[0])&~sword;gr=(cg-(cr+cb)/2>TH[1])&~sk&~sword;br=(cr-cb>TH[2])&~gr&~sk&~sword
         o=np.where(sk[...,None],DRESS[lv],np.where(gr[...,None],CLOTH[lv],np.where(br[...,None],RUST[lv],IRON[lv])))
+    if KIND=='kari':     # 狩人: 外套は暗い紺、革は茶、首の布だけ明るく。顔は帽子の影に沈める
+        cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);wh=(ll>150)&(cr-cb<78)&~sword;skin=(cr-cb>45)&(ll>95)&~sword&~wh;br=(cr-cb>14)&~skin&~wh&~sword;dk=(ll<48)&~br&~sword&~wh
+        o=np.where(wh[...,None],DRESS[lv],np.where(skin[...,None],CLOTH[np.minimum(lv,2)],np.where(br[...,None],RUST[lv],np.where((dk&~sword)[...,None],CLOTH[np.minimum(lv,2)],IRON[lv]))))
+        o=np.where(sword[...,None],np.where(rust[...,None],RUST[lv],PAL['omo'][0][lv]),o)
     o=np.where(((rim>.62)&(lv<4)&~sword)[...,None],np.array([112,92,190.]),o)     # 奥からの紫の照り返し
     P=np.pad(dep*m,1);I=np.pad(idm*m,1);jump=np.zeros((N,N),bool)
     for a,b in((0,1),(2,1),(1,0),(1,2)):q=P[a:a+N,b:b+N];jump|=(q-P[1:-1,1:-1]>8)&m
     M=np.pad(m,1);out=(M[:-2,1:-1]|M[2:,1:-1]|M[1:-1,:-2]|M[1:-1,2:])&~m
     o=np.where((jump&~sword)[...,None],o*.42+np.array(EDGE)*.58,o);R=np.zeros((N,N,4),np.uint8);R[m]=np.c_[o[m],np.full(m.sum(),255)];R[out]=(*EDGE,255);return Image.fromarray(R)
-if __name__=='__main__' and sys.argv[1]=='list':json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],**({'skin':sys.argv[3]} if KIND=='mou' else {}),'follow':[F[k][0][0] for k in WALK]},'list':[[f'{k}{i}',*x] for k,v in F.items() for i,x in enumerate(v)]},open(sys.argv[2],'w'))
+if __name__=='__main__' and sys.argv[1]=='list':json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],**({'skin':sys.argv[3]} if KIND in('mou','kari') else {}),'follow':[F[k][0][0] for k in WALK]},'list':[[f'{k}{i}',*x] for k,v in F.items() for i,x in enumerate(v)]},open(sys.argv[2],'w'))
 elif __name__=='__main__':
     D,O=sys.argv[2:4];I=json.load(open(D+'/info.json'));A={};P=[];n=sum(map(len,F.values()));W=Image.new('RGBA',(N*COLS,N*-(-n//COLS)));q=0
     for k,v in F.items():
