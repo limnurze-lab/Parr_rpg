@@ -1,5 +1,5 @@
 // ---- 連打だけを見る(拳): 敵は打ってこない。速さを変える、1コマずつ送る、1発だけ繰り返す
-let vw=null;const VN=['飛び込み突き','蹴り上げ','足払い','宙の蹴り','着地の突き'],VS=['溜め','決め','ゆるみ'];
+let vw=null;const VN=['飛び込み突き','横蹴り','足払い','宙の蹴り','着地の突き'],VS=['溜め','決め','ゆるみ'];
 const vIdx=()=>{const[p,i]=pose5();return p*3+i};
 function vReset(){fx.length=0;stop=0;openUp();op.D=99;charge();ehp=foe.max;br=0;kc=0;dead=0;$('msg').textContent='';msgT=0}
 function vSeek(n){if(n<=vIdx())vReset();vw.sk=1;const A=ac;ac=null;for(let i=0;i<400&&vIdx()<n;i++){const a=vIdx();vw.go=1/60;frame(lastN);if(vIdx()!==a&&vIdx()<n)fx.length=0}ac=A;vw.sk=0;vw.go=0}
