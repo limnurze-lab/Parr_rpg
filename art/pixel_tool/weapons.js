@@ -139,7 +139,7 @@ function line(x0,y0,x1,y1,w,c){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.a
 const cross=(x,y,r,c)=>{px(x-r,y,r*2+1,1,c);px(x,y-r,1,r*2+1,c);px(x-1,y-1,3,3,c)};
 function arc(cx,cy,r,a0,a1,w,c){const n=Math.ceil(Math.abs(a1-a0)*r);for(let i=0;i<=n;i++){const q=i/n,a=a0+(a1-a0)*q,s=w*Math.sin(Math.PI*q);px(cx+Math.cos(a)*r-s/2,cy+Math.sin(a)*r*.62-s/2,s,s,c)}}
 let rd=0,bl=1;
-function drawFx(){g.clearRect(0,0,rw,rh);if(scene==='menu')return;v3.set(E.position.x,1.55+E.position.y,E.position.z).project(C);const ex=(v3.x+1)/2*rw,ey=(1-v3.y)/2*rh,bx=hx,by=hy-92*hs2;
+function drawFx(){g.clearRect(0,0,rw,rh);if(scene==='menu')return;if(KR.on)v3.set(KR.p[0],1.55+E.position.y,KR.p[2]).project(C);else v3.set(E.position.x,1.55+E.position.y,E.position.z).project(C);const ex=(v3.x+1)/2*rw,ey=(1-v3.y)/2*rh,bx=hx,by=hy-92*hs2;
 foeGlow();
 // 刻印
 if(W==='kama'&&!dead){const n=ch!==null&&op?gatherN(t-ch):0;for(let i=0;i<seals;i++){const a=-Math.PI/2+i/capS()*Math.PI*2+TT*.5,on=i<n;let x=ex+Math.cos(a)*30,y=ey+Math.sin(a)*24;if(on){const q=clamp((t-ch-.05-.15*(i+1))/.1);x+=(bx+26-x)*q;y+=(by-30-y)*q}cross(x,y,on||full3()?4:3,on||full3()&&Math.floor(TT*8)%2?'#fff':'#c9a8ff');cross(x,y,1,'#6b35d6')}}
