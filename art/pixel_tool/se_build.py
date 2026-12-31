@@ -32,9 +32,17 @@ def par(m,i,just):     # パリィ: こもった重い当たり → 払いのけ
     y=mix(hit,air,hall(hit[:int(.25*SR)],.28,2600,.3,1.3,int(m*100)),g=1) if just else mix(hit[:int(.3*SR)],air,g=1)
     if not just:y=y[:int(.36*SR)];y[-1500:]*=np.linspace(1,0,1500)
     y=np.tanh(y*(1.25 if just else 1.1));return y/np.abs(y).max()*(.98 if just else .6)
+def fon(m,sd,n=.34):     # 回避: フォン。風の音の高さが、すっと上がって抜ける
+    N=int(n*SR);t=np.arange(N)/N;f=m*(330+620*np.sin(np.pi*np.minimum(1,t*1.15))**1.5);x=np.random.default_rng(sd).normal(size=N);y=np.zeros(N);a=b=0.
+    for k in range(N):c=2*np.sin(np.pi*f[k]/SR);h=x[k]-a-.22*b;b+=c*h;a+=c*b;y[k]=b
+    e=np.minimum(1,t/.2)**1.6*np.clip((1-t)/.8,0,1)**1.7;ph=2*np.pi*np.cumsum(f)/SR;y=y/np.abs(y).max()+.35*np.sin(ph)+.12*np.sin(2*ph);y=lp(y*e,3800);return y/np.abs(y).max()
+def slow(m):     # JUST回避に足す音: 低くひと押し、澄んだ響きが広がって消える
+    t=np.arange(int(1.1*SR))/SR;lo=np.sin(2*np.pi*np.cumsum(95+130*np.exp(-t/.05))/SR)*np.exp(-t/.13)
+    be=sum(a*np.sin(2*np.pi*m*g*(1+.0025*np.sin(2*np.pi*5*t+k))*t)*np.exp(-t/d) for k,(g,a,d) in enumerate(((1175,1,.3),(1760,.7,.26),(2349,.4,.2),(3520,.2,.14))))*np.minimum(1,t/.012)
+    be/=np.abs(be).max();return .5*lo+.42*be+hall(be[:int(.3*SR)],.35,5200,.28,1.1,7)
 P=dict(
  just=[par(1,'1',1),par(.94,'4',1),par(1.06,'9',1)],good=[par(1.25,'1',0),par(1.18,'4',0),par(1.32,'9',0)],
- dodge=[mix(one('b','05'),g=.6),mix(one('b','10'),g=.6)],dodgeJ=[mix(one('b','03',.9),one('b','13',.5,at=.05),one('x','glass_05',.12,at=.02),g=.8)],
+ dodge=[fon(1,1)*.62,fon(1.08,2)*.62,fon(.94,3)*.62],dodgeJ=[mix(fon(m,k,.42)*.8,np.r_[np.zeros(int(.05*SR)),slow(m)],g=.85) for m,k in((1,4),(1.06,5))],
  punch=[mix(one('p','01',.9,end=.26),one('f','hit_05',.35),g=.7),mix(one('p','05',.9,end=.26),one('f','hit_09',.35),g=.7),mix(one('p','04',.9,end=.26),one('x','hit_03',.35),g=.7)],
  kick=[mix(one('h','10',.8,end=.35),one('p','03',.9),one('x','hit_02',.5),g=.9),mix(one('h','15',.8,end=.35),one('p','02',.9),one('x','hit_01',.5),g=.9)],
  elbow=[mix(one('cl','1',.7),one('p','04',.9),one('f','metal_hit_05',.6),g=.95)],
