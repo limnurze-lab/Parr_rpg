@@ -1,0 +1,46 @@
+"""使い方: python3 weapons_build.py 素材フォルダ 出力.html → 大剣・刀・大鎌を切り替えて遊べる試作を作る(本編は変えない)
+素材フォルダ: {taiken,katana,kama}.png(コマのアトラス) と .json([コマ番号, 時間])、cut_*.png(目元)"""
+import sys,os,re,base64,json
+D,O=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));h=open(H+'/../../index.html',encoding='utf-8').read()
+def one(a,b,s):
+    assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
+b=lambda f:'data:image/png;base64,'+base64.b64encode(open(f'{D}/{f}.png','rb').read()).decode()
+W=['taiken','katana','kama'];hero={}
+for w in W:
+    a,d=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w))
+i=h.index('let t=0,hitT,');j=h.rindex('</script>')
+js=f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+open(H+'/weapons.js',encoding='utf-8').read()
+h=h[:i]+js+h[j:]
+s=h.index('<body>');e=h.index('<script src=')
+body='''<body>
+<div class="ui" id="top"><small>敵の体力</small><div class="bar"><i id="eh" style="background:#9f7bff"></i></div><small>敵の体勢</small><div class="bar"><i id="br"></i></div><small style="color:#7dffb0">自分の体力</small><div class="bar"><i id="hp" style="background:#7dffb0"></i></div></div>
+<canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
+<div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
+<div class="ui" id="bot"><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
+<button id="quit">やめる</button><div id="panel" class="p"></div>
+'''
+h=h[:s]+body+h[e:]
+css='''#fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
+#ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
+#tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}
+#cut{top:44%;padding:0;height:132px;background:linear-gradient(90deg,#0b0714,#1b1030 30%,#0b0714);border-block:3px solid var(--w,#fff);display:flex;align-items:center;justify-content:center;gap:18px;font-size:36px;overflow:hidden}
+#cut img{height:126px;image-rendering:pixelated}#cut.on{animation:cut .8s ease-out}
+#stock{font-weight:700;margin-bottom:6px;min-height:1.4em;text-shadow:1px 1px 0 #171a33}
+.num{position:fixed;transform:translate(-50%,0);font:italic 900 24px system-ui,sans-serif;pointer-events:none;text-shadow:2px 2px 0 #171a33;animation:num .9s ease-out forwards;z-index:2}.num.big{font-size:42px}
+@keyframes num{0%{opacity:0;margin-top:10px;scale:1.5}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
+#quit{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:4;padding:10px 14px;background:#171a33cc;color:#fff;border:1px solid #8f7bff;font:13px system-ui,sans-serif}
+#panel{position:fixed;inset:0;z-index:5;background:#12142be0;display:none;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);overflow-y:auto;touch-action:pan-y;box-sizing:border-box}
+#panel::before,#panel::after{content:"";margin:auto}
+#panel>*{flex-shrink:0}#panel h1{font-size:24px;margin:0 0 4px}#panel p{margin:0 0 6px;color:#c9cbe8}
+#panel button{font:inherit;color:#fff;background:#2b3060;border:2px solid #4a4f8f;padding:14px 16px;min-height:48px}
+#panel .card{text-align:left;display:block;width:100%;line-height:1.55;border-left:6px solid var(--c)}#panel .card.on{border-color:var(--c);background:#3a3f7a}
+#panel .card b{font-size:19px;display:block}#panel .card i{font-size:13px;font-weight:400;margin-left:10px;color:var(--c)}#panel .card span{font-size:14px;color:#dcdef2}
+#panel .row{display:flex;gap:10px;margin-top:6px}#panel .row button{flex:1}#panel .go{background:#ff4d8d;border-color:#ff4d8d;color:#1a0712;font-weight:800}
+#panel .chk{padding:10px 2px;display:flex;gap:10px;align-items:center}#panel .chk input{width:22px;height:22px;accent-color:#ff4d8d}
+#panel dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:8px 0;font-variant-numeric:tabular-nums}#panel dt{color:#c9cbe8}#panel dd{margin:0;font-weight:700}
+@media (max-height:700px){#panel .card{padding:9px 14px}#panel{gap:7px}}
+</style>'''
+h=one('</style>',css,h)
+h=one('<title>パリィ手応えデモ</title>','<title>武器の手触り試作</title>',h)
+h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。大剣・刀・大鎌を選び、武器ごとに違う反撃の操作と、始めの権能、異界の神の権能の噛み合いを7体の敵で確かめる。スマホ縦画面向けのゲーム。">',h)
+open(O,'w',encoding='utf-8').write(h);print(len(h))
