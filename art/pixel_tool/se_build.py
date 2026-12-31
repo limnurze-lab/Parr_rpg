@@ -36,6 +36,12 @@ def par(m,i,just):     # パリィ: 鉄が弾ける当たり → 鉄板の鳴り
     if just:y=mix(y,hall(y[:int(.3*SR)],.3,4500,.28,1.3,int(m*100)),g=1)
     else:y=y[:int(.34*SR)];y[-1500:]*=np.linspace(1,0,1500)
     w=np.fft.rfftfreq(len(y),1/SR);y=np.fft.irfft(np.fft.rfft(y)*(w**2/(w**2+220**2)),len(y));y=np.tanh(y/np.abs(y).max()*1.6);return y/np.abs(y).max()*(.95 if just else .6)
+def jus(kind,m,i):     # JUSTの候補。GOODの音を土台に、足すものを変える
+    b=par(m,i,0)/.6;sd=int(m*100)
+    if kind=='B':L=[b,par(m*.8,i,0)/.6*.8,one('p','04',.35),plate(430*m,.13,.6,sd)*.4]     # 太い: 1段低い同じ音を重ね、短く切る
+    if kind=='C':L=[b,lp(one('b','13',.8,at=.03,rate=.9),4000),lp(one('sw','8',.6,at=.02,rate=.9*m,end=.5),6000),hall(b,.38,3500,.45,1.4,sd)]     # 弾き飛ばす: 外へ抜ける風と、広い響き
+    if kind=='D':L=[b,plate(1240*m,.4,1.2,sd)*.45,hall(b,.25,6000,.2,1.1,sd)]     # 澄む: 高い鳴りが残る
+    y=np.tanh(mix(*L,g=1)*1.6);return y/np.abs(y).max()*.95
 def fon(m,sd,n=.34):     # 回避: フォン。風の音の高さが、すっと上がって抜ける
     N=int(n*SR);t=np.arange(N)/N;f=m*(330+620*np.sin(np.pi*np.minimum(1,t*1.15))**1.5);x=np.random.default_rng(sd).normal(size=N);y=np.zeros(N);a=b=0.
     for k in range(N):c=2*np.sin(np.pi*f[k]/SR);h=x[k]-a-.22*b;b+=c*h;a+=c*b;y[k]=b
@@ -59,6 +65,7 @@ P=dict(
  mark=[mix(one('r','blade_01',.9),one('x','glass_06',.3),g=.45)],ui=[mix(one('x','switch_02',1,end=.12),g=.4)],boss=[mix(one('x','thunder_01',1,end=3),one('d','Explosion',.6,end=2),g=.9)])
 for k in('fin','finK'):P[k+'_o']=[mix(P[k][0]*.7,cut('o','SR',.27,1,1.7),g=1)]     # 致命の一撃の音
 P['boss_o']=[mix(cut('o','EPIC',.3,1,7),g=.95)]     # ドーン+鐘+悲鳴
+for k in'BCD':P['just'+k]=[jus(k,1,'1'),jus(k,.95,'4'),jus(k,1.05,'9')]
 o={k:[base64.b64encode((np.clip(x,-1,1)*32767).astype('<i2').tobytes()).decode() for x in v] for k,v in P.items()};json.dump(o,open(OUT,'w'))
 for k,v in P.items():print(k,[f'{len(x)/SR:.2f}s 山{np.argmax(np.abs(x))/SR*1000:.0f}ms' for x in v])
 print('合計KB',sum(len(b) for v in o.values() for b in v)//1024)

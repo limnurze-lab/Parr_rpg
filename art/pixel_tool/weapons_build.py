@@ -20,7 +20,8 @@ body='''<body>
 <div id="kc"></div><button id="quit">やめる</button><div id="panel" class="p"></div>
 '''
 h=h[:s]+body+h[e:]
-css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
+css='''.jl{margin:12px 0 6px}.jr{display:flex;gap:6px}.jr button{flex:1;min-height:46px;margin:0;padding:0 2px;font-size:13px}.jr .on{background:#ffd23f;color:#171a33}
+#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);padding-bottom:22px}#top small{text-shadow:1px 1px 0 #0b0a1a,0 0 5px #0b0a1a;opacity:1}
 #fx{position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated}
 #ring,#aim{position:fixed}#aim{border:3px solid #ffd23f;border-radius:50%;box-sizing:border-box;pointer-events:none;display:none}
 #tip{text-shadow:1px 1px 0 #171a33,0 0 6px #171a33}
