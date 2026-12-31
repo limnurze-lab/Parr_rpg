@@ -165,8 +165,9 @@ R.setRenderTarget(null);R.clear();const F=fm.uniforms;F.t.value=rtC.texture;F.z.
 // JUSTの火花: 絵は Super Pixel Effects Gigapack - Will Tice / unTied Games。その場で切り替えて見比べる
 let jv='1';const vI=new Image();vI.src=VFX.src;const JV=['1','2','3','0'],jfx=()=>{const f=flip,a=(n,d,t=0,r=0,m=f)=>fx.push({k:'vfx',n,t:-t,d,f:m,r});
 if(jv==='1'){a('S',.42);a('S',.5,.02,1,!f);a('S',.58,.05,2)}if(jv==='2'){a('D',.34);a('S',.46,.02,1)}if(jv==='3'){fx.push({k:'spk',t:0,d:.62,f:f?-1:1});a('S',.42)}a('H',.08)};
-let kv=1;const jt=()=>$('jv').textContent=W==='ken'?'蓮 '+['前の','青磁','青'][kv]:'火花 '+(jv==='0'?'前の':jv);
+let kv=1;const jt=()=>{$('tv').style.display=W==='ken'?'none':'';$('tv').textContent='軌跡 '+(tv?'新しい':'前の');jv_()},jv_=()=>$('jv').textContent=W==='ken'?'蓮 '+['前の','青磁','青'][kv]:'火花 '+(jv==='0'?'前の':jv);
 $('jv').onclick=()=>{if(W==='ken')kv=(kv+1)%3;else jv=JV[(JV.indexOf(jv)+1)%JV.length];jt()};
+$('tv').onclick=()=>{tv^=1;jt()};
 const vd=(n,i,x,y,m)=>{const[o,w,h,c]=VFX.m[n];g.save();g.translate(Math.round(x),Math.round(y));if(m)g.scale(-1,1);g.imageSmoothingEnabled=false;g.drawImage(vI,o+Math.max(0,Math.min(c-1,Math.floor(i)))*w,0,w,h,-w/2,-h/2,w,h);g.restore()};
 const fx=[];const px=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
 function line(x0,y0,x1,y1,w,c){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)));for(let i=0;i<=n;i++){const q=i/n,s=w*(1-Math.abs(q-.5)*2*.8);px(x0+(x1-x0)*q-s/2,y0+(y1-y0)*q-s/2,s,s,c)}}
@@ -175,6 +176,7 @@ function arc(cx,cy,r,a0,a1,w,c){const n=Math.ceil(Math.abs(a1-a0)*r);for(let i=0
 // 拳の子の手(0左 1右)・肩(2 3)・足(4 5)の画面位置
 const hpos=(i,f=curF)=>{const q=HP[f][i];return[hx+(q[0]-164)*hs2,hy-(384-q[1])*hs2]};
 //LOTUS3
+//TRAIL3
 // 散る花びらと水のしずく、足元の波紋
 function hasuFx(f,q){const[x,y]=f.p,T=f.t;
 for(let i=0;i<f.n;i++){const w=i*2.4+.5,l=.55+(i*37%45)/100,k=T/(f.d*l);if(k>=1)continue;const p=f.r*(.35+1.5*(1-Math.exp(-3.2*T))*(.55+(i*53%50)/90)),X=x+Math.cos(w)*p+Math.sin(T*7+i)*3,Y=y+Math.sin(w)*p*.85+T*T*52-T*12;
@@ -207,12 +209,12 @@ if(f.k==='vfx'&&f.t>=0){const[o,w,h,n]=VFX.m[f.n],[u,z]=pr3(.15,1.6,.45);g.save(
 // 飛び散って落ちる火の粉: 白→黄→橙(赤は攻撃の合図なので使わない)
 if(f.k==='spk'){const[u,z]=pr3(.15,1.6,.45),X=u*rw,Y=(1-z)*rh,at=(j,t)=>{const a=j*2.4+.3,p=150+(j*67%130),e=(1-Math.exp(-5*t))/5;return[X+(Math.cos(a)*p+f.f*45)*e,Y+(Math.sin(a)*p*.8-50)*e+150*t*t]};for(let j=0;j<30;j++){const l=.28+(j*37%30)/88,k=f.t/l;if(k>=1)continue;const[x,y]=at(j,f.t),[a,b]=at(j,Math.max(0,f.t-.035*(1-k*.6)));line(a,b,x,y,k<.3&&j%3===0?2:1,k<.35?'#fffbe6':k<.7?'#ffd23f':'#ff9a3a')}}
 if(f.k==='ready'){const kx=W==='kama'?ex:bx,ky=W==='kama'?ey:by-72;arc(kx,ky,44*v+10,0,6.28,3,WP[W].c);arc(kx,ky,64*v+6,0,6.28,2,'#fff')}
-if(f.k==='toki'){arc(ex-4,ey+6,58+q*10,-2.4+q*1.6,-.2+q*2.6,v*16+2,'#ff7a2b');arc(ex-4,ey+6,57+q*10,-2.3+q*1.6,-.3+q*2.6,v*8+1,'#ffd23f');arc(ex-4,ey+6,56+q*10,-2.2+q*1.6,-.4+q*2.6,v*3+1,'#fff')}
+if(f.k==='toki'){if(tv){slash3('toki',q,f.t,f.n||1);continue}arc(ex-4,ey+6,58+q*10,-2.4+q*1.6,-.2+q*2.6,v*16+2,'#ff7a2b');arc(ex-4,ey+6,57+q*10,-2.3+q*1.6,-.3+q*2.6,v*8+1,'#ffd23f');arc(ex-4,ey+6,56+q*10,-2.2+q*1.6,-.4+q*2.6,v*3+1,'#fff')}
 if(f.k==='bolt'){let x=ex+Math.sin(f.s)*10,y=0;for(let j=0;j<9;j++){const nx=ex+Math.sin(f.s+j*7+Math.floor(f.t*30))*16*(1-j/9),ny=(j+1)/9*(ey+10);line(x,y,nx,ny,v*5+1,'#7fd8ff');line(x,y,nx,ny,v*2+1,'#fff');x=nx;y=ny}}
 if(f.k==='mark'){const r=30*v+4;arc(ex,ey,r,0,6.28,2,'#c9a8ff')}
-if(f.k==='reap'){arc(ex-6,ey+4,52+q*14,2.9+q*2.6,4.4+q*2.6,(4+f.n*1.6)*v+1,'#b79bff');arc(ex-6,ey+4,50+q*14,3+q*2.6,4.3+q*2.6,(2+f.n*.7)*v+1,'#fff')}
+if(f.k==='reap'){if(tv){slash3('reap',q,f.t,f.n||1);continue}arc(ex-6,ey+4,52+q*14,2.9+q*2.6,4.4+q*2.6,(4+f.n*1.6)*v+1,'#b79bff');arc(ex-6,ey+4,50+q*14,3+q*2.6,4.3+q*2.6,(2+f.n*.7)*v+1,'#fff')}
 if(f.k==='clash'){for(let j=0;j<10;j++){const a=j*.63,r=12+q*44;line(ex+Math.cos(a)*r*.5,ey+16+Math.sin(a)*r*.4,ex+Math.cos(a)*r,ey+16+Math.sin(a)*r*.8,v*4,'#fff2b0')}}
-if(f.k==='iai'){line(ex-90,ey+34,ex+90,ey-14,v*7,'#ff9fc4');line(ex-90,ey+34,ex+90,ey-14,v*3,'#fff')}
+if(f.k==='iai'){if(tv){slash3('iai',q,f.t,f.n||1);continue}line(ex-90,ey+34,ex+90,ey-14,v*7,'#ff9fc4');line(ex-90,ey+34,ex+90,ey-14,v*3,'#fff')}
 if(f.k==='echo'){line(ex+44,ey-54,ex-38,ey+60,v*12,'#ffd23f');line(ex+44,ey-54,ex-38,ey+60,v*5,'#fff')}
 if(f.k==='curse'){for(let j=0;j<14;j++){const a=j*.9,r=6+q*50;px(ex+Math.cos(a)*r,ey+Math.sin(a)*r,5*v+1,5*v+1,j%2?'#c04dff':'#3a0750')}}
 if(f.k==='hana'&&f.t>.25){for(let j=0;j<26;j++){const a=j*2.4,r=(q-.3)*(30+j*3);px(ex+Math.cos(a)*r,ey+Math.sin(a)*r+q*20,5,3,j%3?'#ff9fc4':'#fff')}}
@@ -223,7 +225,7 @@ if(f.k==='hitk'){if(!f.p){const h=hpos(f.h,HA.rush[SQ[f.s-1]*3+1]);if(f.nw)f.w=h
 if(f.k==='fin_ken'){for(let j=0;j<3;j++){const q2=clamp(q*1.5-j*.16);if(q2>0&&q2<1)warp(f.p?f.p[0]:ex,(f.p?f.p[1]:ey)-22-q2*26,14+q2*(78+j*16),(1-q2)*10+2,1+.45*(1-q2))}for(let j=0;j<16;j++){const a=-3.05+j*.198,r=30+q*110,X=f.p?f.p[0]:ex,Y=(f.p?f.p[1]:ey)-16;line(X+Math.cos(a)*r*.6,Y+Math.sin(a)*r*.6,X+Math.cos(a)*r,Y+Math.sin(a)*r,v*6,j%3?'#cfe9ff':'#fff')}if(!f.p)f.f=hpos(4,HA.strike[3]),f.p=[ex,ey+16];const e=1-v*v*v;warp(...f.p,20+e*90,14*v+2,1+.5*v);if(kv){if(!f.h){f.h=1;fx.push({k:'hasu',t:0,d:1.25,r:88,n:40,p:f.p})}}else{lotusFx(...f.p,40+e*70,q*.6,.95,v,1);lotusFx(...f.p,20+e*42,-q*.8,.95,v,1);lotusFx(...f.f,30+e*80,q*.4,.3,v,1)}if(q<.3)px(0,f.p[1]-7*(1-q/.3),rw,14*(1-q/.3),'#fff')}
 if(f.k==='fin_taiken'){const w=(q<.15?q/.15:v*1.15)*34;px(ex-w/2,0,w,ey+58,'#ffd23f');px(ex-w/4,0,w/2,ey+58,'#fffbe6');for(let j=0;j<7;j++){const s=(j-3)*1;line(ex,ey+58,ex+s*32*Math.min(1,q*4),ey+58+16*Math.min(1,q*4)+Math.abs(s)*-3,v*4+1,'#fff2b0')}}
 if(f.k==='fin_katana'){const a=f.t>.38;if(a){const o=1-(f.t-.38)/.37;for(let j=0;j<6;j++){const y=rh*.18+j*rh*.085,s=j%2?1:-1;line(-8,y+s*46,rw+8,y-s*40,o*(j===2?7:4)+1,j===2?'#ff9fc4':'#c9b0ff');line(-8,y+s*46,rw+8,y-s*40,o*2+1,'#fff')}}else line(-4,ey+30,rw*Math.min(1,f.t/.06),ey-6,f.t<.12?3:0,'#fff')}
-if(f.k==='fin_kama'){const a=3.0+q*4.2;arc(ex-4,ey+6,74,a-2.2,a,v*16+2,'#6b35d6');arc(ex-4,ey+6,72,a-2,a,v*8+1,'#c9a8ff');arc(ex-4,ey+6,71,a-1.8,a,v*3+1,'#fff')}}}
+if(f.k==='fin_kama'){if(tv){slash3('fin',q,f.t,1);continue}const a=3.0+q*4.2;arc(ex-4,ey+6,74,a-2.2,a,v*16+2,'#6b35d6');arc(ex-4,ey+6,72,a-2,a,v*8+1,'#c9a8ff');arc(ex-4,ey+6,71,a-1.8,a,v*3+1,'#fff')}}}
 // ---- 敵の動きと、1コマの進行
 function enemy(dt){const SP=T()&&foe&&T().spr;const e=scene==='fight'||scene==='over';let arm=.3,lean=0,z=-2.2,yy=0,xs=0;const lf=chain&&live()&&!op&&!knee&&isFinite(chain.hit)?chain.hit-t:9;left=lf;const act=lf<9&&chain.red&&lf<chain.dur,fake=lf<9&&chain.feint&&lf<.65&&lf>.28;
 if(lf<9&&lf<chain.dur){if(lf>.14){arm=lf>chain.dur*.55?1.8:2.9;lean=-.15}else{arm=1;lean=.35;z=-1}if(chain.free&&lf>.14){arm=3;z=-1.8}if(fake){arm=1.5;lean=.1}}
