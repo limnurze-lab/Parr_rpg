@@ -470,3 +470,4 @@ JUSTの重い弾き音・GOOD・刀「時空断ち」・大剣の溜めの音は
 - 攻め方5つ：長く止まって3連／2発のあと一呼吸ずらした3発目／長く止まって白→赤／赤のあと2連／ゆっくり2発。体力220・体勢175（連戦の7体目）
 - 出る所：8体連戦、「狩人だけ」、1週間の「霞」で出会う相手の1つ
 - 作り方：`enemy_knight.py list 注文.json 探偵.glb kari` → `glb_shot.js` → `enemy_knight.py pack 絵 出力 kari`
+- 太った亡者の大男（Meshy、`Meshy_AI_Bloated_Undead_Brute`）：色画像あり、骨組みと動きは無し
