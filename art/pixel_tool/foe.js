@@ -33,7 +33,7 @@ const key=n+i;if(KP.f!==key){KP.f=key;const cut=n==='cut'||n==='redcut';
 if(M){const bk=n==='side'&&KP.d<0,q=M[bk?(i+1)%M.length:i],p=M[(i+M.length-1)%M.length],s=bk?-1:1;KP.x+=q[0]*s;KP.z+=q[1]*s;if(q[2]!==p[2])puff(3,.5,q[2]?.2:-.2)}
 if(cut||n==='up'||n==='redup'||n==='kneel'||n==='raise_')KP.x+=(.02-KP.x)*.6;     // 構える時に中央へ踏み直す(武器を画面に収める)
 const w=n==='kneel'?.62:n==='death'?.35:cut||n==='rec'?.5*(.5-FOE.p[FOE.a[cut?n:'cut'].at(-2)][0])*5.1*kflip+.1:0;KP.o+=(w-KP.o)*(cut?.6:.5);if(Math.abs(w-KP.o)<.04)KP.o=w;
-if(cut){const s=clamp(-1.5-KP.z,0,.3);KP.z+=s;if(i===(n==='cut'?1:3))puff(9,1.2)}else if(n==='hit'&&i<3){KP.z=Math.max(-2.9,KP.z-.17);puff(4,.8)}else if(n==='kneel'&&i===2||n==='death'&&i===5)puff(12,1.3)}
+if(cut){const s=clamp(-1.5-KP.z,0,.3);KP.z+=s;if(i===(n==='cut'?1:3))puff(9,1.2)}else if(n==='hit'&&i<3){KP.z=Math.max(Math.min(-2.9,KP.z),KP.z-.17);puff(4,.8)}else if(n==='kneel'&&i===2||n==='death'&&i===5)puff(12,1.3)}
 KR.k=SP==='kisi'?1.125:1;KR.p=[KP.x+KP.o,0,KP.z];KS.position.set(KP.x+KP.o,.02,KP.z);
 for(let i=DU.length;i--;){const d=DU[i];d.t+=dt;if(d.t>.5)DU.splice(i,1);else{d.x+=d.v*dt*(1-d.t*2);d.h+=dt*.35}}}
 // ぼかさない粗いドットで置く。大きさは段階で変え、ドットの並びを崩さない

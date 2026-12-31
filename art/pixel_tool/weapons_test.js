@@ -54,12 +54,16 @@ set('taiken','none',{rai:1},.03);press(200);ok('雷神 JUSTで落雷',ehp===993,
 opn('taiken','none',{fudo:1});press();adv(1.25);ok('不動 斬られても溜めが続く・半減',ch!==null&&!!op&&hp===86,hp);adv(.8);lift();ok('不動 そのまま粉砕',ehp===974&&hp===86,[ehp,hp]);
 opn('katana','none',{fudo:1});press();adv(1.25);ok('不動+刀 光が引き直される',fl&&fl.length===1&&fl[0][0]>t);ch=null;
 opn('ken','none');press(200);adv(.6);ok('拳 3発で6',ehp===994&&rn===3,[ehp,rn]);lift();ok('拳 早く離すと肘だけ9',ehp===985&&rn===0&&!echo&&cur==='hijiS',[ehp,cur]);adv(.5);ok('  鉄山靠は出ない',ehp===985);
-opn('ken','none');press(200);adv(1.17);const g3=br;ok('拳 最大8発',rn===8&&ehp===984,[rn,ehp]);lift();ok('拳 肘で弾く14・ゲージ+10',ehp===970&&Math.abs(br-g3-31)<.01&&cur==='hiji',[ehp,br-g3]);adv(.4);ok('拳 続けて鉄山靠20',ehp===950&&hp===100,ehp);
-opn('ken','none');press(200);adv(1.25);ok('拳 少し遅れても間に合う',!!op&&hp===100);lift();adv(.4);ok('  鉄山靠まで出る',ehp===950&&hp===100,ehp);
+opn('ken','none');press(200);adv(1.17);const g3=br;ok('拳 最大8発',rn===8&&ehp===984,[rn,ehp]);kc=0;lift();ok('拳 肘で弾く14・ゲージ+10',ehp===970&&Math.abs(br-g3-31)<.01&&cur==='hiji',[ehp,br-g3]);adv(.4);ok('拳 続けて鉄山靠20',ehp===949&&hp===100,ehp);
+opn('ken','none');press(200);adv(1.25);ok('拳 少し遅れても間に合う',!!op&&hp===100);kc=0;lift();adv(.4);ok('  鉄山靠まで出る',ehp===949&&hp===100,ehp);
 opn('ken','none');ev('pointerdown',200);adv(.5);ev('pointermove',230);ok('拳 少しの指ずれでは逃げない',ch!==null&&!!op);ev('pointermove',250);ok('拳 殴りながら逃げる',ch===null&&!op&&hp===100&&rn===0&&cur==='dodgeR');ev('pointerup',250);
-opn('ken','shin');press(200);adv(1.17);lift();adv(.4);const e4=ehp;adv(.5);ok('震脚 もう一度12',e4-ehp===12,[e4,ehp]);
-opn('ken','nai');press(200);adv(.6);lift();ok('内勁 肘だけなら貯まったまま',nk===3);openUp();press(200);adv(1.17);lift();adv(.4);ok('内勁 鉄山靠で弾ける',nk===0&&ehp===1000-6-9-16-14-20-33,ehp);
-set('ken','ren',{},.03);kc=100;press(200);lift();ok('連環 JUSTで2倍',kc===200,kc);hurt('x');ok('連環 被弾で0',kc===0);
+for(const[k,w]of[[0,0],[200,12],[20000,24]]){opn('ken','shin');press(200);adv(1.17);kc=k;kmul();lift();adv(.36);const e4=ehp;adv(.8);const r=(e4-ehp)/Math.round(20*kmul());ok('震脚 コンボ'+k+'で追加の衝撃',Math.abs(r-w/20)<.08,[e4-ehp])}
+opn('ken','nai');press(200);adv(.6);lift();ok('内勁 肘だけなら貯まったまま',nk===3);openUp();press(200);adv(1.17);lift();const e5=ehp;adv(.4);ok('内勁 鉄山靠で弾け、コンボは残る',nk===0&&e5-ehp===Math.round((4+16+22)*kmul())&&kc>0,[e5-ehp,kc]);
+opn('ken','nai');kc=5000;press(200);adv(.3);ok('内勁 ランクが高いと多く貯まる',nk===2,nk);for(let i=0;i<99;i++)nk=Math.min(nkMax(),nk+rate());hud();ok('内勁 満タンでゲージ8',gval()===8&&full3());ch=null;
+opn('ken','ren');hud();ok('連環 下のゲージなし',$('own').innerHTML===''&&!full3());
+set('ken','none',{},.03);kc=100;press(200);lift();ok('コンボは全ルート JUSTで2倍',kc===200,kc);set('ken','none',{},.2);kc=50;ev('pointerdown',200);ev('pointermove',160);ev('pointerup',160);ok('回避ではコンボが途切れない',kc===50&&!!op);
+set('taiken','none',{},.03);press(200);lift();ok('大剣にコンボはない',kc===0);
+set('ken','ren',{},.03);kc=100;press(200);lift();ok('連環 JUSTで3倍',kc===300,kc);hurt('x');ok('被弾でコンボ0',kc===0);
 set('ken','ren');kc=1e9;kup(1);ok('連環 上限',kc===9999999&&kmul()===2,[kc,kmul()]);
 const an=[];for(let i=0;i<4;i++){set('ken','none',{},.03,false,1,4);chain.i=i;press(200);lift();an.push(cur)}ok('拳 パリィは左右交互の手',an[0]!==an[1]&&an[0]===an[2]&&an[1]===an[3]&&an.every(x=>x.startsWith('parry')),an);
 set('ken','none');br=995;openUp();press(200);adv(.6);ok('拳 殴っている途中でひざまずく',!!knee&&ch===null&&hp===100);
