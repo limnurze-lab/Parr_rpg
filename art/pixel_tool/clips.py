@@ -60,3 +60,18 @@ def upper(q,u):
     for c in('handR','handL','grip'):q[c]=tuple(cq+T@(V(*u[c])-cu))
     for c in('elbR','elbL','sword','flat'):q[c]=tuple(T@V(*u[c]))
     return q
+
+class Fbx:     # FBXの動きを Src の入れ物に合わせる。元は z が上・前が -y → y が上・前が -z
+    C=np.array([[-1.,0,0,0],[0,0,1,0],[0,1,0,0],[0,0,0,1]])
+    def __init__(s,d,ref):s.d=d;s.c={};s.ref=ref
+    def scene(s,n):
+        import glob;from cgfbx import Scene
+        if n not in s.c:s.c[n]=Scene(next(f for f in glob.glob(glob.escape(s.d)+'/**/*.fbx',recursive=True) if os.path.basename(f)==f'HumanF@{n}.fbx'))
+        return s.c[n]
+    def tracks(s,n):return n
+    def dur(s,n):return s.scene(n).end
+    def world(s,n=None,t=None,_=None):return {k:s.C@m for k,m in s.scene(n or s.ref).world(None if n is None else t).items()}
+def fem(d):
+    """Human Melee Animations FREE (Kevin Iglesias)。女性用の片手剣・盾の動き"""
+    n=dict(hip='B-hips',ch='B-chest',nk='B-neck',hd='B-head');[n.update({a+u:f'B-{b}.{u}'}) for a,b in(('th','thigh'),('ca','shin'),('ft','foot'),('to','toe'),('ua','upperArm'),('la','forearm'),('ha','hand')) for u in 'LR']
+    g=Fbx(d,'Attack1H01_R');return Src(g,g,n,None,.8,lambda W:(nr(W['B-handProp.R'])[:,1],nr(W['B-handProp.R'])[:,0]))

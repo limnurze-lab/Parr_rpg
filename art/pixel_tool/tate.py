@@ -62,7 +62,7 @@ if __name__=='__main__':
         import anim_tate as an
         L=[]
         for i,c in enumerate(sh.split(',')):
-            s,n,a,b,m=c.split(':');src=dict(U=an.U,K=an.K)[s];L+=[(f'c{i}{"" if m=="1" else ""}',j,an.spine(src.pose(n,t)),0,None) for j,t in enumerate(np.linspace(float(a),float(b),int(m)))]
+            s,n,a,b,m=c.split(':');src=dict(U=an.U,K=an.K,F=an.N_)[s];L+=[(f'c{i}{"" if m=="1" else ""}',j,an.spine(src.pose(n,t)),0,None) for j,t in enumerate(np.linspace(float(a),float(b),int(m)))]
         for f in L:an.DUR.setdefault(f[0],[]).append(.1)
         an.FR=[f for f in an.FR if f[0]=='idle']+L
     k.A_[:]=ARG;k.main();json.dump({os.path.basename(f)[:-3]:json.load(open(D+'/'+f)) for f in sorted(os.listdir(D)) if f.endswith('.sh')},open(D+'/shield.json','w'))
