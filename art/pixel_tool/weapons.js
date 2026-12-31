@@ -126,7 +126,7 @@ if(k==='over'||k==='win'){const s=stat;p.innerHTML=`<h1>${k==='win'?(run?'1週�
 function foeDone(){if(run){if(no<list.length-1)nextFoe();else nightDone();return}if(no>=FOES.length-1){scene='win';panel('win');return}scene='god';panel('god',Object.keys(GOD).sort(()=>Math.random()-.5).slice(0,3))}
 $('quit').onclick=()=>{fin=knee=op=null;ch=null;dead=0;$('msg').textContent='';msgT=0;panel('menu')};
 // ---- 主人公(ドット絵のコマ)と、画面全体のドット化
-const SZ=[320,384,4],NC=8;let tex=null,HP=null,curF=0,HA=null,DUR=null,NF=1,cur='idle',el=0,flip=0,TT=0,punch=0,rt1,rt2,rw,rh,dot;const texs={};
+const SZ=[320,384,4],NC=8;let noto=0,tex=null,HP=null,curF=0,HA=null,DUR=null,NF=1,cur='idle',el=0,flip=0,TT=0,punch=0,rt1,rt2,rw,rh,dot;const texs={};
 const go=(n,e=0)=>{cur=n;el=e};
 function loadHero(w){const h=HERO[w];HA=h.a;DUR=h.d;HP=h.p;NF=Math.max(...Object.values(HA).flat())+1;if(!texs[w]){const i=new Image(),x=texs[w]=new THREE.Texture();i.onload=()=>{x.image=i;x.needsUpdate=true};i.src=h.src;x.minFilter=x.magFilter=THREE.NearestFilter;x.generateMipmaps=false}tex=texs[w];go('idle')}
 const cam=new THREE.OrthographicCamera(0,1,1,0,-1,1),quad=m=>{const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);q.position.set(.5,.5,0);q.frustumCulled=false;s.add(q);return s};
@@ -230,7 +230,7 @@ if(knee){$('msg').textContent=ch===null?'長押しで決め技！':t-ch<FULL?'�
 let lastN=performance.now();
 function frame(now){if(!window.__stopLoop)requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastN)/1000);lastN=now;seCut();rd=dt;TT+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}$('fl').style.opacity=Math.max(0,$('fl').style.opacity-dt*4);
 const real=dt;if(stop>0){stop-=dt;dt=0}if(dt)step(dt);
-el+=(cur==='strike'||cur.startsWith('hiji')||W==='ken'&&(cur.startsWith('dodge')||cur.startsWith('parry')))&&el<.10?real:dt;motes.forEach((m,i)=>{m.position.y=(m.position.y+dt*(.15+i%5*.04))%5});side*=Math.exp(-dt*5);enemy(dt);if(ch!==null)shake=Math.max(shake,Math.min(1,(t-ch)/FULL)*.03);
+el+=(cur==='strike'||cur.startsWith('hiji')||W==='ken'&&(cur.startsWith('dodge')||cur.startsWith('parry')))&&el<.10?real:dt;if(W==='katana'&&cur==='strike'&&el>=.545&&!noto){noto=1;se('noto')}else if(cur!=='strike'||el<.5)noto=0;motes.forEach((m,i)=>{m.position.y=(m.position.y+dt*(.15+i%5*.04))%5});side*=Math.exp(-dt*5);enemy(dt);if(ch!==null)shake=Math.max(shake,Math.min(1,(t-ch)/FULL)*.03);
 sparks.forEach(s=>{s.m.position.addScaledVector(s.v,dt);s.life-=dt;if(s.life<=0)S.remove(s.m)});for(let i=sparks.length;i--;)if(sparks[i].life<=0){sparks[i].m.geometry.dispose();sparks[i].m.material.dispose();sparks.splice(i,1)}
 zoom*=Math.exp(-dt*3);shake*=Math.exp(-dt*9);const far=C.aspect<.7?.6:0,j=()=>(Math.random()-.5)*shake;if(punch>0)punch-=real/(punch>.55?.22:.13);const u=clamp(punch*1.8);C.fov=50-9*u*u*(3-2*u);C.updateProjectionMatrix();C.position.set(1.05-zoom*.3+j(),2.05-zoom*.25+j(),4.1-zoom*.7+far);C.lookAt(.15,1.25,-.6);hud();draw()}
 window.onerror=(m,u,l)=>{$('msg').style.fontSize='14px';$('msg').textContent='エラー: '+m+' ('+l+')';msgT=1e9};

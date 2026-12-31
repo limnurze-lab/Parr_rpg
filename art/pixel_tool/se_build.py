@@ -45,7 +45,7 @@ def slow(m):     # JUST回避に足す音: 低くひと押し、澄んだ響き�
     be=sum(a*np.sin(2*np.pi*m*g*(1+.0025*np.sin(2*np.pi*5*t+k))*t)*np.exp(-t/d) for k,(g,a,d) in enumerate(((1175,1,.3),(1760,.7,.26),(2349,.4,.2),(3520,.2,.14))))*np.minimum(1,t/.012)
     be/=np.abs(be).max();return .5*lo+.42*be+hall(be[:int(.3*SR)],.35,5200,.28,1.1,7)
 P=dict(
- good=[cut('l','lab2',.08,.6,.8)],tame=[cut('l','lab4',.03,.7,1.65)],jiku=[cut('l','lab3',.13,.95,2.05)],
+ good=[cut('l','lab2',.08,.6,.8)],noto=[cut('l','lab7',0,.5,.45)],tame=[cut('l','lab4',.03,.7,1.65)],jiku=[cut('l','lab3',.13,.95,2.05)],
  dodge=[fon(1,1)*.62,fon(1.08,2)*.62,fon(.94,3)*.62],dodgeJ=[mix(fon(m,k,.42)*.8,np.r_[np.zeros(int(.05*SR)),slow(m)],g=.85) for m,k in((1,4),(1.06,5))],
  punch=[mix(one('p','01',.9,end=.26),one('f','hit_05',.35),g=.7),mix(one('p','05',.9,end=.26),one('f','hit_09',.35),g=.7),mix(one('p','04',.9,end=.26),one('x','hit_03',.35),g=.7)],
  kick=[mix(one('h','10',.8,end=.35),one('p','03',.9),one('x','hit_02',.5),g=.9),mix(one('h','15',.8,end=.35),one('p','02',.9),one('x','hit_01',.5),g=.9)],
