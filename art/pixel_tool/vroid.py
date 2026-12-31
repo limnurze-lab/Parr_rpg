@@ -79,11 +79,12 @@ def paint(a):   # 緑→黒、桃→深紅、白→象牙、金はそのまま
 for x in ND:
     if 'mesh' not in x or 'skin' not in x:continue
     jt=np.array(J['skins'][x['skin']]['joints'])
-    for p in J['meshes'][x['mesh']]['primitives']:
+    MX=J['meshes'][x['mesh']]
+    for p in MX['primitives']:
         mt=J['materials'][p['material']];nm=mt['name'];ti=mt['pbrMetallicRoughness']['baseColorTexture']['index'];u,f=np.unique(acc(p['indices'])[:,0].astype(int),return_inverse=True);v=acc(p['attributes']['POSITION'])[u]*SG*SC;w=acc(p['attributes']['WEIGHTS_0'])[u].astype(float);w/=w.sum(1,keepdims=True)
         idn=4 if 'HAIR' in nm else 6 if 'line' in nm or 'lash' in nm or 'Brow' in nm else 7 if '_EYE' in nm else 1 if 'Body' in nm else 2 if 'CLOTH' in nm else 9
         if ti not in TX:o=J['bufferViews'][J['images'][J['textures'][ti]['source']]['bufferView']];s=o.get('byteOffset',0);a=np.array(Image.open(io.BytesIO(B[s:s+o['byteLength']])).convert('RGBA').resize((1024,1024),Image.LANCZOS),float)/255;TX[ti]=paint(a) if idn==2 and os.environ.get('PAINT','1')=='1' else a
-        MS.append(dict(v=v,f=f.reshape(-1,3),uv=acc(p['attributes']['TEXCOORD_0'])[u].astype(float),w=w,j=jt[acc(p['attributes']['JOINTS_0'])[u].astype(int)],t=ti,id=idn,nm=nm,tg=(lambda N:{N[k]:(acc(x['POSITION'])[u].astype(float)*SG*SC) for k,x in enumerate(p.get('targets',[])) if N[k] in os.environ.get('MORPH','').split(',')})((p.get('extras') or m.get('extras') or {}).get('targetNames',[]))))
+        MS.append(dict(v=v,f=f.reshape(-1,3),uv=acc(p['attributes']['TEXCOORD_0'])[u].astype(float),w=w,j=jt[acc(p['attributes']['JOINTS_0'])[u].astype(int)],t=ti,id=idn,nm=nm,tg=(lambda N:{N[k]:(acc(x['POSITION'])[u].astype(float)*SG*SC) for k,x in enumerate(p.get('targets',[])) if N[k] in os.environ.get('MORPH','').split(',')})((p.get('extras') or MX.get('extras') or {}).get('targetNames',[]))))
 for q in MS:     # 腰まわりは黒いショートパンツで覆う(大剣の子と同じ形)
     if q['id']==1:
         y=q['v'][q['f']].mean(1);hp=P0[ID['C_Hips']][1];c=y[(abs(y[:,0])<1.2)&(y[:,1]>hp*.7)&(y[:,1]<hp+4)][:,1].min();hem=c-1.5+np.clip((abs(y[:,0])-3.5)/12,0,1)*np.where(y[:,2]>0,10.5,6);q['ink']=(y[:,1]>hem)&(y[:,1]<hp+7)&(abs(y[:,0])<22)
