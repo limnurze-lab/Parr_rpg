@@ -12,7 +12,7 @@ katana:{name:'刀',who:'異端の巫女',word:'見切る',c:'#ff9fc4',tech:'時�
  pk:{miokuri:['見送り','光が2度来る。2度目は強いが、斬られる直前'],shingan:['心眼','JUSTパリィのたび、次の光が長くなる'],hana:['花散らし','光で決めるたび花びらが残り、3枚で一斉に散る。失敗すると消える']}},
 kama:{name:'大鎌',who:'死を司る聖女',word:'避けて刈る',c:'#b79bff',tech:'魂刈り',how:'回避すると敵に刻印が付く(最大5)。長押しで刻印を集め、離すと集めた分だけ重く刈る',tip:'白もスワイプで避けて刻む。長押しで集めて刈る',
  pk:{shukaku:['大収穫','刻印の上限が8になり、5つ以上刈ると威力が跳ねる'],kyumei:['吸命','刈った数だけ体力が戻る'],mai:['死の舞','JUSTパリィでも刻印が付く']}}};
-const GOD={fudo:['不動','溜めている間に斬られても止まらない。受けるダメージは半分','#ff8a3d'],rai:['雷神','JUSTと、刃や光に合わせた反撃で雷が落ちる','#7fd8ff'],hou:['豊穣','最大まで溜めて放つと重くなり、体力も少し戻る','#8fe08a'],shi:['死神','攻撃を当てると呪いが貯まり、8つで弾ける','#c04dff']};
+const GOD={fudo:['不動','溜めている間に斬られても止まらない。受けるダメージは半分','#ff8a3d'],rai:['雷神','JUSTパリィと赤のJUST回避で雷が落ちる','#7fd8ff'],hou:['豊穣','最大まで溜めて放つと重くなり、体力も少し戻る','#8fe08a'],shi:['死神','攻撃を当てると呪いが貯まり、8つで弾ける','#c04dff']};
 const TY={omo:{name:'重装の戦士',c:'#4a1f4f',s:1.18,n:[1,2],d:[1.4,1.2],f:[.85,1],dm:28,ma:[1,2.2]},ren:{name:'連撃の剣士',c:'#0f6b6b',s:.92,n:[3,4],d:[.85,.75],f:[.42,.52],dm:14,ma:[.4,.9]},gen:{name:'幻惑の道化',c:'#8a1c3c',s:1,n:[1,3],d:[1.3,1.1],f:[.8,.95],dm:20,ma:[.3,2.4],fe:1},sei:{name:'精鋭 三相の騎士',c:'#b08a2a',s:1.22,n:[2,4],d:[1.2,.85],f:[.45,.95],dm:24,ma:[.5,1.8],fe:1,el:1}};
 const FOES=[['omo',50,30],['ren',90,75],['gen',110,90],['omo',140,110],['ren',170,140],['gen',200,165],['sei',340,280]];
 // ---- 判定と進行
@@ -44,13 +44,13 @@ if(d<.24){const p=d<.09;side=dir*1.1;go(dir>0?'dodgeR':'dodgeL');stat.dodge++;sa
 // 反撃: 勝ち負けは離した瞬間に決まる
 function release(){if(ch===null)return;const h=t-ch;if(knee){finish(h>=FULL);return}if(!op){ch=null;return}
 const clash=near(),full=h>=FULL,late=clash;let d=full?22:7,name=full?'渾身の一撃!':'反撃',big=full,again=false,hit=false,gath=0;ch=null;stat.ctr++;
-if(W==='taiken'){const p=pk==='chikusei'?Math.min(4,chain.par):0;d=full?22+p*2:7+p*4;if(full&&clash){d=32+p*2;name='粉砕!!';hit=true;again=pk==='funsai'}if(pk==='zankyo')echo={t:t+.38,d:full?(hit?10:13):4}}
+if(W==='taiken'){const p=pk==='chikusei'?Math.min(4,chain.par):0;d=full?22+p*2:7+p*4;if(full&&clash){d=32+p*2;name='粉砕!!';hit=true;again=pk==='funsai'}if(pk==='zankyo')echo={t:t+.38,d:full?(hit?6:12):4}}
 else if(W==='katana'){const f=inFlash(),was=fl&&fl.some(q=>t>q[0]+q[1]);d=f?(f[2]?42:30):full||was?14:7;if(f){name=f[2]?'見送り一閃!!':'一閃!!';hit=big=true;if(pk==='hana'&&++petals>=3){petals=0;fx.push({k:'hana',t:0,d:.7});echo={t:t+.3,d:40,hana:1}}}else{name=was?'遅い!':'早い!';if(pk==='hana')petals=0;big=false}}
 else{gath=gatherN(h);d=10+10*gath+(pk==='shukaku'&&gath>=5?16:0);seals-=gath;name=gath?gath+'つ刈り!':'反撃';big=gath>=3;hit=gath>=capS();if(gath)fx.push({k:'reap',t:0,d:.4,n:gath});if(pk==='kyumei'&&gath)heal(Math.min(12,gath*3))}
 if(hit)stat.hit++;
-if(lv('hou')&&(W==='kama'?gath>=5:W==='katana'?hit:full)){d*=1+(W==='kama'?.35:.2)+.1*(lv('hou')-1);heal(3+2*lv('hou'))}
+if(lv('hou')&&(W==='kama'?gath>=5:W==='katana'?hit:full)){d=W==='kama'?d+10*lv('hou'):d*(1.2+.1*(lv('hou')-1));heal(3+2*lv('hou'))}
 go('strike');burst(big?50:12,big?pink2:'#fff');stop=hit?.24:big?.18:.06;shake=big?.18:.05;zoom=big?1.3:.3;$('fl').style.opacity=big?.45:.1;beep(big?400:700,big?.45:.15,'sawtooth',.2);if(clash){beep(1500,.2,'square',.1);fx.push({k:'clash',t:0,d:.3})}if(hit&&W==='katana')fx.push({k:'iai',t:0,d:.32});say(name,.8);
-stun=t+(hit||clash?.55:.35);const k=op.k;op=null;fl=null;chain.hit=Infinity;harm(d,{big,cu:2});if(ehp>0&&(hit||clash)&&W!=='kama'||ehp>0&&hit)bolt();
+stun=t+(hit||clash?.55:.35);const k=op.k;op=null;fl=null;chain.hit=Infinity;harm(d,{big,cu:2});
 if(ehp<=0||knee)return;if(again)openUp(k+1),op.t0=t+.12;else newChain(rnd(.45,.6)+rnd(...T().ma)*.7)}
 const gatherN=h=>Math.min(seals,Math.max(0,Math.floor((h-.05)/.15)));
 function heal(n){if(hp>=100)return;hp=Math.min(100,hp+n);num('+'+Math.round(n),'#7dffb0',0,1)}
