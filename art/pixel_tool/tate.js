@@ -1,23 +1,28 @@
-// 片手剣+盾: 弾いて返す。盾のゲージ sg(最大100、満溢は200)は数字やバーで出さず、盾の光で見せる。futai=赤もタップで弾ける heki=弾くたびに敵の力を返す
+// 片手剣+盾: 弾いて返す。盾のゲージ sg(最大100)は数字やバーで出さず、盾の光で見せる。jsla=解放の連撃に合わせてタップで追い斬り futai=赤もタップで弾ける heki=弾くたびに敵の力を返す
 const SGK=.2,SGG=6;let sg=0;     // SGK=光1あたりの威力 SGG=カスで溜まる量
-const scap=()=>pk==='man'?200:100,sfull=()=>W==='tate'&&sg>=100;
-function sadd(n){const a=sg;sg=clamp(sg+n,0,scap());if(a<100&&sg>=100||a<200&&sg>=200)ready1()}
+function sadd(n){const a=sg;sg=clamp(sg+n,0,100);if(a<100&&sg>=100)ready1()}
 // 弾いた時。赤を弾けるのは不退だけ: JUSTで+40、カスは-20
-// 満タンなら、隙にタップした瞬間に解放する(満溢も100から放てる。溜めた分だけ重く、200が最大)
+// 満タンなら、隙にタップした瞬間に解放する
 const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=100;let tq=[];
+// ジャストラッシュ(仮名): 解放の2撃目・3撃目が当たる瞬間に合わせてタップすると、その一撃の威力が2倍になる
+// 早い側はJB秒、遅い側はJA秒(止めの間も数える)まで(遅い側は、残りの威力をその場で足す)。輪が縮み、押せる間は星が光る。試せるのは各段1回で、外しても普通の連撃で終わる
+const JB=.12,JA=.12;let jx=null;
+const jgo=(i,d)=>{jx.n++;se('iai',1,1+i*.1);burst(40,'#fff6d0');say(jx.n>1?'ジャストラッシュ!!':'JUST!',jx.n>1?.9:.4);fx.push({k:'star',t:0,d:.22,n:1.7});stop=[0,.15,.3][i];if(d)harm(d,{big:1,c:'#ffd23f'})};
+function jtap(){if(!jx)return false;const l=jx.i,k=l+1;if(l>=0&&TT-jx.h<=JA){if(l&&!jx.u[l]){jx.u[l]=1;jgo(l,jx.d[l])}return true}if(k<1)return true;if(k>2)return false;if(!jx.u[k]){jx.u[k]=1;const q=tq.find(e=>e.i===k);if(q&&q.t-t<=JB)jx.ok[k]=1}return true}
+function jstep(){if(!jx)return;if(jx.i===2&&!tq.length&&TT-jx.h>JA||ehp<=0){jx=null;return}const k=jx.i+1,q=k>0&&k<3&&!jx.c[k]&&tq.find(e=>e.i===k);if(q&&q.t-t<=.28){jx.c[k]=1;fx.push({k:'ready',t:0,d:q.t-t,foe:1},{k:'star',t:JB-(q.t-t),d:JB+.05,n:1})}}
 const TBH=[.21,.495,1.1];     // 解放の当たり(anim_tate.py の burst と同じ): 溜め→斬り上げ→すぐ1回転の薙ぎ→長めの溜め→跳び斬り(ザンザン・ザン)
-function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+TBH[2]+.55;zoom=Math.max(zoom,.5);fx.push({k:'ready',t:0,d:.2});newChain(rnd(.45,.6)+rnd(...T().ma)*.7+1.15);const a=Math.round(d*.25);tq=[[TBH[0],a,0],[TBH[1],a,1],[TBH[2],Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}))}
-function stepTate(){while(tq.length&&t>=tq[0].t){const{d,i}=tq.shift(),L=i===2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=[.07,.1,.24][i];shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L,cu:L?2:0,c:L?'#ffd23f':'#fff'})}}
+function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+TBH[2]+.55;zoom=Math.max(zoom,.5);fx.push({k:'ready',t:0,d:.2});newChain(rnd(.45,.6)+rnd(...T().ma)*.7+1.15);const a=Math.round(d*.25);tq=[[TBH[0],a,0],[TBH[1],a,1],[TBH[2],Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}));jx=pk==='jsla'?{i:-1,h:-9,n:0,u:[],ok:[],c:[],d:[0,a,Math.round(d)-2*a]}:null}
+function stepTate(){while(tq.length&&t>=tq[0].t){let{d,i}=tq.shift(),L=i===2;if(jx){jx.i=i;jx.h=TT}const J=jx&&jx.ok[i];if(J)d*=2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=[.07,.1,.24][i];shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L||J,cu:L?2:0,c:L||J?'#ffd23f':'#fff'});if(J)jgo(i)}jstep()}
 // 衝撃が全身を波のように抜ける: 絵の横ずれを上下に走らせ、同時に少しだけ潰れて戻る。止めの間も進む
 let wb=null;const WB={taiken:1.1,katana:.8,kama:1,ken:.9,juu:.9,tate:1},wob=a=>{a*=WB[W];if(a>=wobA())wb={t:TT,a}},wobA=()=>{if(!wb)return 0;const a=wb.a*Math.exp(-(TT-wb.t)*7);if(a<.35){wb=null;return 0}return a};
 function guard(just,red){zoom*=.4;punch*=.4;sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
-const shurt=()=>{if(W==='tate')sg=pk==='man'?sg/2:Math.max(0,sg-30)};
+const shurt=()=>{if(W==='tate')sg=Math.max(0,sg-30)};
 // 聖壁: 満タンで斬られると、無傷のまま2.5倍で返す。動きは増やさず、長い止めと光の壁で見せる
 function wall(){if(W!=='tate'||pk!=='heki'||sg<100)return false;sg=0;ch=null;op=null;soft=null;stat.hit++;go('parry');stop=.36;shake=.22;zoom=1.3;$('fl').style.opacity=.6;fx.push({k:'wall',t:0,d:.6});burst(60,'#fff2b0');se('wall')||beep(120,.7,'sawtooth',.25);say('聖壁反射!!',.9);stun=t+.55;harm(T().dm*2.5*buf.pow*buf.own,{big:1,c:'#ffd23f'});if(ehp>0&&!knee){if(chain.free)newChain(rnd(.6,1));else done()}return true}
 // 盾の光: 溜まるほど縁が埋まって明るくなり、満タンで脈打つ
 const SHC=()=>{const q=HP[curF];return[...hpos(0),q[1][0]*hs2,q[1][1]]};
-function tateGlow(){if(W!=='tate'||dead||!sg)return;const[x,y,r,z]=SHC(),q=Math.min(1,sg/100),o=clamp(sg/100-1),F=sg>=100,pu=F?.5+.5*Math.sin(TT*11):0,w=r*(.45+.55*Math.abs(z));
-const n=Math.ceil(r*6);for(let i=0;i<n*q;i++){const a=-Math.PI/2+i/n*6.2832,s=1+q*1.4+pu;px(x+Math.cos(a)*w-s/2,y+Math.sin(a)*r-s/2,s,s,F&&pu>.5||i%3===0?'#fff':'#ffe08a');if(o&&i<n*o)px(x+Math.cos(a)*(w+4)-1,y+Math.sin(a)*(r+4)-1,2,2,i%2?'#fff':'#9fe0ff')}
+function tateGlow(){if(W!=='tate'||dead||!sg)return;const[x,y,r,z]=SHC(),q=Math.min(1,sg/100),F=sg>=100,pu=F?.5+.5*Math.sin(TT*11):0,w=r*(.45+.55*Math.abs(z));
+const n=Math.ceil(r*6);for(let i=0;i<n*q;i++){const a=-Math.PI/2+i/n*6.2832,s=1+q*1.4+pu;px(x+Math.cos(a)*w-s/2,y+Math.sin(a)*r-s/2,s,s,F&&pu>.5||i%3===0?'#fff':'#ffe08a')}
 if(q>.5){const c=q>=1?r*(.62+pu*.12):r*.4,k=q>=1?3:1;px(x-k/2,y-c,k,c*2,'#fff6d0');px(x-c*.7,y-c*.3-k/2,c*1.4,k,'#fff6d0')}     // 半分で十字の紋が浮かぶ
 if(F)for(let i=0;i<6;i++){const u=(TT*.9+i/6)%1,a=i*2.4;px(x+Math.cos(a)*w*.9,y+r*.6-u*r*2.1,1+(1-u)*1.5,1+(1-u)*1.5,i%2?'#fff':'#ffe08a')}}
 const tcross=(x,y,h,w,c)=>{px(x-w/2,y-h,w,h*2,c);px(x-h*.62,y-h*.3-w/2,h*1.24,w,c)};

@@ -18,7 +18,7 @@ ken:{name:'拳',who:'深淵の武神',word:'殴って締める',c:'#8fd0ff',tech
 juu:{name:'銃',who:'黒衣の聖女',word:'回収して撃つ',c:'#ffb35a',tech:'終の告解',how:'隙の間はタップで撃ち放題、押しっぱなしで連射。1発でも当てれば敵の斬りは止まる。弾は6発。パリィで1発、JUSTで2発戻る。残した弾は次の隙へ持ち越せる',tip:'隙にタップで撃つ。弾はパリィで取り戻す',
  pk:{fb:['フルバースト','長押しで残弾を込め、離すとまとめて発射。1発が重くなる。タップでは撃てない'],kyo:['強化弾','JUSTパリィで戻る弾の1つが、威力2倍の強化弾になる'],san:['散弾銃','1発が重く、体勢も大きく崩す。弾は2発で、JUSTでも1発ずつ戻る']}},
 tate:{name:'片手剣と盾',who:'盾の修道騎士(仮)',word:'弾いて返す',c:'#dfe6ff',tech:'聖盾解放',how:'弾くたびに盾が光を溜める。JUSTは多く、回避では溜まらず、斬られると減る。盾が満ちたら、隙にタップした瞬間に連撃で全部放つ。満ちる前でも、長押しで溜めて離せば今ある光を一閃で放てる。浅く離せば光は残る',tip:'弾いて盾を光らせ、満ちたら隙にタップで解放',
- pk:{man:['満溢','盾の光を倍まで溜められる。満ちた後も溜めるほど解放が重い。ただし、斬られると半分失う'],futai:['不退','赤もタップで弾ける。JUSTなら光が大きく溜まり、ずれると減る'],heki:['聖壁','弾くたびに敵の力を返す。盾が満ちている時に斬られると、無傷で2.5倍にして返す。代わりに光は放てない']}}};
+ pk:{jsla:['ジャストラッシュ','光の解放の2撃目と3撃目は、敵が光る瞬間にタップすると、その一撃の威力が2倍になる'],futai:['不退','赤もタップで弾ける。JUSTなら光が大きく溜まり、ずれると減る'],heki:['聖壁','弾くたびに敵の力を返す。盾が満ちている時に斬られると、無傷で2.5倍にして返す。代わりに光は放てない']}}};
 //JUU
 //TATE
 // 拳: 殴る時刻(構えてからの秒)。rn=殴った数 rt=最後に当てた時刻 kc=連環の数
@@ -43,7 +43,7 @@ const gval=()=>W==='tate'?0:W==='kama'?seals:W==='ken'?(pk==='nai'?Math.min(8,Ma
 function gain1(n){const a=own;own=clamp(own+n,0,3);if(own===3&&a<3)ready1()}
 function ready1(){fx.push({k:'ready',t:0,d:.5});if(se('ready'))return;beep(1040,.12,'triangle',.16);setTimeout(()=>beep(1560,.3,'triangle',.16),90)}
 function begin(w,p){W=w;pk=p;fx.length=0;god={};no=-1;stat={just:0,good:0,dodge:0,hurt:0,loops:0,ctr:0,hit:0,t0:t,best:0,kills:0};hp=mh=100;buf={pow:1,own:1,hurt:1,gap:1};run=null;list=mode==='kari'?FOES.filter(f=>f[0]==='kari'):mode==='ochi'?[['ochi',460,210]]:FOES;seals=own=rn=kc=nk=sg=0;mag=Array(mcap()).fill(1);shT=0;loadHero(w);jt();if(mode==='week'){startWeek();return}scene='fight';nextFoe()}
-function nextFoe(){no++;held=false;tq=[];const[k,h,z]=list[no];foe={k,max:h,pz:z,ph:0,sc:run?run.day:no};ehp=h;br=0;curse=0;combo=0;seals=0;poke=0;dead=0;fin=knee=op=echo=null;ch=null;resist=0;stun=0;side=0;eb.children[0].material.color.set(T().c);ea.children[0].material.color.set(T().c);E.scale.setScalar(T().s);E.position.set(0,0,-2.2);say((list.length>1?(no+1)+'/'+list.length+'　':'')+T().name,1.5);newChain(1.4)}
+function nextFoe(){no++;held=false;tq=[];jx=null;const[k,h,z]=list[no];foe={k,max:h,pz:z,ph:0,sc:run?run.day:no};ehp=h;br=0;curse=0;combo=0;seals=0;poke=0;dead=0;fin=knee=op=echo=null;ch=null;resist=0;stun=0;side=0;eb.children[0].material.color.set(T().c);ea.children[0].material.color.set(T().c);E.scale.setScalar(T().s);E.position.set(0,0,-2.2);say((list.length>1?(no+1)+'/'+list.length+'　':'')+T().name,1.5);newChain(1.4)}
 function newChain(w){op=null;ch=null;resist=0;const e=T(),pt=e.pat&&pick(foe.ph&&e.pat2||e.pat),n=pt?pt.length:Math.round(rnd(...e.n)),sg=e.side?e.side():Math.random()<.5?-1:1;wait=w===undefined?rnd(...e.ma)*(no===0?.7:1):w;chain={n,i:0,clean:true,just:0,par:0,pt,sg};atk(pt?pt[0][1]:pick(e.d),wait)}
 function atk(d,w,free){const e=T(),q=!free&&chain.pt&&chain.pt[chain.i],red=q?q[0]==='r':!free&&Math.random()<.3;if(red&&!q)d=Math.max(d,.85);chain.red=red;chain.dir=q&&q[2]?q[2]*chain.sg:Math.random()<.5?-1:1;chain.dur=d;chain.hit=t+w+d;chain.cued=false;chain.free=!!free;chain.feint=!free&&!!e.fe&&d>.7&&Math.random()<.6;soft=null;$('ring').style.borderColor=red?'#ff2b2b':'#fff'}
 function done(){const c=chain;c.i++;if(c.i<c.n)atk(c.pt?c.pt[c.i][1]:pick(T().f),c.pt?.08:.15);else{stat.loops++;if(c.clean)openUp();else newChain(rnd(.5,1.1)+(T().bk||0))}}
@@ -77,7 +77,7 @@ if(W==='juu'){volley();return}
 const clash=near(),full=W==='ken'?rn>=6:h>=FULL,late=clash;let d=full?22:7,name=full?'渾身の一撃!':'反撃',big=full,again=false,hit=false,gath=0;ch=null;stat.ctr++;
 if(W==='taiken'){const go3=own>=3&&(full||pk==='chikusei');d=full||go3?18:7;if(full&&clash){d=26;name='粉砕!!';hit=true;again=pk==='funsai'}if(go3){d+=14*buf.own;own=0;name=hit?'闘気粉砕!!':'闘気解放!!';big=true;fx.push({k:'toki',t:0,d:.45})}else if(hit)gain1(2);if(pk==='zankyo')echo={t:t+.38,d:full||go3?(hit?6:12):4}}
 else if(W==='katana'){const f=inFlash(),was=fl&&fl.some(q=>t>q[0]+q[1]);d=f?(f[2]?38:26):was?14:7;if(f){name=f[2]?'見送り一閃!!':'一閃!!';hit=big=true;if(pk==='hana'){gain1(1);if(own>=3){own=0;fx.push({k:'hana',t:0,d:.7});echo={t:t+.3,d:40*buf.own,hana:1};name='花散らし!!'}}else if(own>=3){own=0;d+=16*buf.own;name=f[2]?'見送り満開!!':'満開一閃!!';fx.push({k:'hana',t:.2,d:.7})}else gain1(1)}else{name=was?'遅い!':'早い!';own=Math.max(0,own-1);big=false}}
-else if(W==='tate'){const f=pk!=='heki'&&full,g_=sg;bst=f&&g_>=100;if(f&&g_){d=(22+g_*SGK*buf.own)*(g_>=100?1.5:1);hit=g_>=100;name=hit?g_>=200?'満溢解放!!':'聖光一閃!!':'一閃!';sg=0}if(!bst){fx.push({k:'issen',t:0,d:full?.4:.24,g:f?Math.min(1.5,g_/100):0});wob(full?3.5:2)}}
+else if(W==='tate'){const f=pk!=='heki'&&full,g_=sg;bst=f&&g_>=100;if(f&&g_){d=(22+g_*SGK*buf.own)*(g_>=100?1.5:1);hit=g_>=100;name=hit?'聖光一閃!!':'一閃!';sg=0}if(!bst){fx.push({k:'issen',t:0,d:full?.4:.24,g:f?Math.min(1.5,g_/100):0});wob(full?3.5:2)}}
 else if(W==='ken'){const n=rn;d=(6+n*buf.own)*kmul();hit=big=clash;name=clash?'弾いた!':'肘打ち';kup(clash);if(clash){echo={t:t+.33,d:(4+2*n*buf.own+2*nk)*kmul()*buf.pow,kou:n||.1};nk=0}rn=0}
 else{gath=gatherN(h);d=10+buf.own*(10*gath+(pk==='shukaku'&&gath>=5?16:0));seals-=gath;name=gath?gath+'つ刈り!':'反撃';big=gath>=3;hit=gath>=capS();if(gath)fx.push({k:'reap',t:0,d:.4,n:gath});if(pk==='kyumei'&&gath)heal(Math.min(12,gath*3))}
 if(hit)stat.hit++;
@@ -95,7 +95,7 @@ knee=null;fin={t:0,s:0};if(W==='juu'||W==='tate')go('leap');$('cut').style.setPr
 function stepFin(dt){fin.t+=dt;if(!fin.s&&fin.t>.42){fin.s=1;go(W==='juu'||W==='tate'?'land':'strike');if(!seOn)beep(1500,.2,'sawtooth',.1);fx.push({k:'fin_'+W,t:0,d:W==='katana'?.75:.6});if(W!=='katana'){boom()}}if(fin&&fin.s===1&&W==='katana'&&fin.t>.80)boom();if(fin&&fin.s===2&&fin.t>1.15){fin=null;if(ehp>0){br=0;foe.ph++;if(T().pat2&&foe.ph===1){say('主が本気になった',1.3);shake=.2;eb.children[0].material.color.set('#c01818');se('boss')||beep(70,.9,'sawtooth',.2)}newChain(1.5)}}}
 function boom(){fin.s=2;wob(5);bgDip(.12,.55);if(W==='ken'){KP.z=-4.4;kup(1)}$('fl').style.opacity=.7;shake=.26;zoom=1.5;if(W!=='ken'||!kv)burst(80,WP[W].c);if(!se(W==='juu'?'juuF':W==='ken'?'fin':'finK',W==='katana'?.8:1)){beep(90,.7,'sawtooth',.25);beep(2200,.4)}const d=T().el?foe.max*.5:foe.max;const f=fin;harm(d,{big:1,fin:1,c:'#ffd23f'});if(ehp>0)fin=f}
 function step(dt){t+=dt;if(!live()&&!fin){if(dead&&t>dead&&scene==='fight'){dead=0;foeDone()}return}
-if(tq.length)stepTate();if(fin){stepFin(dt);return}
+if(tq.length||jx)stepTate();if(fin){stepFin(dt);return}
 if(echo&&t>=echo.t){const e=echo;echo=null;if(e.kou)kou(e);else if(e.quake){fx.push({k:'lotus',t:0,d:.5,r:70,g:1});se('quake')||beep(48,.5,'sawtooth',.25);shake=.2;burst(24,'#8fd0ff');if(e.quake>1)echo={t:t+.24,d:e.d,quake:e.quake-1}}else if(e.hana){burst(50,'#ff9fc4');beep(1300,.3,'triangle',.14);shake=.12}else{fx.push({k:'echo',t:0,d:.3});beep(1100,.2,'sawtooth',.1)}harm(e.d,{big:!!(e.hana||e.kou),c:e.hana?'#ffb3d2':'#fff2b0',cu:1});if(ehp<=0||knee)return}
 if(knee){if(ch===null&&held&&t>knee.t0+.35)charge();if(t>knee.t0+LIM){const c=ch!==null;knee=null;ch=null;br=foe.pz*.5;if(c)hurt('離し遅れ！'),go('hit'),hp||struckEnd();else say('立て直された！');if(hp)newChain(.8)}return}
 if(op){if(W==='juu'&&stepJuu())return;if((W!=='juu'||pk==='fb'&&mag.length)&&ch===null&&held&&t>op.t0+.25&&t<op.t0+op.D-.35){charge();if(!op)return;if(W==='ken')down={x:lx}}
@@ -111,7 +111,7 @@ if(t>chain.hit+.24)struck(chain.red?'赤はスワイプ！':'被弾')}
 const btn=e=>e.target&&e.target.closest&&e.target.closest('.p,button');
 let hold0=0;
 function tapped(){soft=null;down=null;if(live()&&!op&&!knee)parry(hold0<.075)}
-function press(x){held=true;if(!live())return;down=x===undefined?null:{x};if(knee){if(ch===null)charge();return}if(op){if(W==='juu'&&(pk!=='fb'||!mag.length))shoot();else charge();return}
+function press(x){held=true;if(!live())return;if(W==='tate'&&jtap())return;down=x===undefined?null:{x};if(knee){if(ch===null)charge();return}if(op){if(W==='juu'&&(pk!=='fb'||!mag.length))shoot();else charge();return}
 if(t<poke){jab();return}if(t<lock)return;if(chain.red&&!(pk==='futai'&&Math.abs(t-chain.hit)<.16)){if(chain.hit-t<chain.dur)soft='red';return}const d=Math.abs(t-chain.hit);if(d<.16&&W==='kama'&&down){soft='hold';softT=t+.09;hold0=d;return}   // 大鎌は回避が主役: 触れてから0.09秒だけ、振るかどうかを待つ。判定は触れた時刻のまま
 if(d<.16){down=null;parry(d<.075)}else{lock=t+.3;soft='white';softT=t+.15}}
 function lift(){held=false;if(soft==='hold')tapped();down=null;if(soft==='red')say('スワイプ!',.4),beep(300,.1,'sine');else if(soft&&live()){go('parry',.17);beep(300,.08,'sine')}soft=null;if(scene==='fight')release()}
@@ -227,7 +227,8 @@ for(let i=fx.length;i--;){const f=fx[i];f.t+=rd;const q=f.t/f.d;if(q>=1){fx.spli
 if(f.k==='vfx'&&f.t>=0){const[o,w,h,n]=VFX.m[f.n],[u,z]=pr3(.15,1.6,.45);g.save();g.translate(Math.round(u*rw),Math.round((1-z)*rh));g.rotate(f.r*Math.PI/2);if(f.f)g.scale(-1,1);g.imageSmoothingEnabled=false;g.drawImage(vI,o+Math.min(n-1,Math.floor(q*n))*w,0,w,h,-w/2,-h/2,w,h);g.restore()}
 // 飛び散って落ちる火の粉: 白→黄→橙(赤は攻撃の合図なので使わない)
 if(f.k==='spk'){const[u,z]=pr3(.15,1.6,.45),X=u*rw,Y=(1-z)*rh,at=(j,t)=>{const a=j*2.4+.3,p=150+(j*67%130),e=(1-Math.exp(-5*t))/5;return[X+(Math.cos(a)*p+f.f*45)*e,Y+(Math.sin(a)*p*.8-50)*e+150*t*t]};for(let j=0;j<30;j++){const l=.28+(j*37%30)/88,k=f.t/l;if(k>=1)continue;const[x,y]=at(j,f.t),[a,b]=at(j,Math.max(0,f.t-.035*(1-k*.6)));line(a,b,x,y,k<.3&&j%3===0?2:1,k<.35?'#fffbe6':k<.7?'#ffd23f':'#ff9a3a')}}
-if(f.k==='ready'){const kx=W==='kama'?ex:bx,ky=W==='kama'?ey:by-72;arc(kx,ky,44*v+10,0,6.28,3,WP[W].c);arc(kx,ky,64*v+6,0,6.28,2,'#fff')}
+if(f.k==='star'){if(f.t<0)continue;const R=(34+14*v)*f.n,w=3+3*v;for(const[a,b]of[[1,0],[0,1]]){line(ex-a*R,ey-b*R,ex+a*R,ey+b*R,w,'#ffe08a');line(ex-a*R*.8,ey-b*R*.8,ex+a*R*.8,ey+b*R*.8,w*.45,'#fff')}const r=R*.45;line(ex-r,ey-r,ex+r,ey+r,2,'#fff');line(ex-r,ey+r,ex+r,ey-r,2,'#fff');continue}
+if(f.k==='ready'){const kx=W==='kama'||f.foe?ex:bx,ky=W==='kama'||f.foe?ey:by-72;arc(kx,ky,44*v+10,0,6.28,3,WP[W].c);arc(kx,ky,64*v+6,0,6.28,2,'#fff')}
 if(f.k==='toki'){if(tv){slash3('toki',q,f.t,f.n||1);continue}arc(ex-4,ey+6,58+q*10,-2.4+q*1.6,-.2+q*2.6,v*16+2,'#ff7a2b');arc(ex-4,ey+6,57+q*10,-2.3+q*1.6,-.3+q*2.6,v*8+1,'#ffd23f');arc(ex-4,ey+6,56+q*10,-2.2+q*1.6,-.4+q*2.6,v*3+1,'#fff')}
 if(f.k==='bolt'){let x=ex+Math.sin(f.s)*10,y=0;for(let j=0;j<9;j++){const nx=ex+Math.sin(f.s+j*7+Math.floor(f.t*30))*16*(1-j/9),ny=(j+1)/9*(ey+10);line(x,y,nx,ny,v*5+1,'#7fd8ff');line(x,y,nx,ny,v*2+1,'#fff');x=nx;y=ny}}
 if(f.k==='mark'){const r=30*v+4;arc(ex,ey,r,0,6.28,2,'#c9a8ff')}
