@@ -1,17 +1,21 @@
-"""使い方: python3 weapons_build.py 素材フォルダ 出力.html → 大剣・刀・大鎌を切り替えて遊べる試作を作る(本編は変えない)
+"""使い方: python3 weapons_build.py 素材フォルダ 出力.html [分けて置くフォルダ] → 大剣・刀・大鎌を切り替えて遊べる試作を作る(本編は変えない)
 素材フォルダ: {taiken,katana,kama,ken}.png(コマのアトラス) と .json([コマ番号, 時間])、cut_*.png(目元)"""
-import sys,os,re,base64,json,io
+import sys,os,re,base64,json,io,hashlib
 from PIL import Image
-D,O=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));h=open(H+'/../../index.html',encoding='utf-8').read()
+D,O,*SP=sys.argv[1:];H=os.path.dirname(os.path.abspath(__file__));h=open(H+'/../../index.html',encoding='utf-8').read()
 def one(a,b,s):
     assert s.count(a)==1,(s.count(a),a[:60]);return s.replace(a,b)
-def b(f):     # 見た目を変えずに軽くする(劣化なしのWebP)
-    q=io.BytesIO();im=Image.open(f'{D}/{f}.png').convert('RGBA');im.save(q,'WEBP',lossless=True,exact=True,method=4);q=q.getvalue();assert Image.open(io.BytesIO(q)).convert('RGBA').tobytes()==im.tobytes();return 'data:image/webp;base64,'+base64.b64encode(q).decode()
+FS={}
+def part(n,x,u):     # 大きい物は別のファイルにし、ページは名前だけを持つ(フォルダの指定が無ければ、今まで通りページへ埋め込む)。中身が変わると名前も変わる
+    if not SP:return u
+    a,e=n.rsplit('.',1);k=f'{a}.{hashlib.sha1(x).hexdigest()[:8]}.{e}';FS[k]=x;return k
+def b(f,sp=False):     # 見た目を変えずに軽くする(劣化なしのWebP)
+    q=io.BytesIO();im=Image.open(f'{D}/{f}.png').convert('RGBA');im.save(q,'WEBP',lossless=True,exact=True,method=4);q=q.getvalue();assert Image.open(io.BytesIO(q)).convert('RGBA').tobytes()==im.tobytes();u='data:image/webp;base64,'+base64.b64encode(q).decode();return part(f+'.webp',q,u) if sp else u
 W=['taiken','katana','kama','ken','juu','tate'];hero={}
 for w in W:
-    a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w),**({'p':p[0]} if p else {}))
+    a,d,*p=json.load(open(f'{D}/{w}.json'));hero[w]=dict(a=a,d=d,src=b(w,True),**({'p':p[0]} if p else {}))
 i=h.index('let t=0,hitT,');j=h.rindex('</script>')
-js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const BGM={open(D+"/bgm.json").read()};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps([b("bg"),b("bg_hall")])};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou","kari")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//JUU',open(H+'/juu.js',encoding='utf-8').read()).replace('//TATE',open(H+'/tate.js',encoding='utf-8').read()).replace('//LOTUS3',open(H+'/lotus3.js',encoding='utf-8').read()).replace('//TRAIL3',open(H+'/trail3.js',encoding='utf-8').read()).replace('//BGM',open(H+'/bgm.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
+js=f'const VFX={json.dumps(dict(m=json.load(open(D+"/vfx.json")),src=b("vfx")))};\n'+f'const SED={open(D+"/se.json").read()};\n'+f'const BGM={json.dumps({k:dict(v,d=part(k+".mp3",base64.b64decode(v["d"]),"data:audio/mpeg;base64,"+v["d"])) for k,v in json.load(open(D+"/bgm.json")).items()})};\n'+f'const HERO={json.dumps(hero)},CUTS={json.dumps({w:b("cut_"+w) for w in W})};\n'+f'const BGI={json.dumps([b("bg"),b("bg_hall")])};\n'+f'const ORDER={json.dumps({k:dict(json.load(open(f"{D}/foe_{k}.json")),src=b("foe_"+k)) for k in ("omo","ren","gen","kisi","mou","kari")})};\n'+open(H+'/weapons.js',encoding='utf-8').read().replace('//FOE',open(H+'/foe.js',encoding='utf-8').read()).replace('//WEEK',open(H+'/week.js',encoding='utf-8').read()).replace('//JUU',open(H+'/juu.js',encoding='utf-8').read()).replace('//TATE',open(H+'/tate.js',encoding='utf-8').read()).replace('//LOTUS3',open(H+'/lotus3.js',encoding='utf-8').read()).replace('//TRAIL3',open(H+'/trail3.js',encoding='utf-8').read()).replace('//BGM',open(H+'/bgm.js',encoding='utf-8').read()).replace('//SE\n',open(H+'/se.js',encoding='utf-8').read())
 h=h[:i]+js+"\n$('ld').remove();"+h[j:]
 s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
@@ -52,6 +56,7 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 #panel .chk{padding:10px 2px;display:flex;gap:10px;align-items:center}#panel .chk input{width:22px;height:22px;accent-color:#ff4d8d}
 #panel dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:8px 0;font-variant-numeric:tabular-nums}#panel dt{color:#c9cbe8}#panel dd{margin:0;font-weight:700}
 #ld{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:30px;background:#12142b;color:#fff;font:700 17px system-ui,sans-serif;text-align:center}
+#lw{position:fixed;inset:0;z-index:8;display:none;place-items:center;padding:30px;background:#12142bd9;color:#fff;font:700 17px system-ui,sans-serif;text-align:center}
 #panel .seg button{padding:14px 4px;font-size:15px;white-space:nowrap}#panel .seg button.on{border-color:#ffd23f;background:#3a3f7a}#panel button:disabled:not(.nd){opacity:.45}
 #panel .mh{display:flex;justify-content:space-between;align-items:baseline}#panel .mh span{color:#7dffb0;font-weight:700;font-variant-numeric:tabular-nums}
 #panel .map{position:relative;height:clamp(400px,58vh,540px);margin:0 0 4px}#panel .map svg{position:absolute;inset:0;width:100%;height:100%}#panel .map line{stroke:#5a60a8;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:3 6}
@@ -65,4 +70,8 @@ css='''#top{background:linear-gradient(#0b0a1acc,#0b0a1a99 70%,#0b0a1a00);paddin
 h=one('</style>',css,h)
 h=one('<title>パリィ手応えデモ</title>','<title>武器の手触り試作</title>',h)
 h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="claude:search" content="背面視点のパリィアクションの試作。大剣・刀・大鎌・拳・銃を選び、武器ごとに違う反撃の操作と、始めの権能、異界の神の権能の噛み合いを8体の敵で確かめる。スマホ縦画面向けのゲーム。">',h)
-open(O,'w',encoding='utf-8').write(h);print(len(h))
+if SP:
+    os.makedirs(SP[0],exist_ok=True);[os.remove(f'{SP[0]}/{f}') for f in os.listdir(SP[0]) if f.endswith(('.webp','.mp3','.html'))]
+    for k,x in FS.items():open(f'{SP[0]}/{k}','wb').write(x)
+    O=SP[0]+'/index.html'
+open(O,'w',encoding='utf-8').write(h);print(len(h.encode()),{k:len(x) for k,x in FS.items()})

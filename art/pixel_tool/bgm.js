@@ -1,6 +1,6 @@
 // ---- 曲: 普段の戦い=vigil、主=anathema。戦い以外は環境音(聖堂=風と水滴 広間=窓の雨)。戦いに戻ると曲は続きから。anathemaは声だけ別に持ち、主が本気になったら声の濃い所へ飛んで重ねる。JUSTと決め技の瞬間だけ引っ込める
 let bgmMode=0,bgN=null,bgO=null,bgG=null,bgF=null,bgD=null,bgDuck=0;const bgB={},BGN=['自動','静','激','なし'];
-function bgLoad(k){if(bgB[k])return;bgB[k]=1;const s=atob(BGM[k].d),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;try{const p=new OC(2,1,32000).decodeAudioData(u.buffer,b=>{bgB[k]=b},()=>{});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function bgLoad(k){if(bgB[k])return;bgB[k]=1;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;fetch(BGM[k].d).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(u=>{const p=new OC(2,1,32000).decodeAudioData(u,b=>{bgB[k]=b},()=>{});if(p&&p.catch)p.catch(()=>{})}).catch(()=>setTimeout(()=>{bgB[k]=0},5000))}     // 読めなければ5秒おいてもう一度
 const bgWant=()=>scene!=='fight'?bv?'hiroma':'seido':bgmMode===3?null:bgmMode===1?'vigil':bgmMode===2?'anathema':foe&&T().pat2?'anathema':'vigil',bgPos={};
 function bgDip(v,d){if(!ac||!bgD)return;const g=bgD.gain,n=ac.currentTime;g.cancelScheduledValues(n);g.setTargetAtTime(v,n,.012);g.setTargetAtTime(1,n+d,.16);bgDuck=v}
 // 遠雷: 広間にいる時だけ、20〜50秒に1度、向きと高さを変えて

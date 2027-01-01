@@ -139,7 +139,13 @@ $('quit').onclick=()=>{fin=knee=op=null;ch=null;dead=0;$('msg').textContent='';m
 // ---- 主人公(ドット絵のコマ)と、画面全体のドット化
 const SZ=[320,384,4],NC=8;let noto=0,tex=null,HP=null,curF=0,HA=null,DUR=null,NF=1,cur='idle',el=0,flip=0,TT=0,punch=0,rt1,rt2,rw,rh,dot;const texs={};
 const go=(n,e=0)=>{cur=n;el=e};
-function loadHero(w){const h=HERO[w];HA=h.a;DUR=h.d;if(w==='ken'){const i=SQ[0]*3;HA.jab=HA.rush.slice(i,i+3);DUR.jab=[.04,.06,.2]}HP=h.p;NF=Math.max(...Object.values(HA).flat())+1;if(!texs[w]){const i=new Image(),x=texs[w]=new THREE.Texture();i.onload=()=>{x.image=i;x.needsUpdate=true};i.src=h.src;x.minFilter=x.magFilter=THREE.NearestFilter;x.generateMipmaps=false}tex=texs[w];go('idle')}
+function loadHero(w){const h=HERO[w];HA=h.a;DUR=h.d;if(w==='ken'){const i=SQ[0]*3;HA.jab=HA.rush.slice(i,i+3);DUR.jab=[.04,.06,.2]}HP=h.p;NF=Math.max(...Object.values(HA).flat())+1;if(!texs[w]){for(const k in texs){texs[k].dispose();delete texs[k]}     // 絵は使う子の分だけ持つ(1人で約70MBのメモリを使うため)
+const x=texs[w]=new THREE.Texture();x.minFilter=x.magFilter=THREE.NearestFilter;x.generateMipmaps=false;hWait(1);
+blob(h.src).then(q=>new Promise((ok,ng)=>{const i=new Image(),u=URL.createObjectURL(q);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ng;i.src=u})).then(i=>{if(texs[w]===x){x.image=i;x.needsUpdate=true;hWait(0)}},()=>{if(texs[w]===x){delete texs[w];hWait(2)}})}tex=texs[w]||tex;go('idle')}
+// 別のファイルに分けた絵を読む。届くまでは戦いを止めて待つ
+const AS={},blob=s=>AS[s]||(AS[s]=fetch(s).then(r=>r.ok?r.blob():Promise.reject(Error(s))).catch(e=>{delete AS[s];throw e}));let hw=0;
+const LW=document.createElement('div');LW.id='lw';document.body.append(LW);LW.onclick=()=>{if(hw===2)loadHero(W)};['touchstart','touchend','pointerdown','pointerup','mousedown','mouseup'].forEach(e=>LW.addEventListener(e,x=>x.stopPropagation()));
+function hWait(n){hw=n;LW.style.display=n?'grid':'none';LW.textContent=n===2?'絵を読み込めませんでした。タップでもう一度':'読み込み中…'}
 const cam=new THREE.OrthographicCamera(0,1,1,0,-1,1),quad=m=>{const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);q.position.set(.5,.5,0);q.frustumCulled=false;s.add(q);return s};
 const vs='varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const qm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()},dk:{value:0},bg:{value:null},bs:{value:new THREE.Vector2(1,1)},bp:{value:new THREE.Vector3(0,0,1)},fg:{value:0}},vertexShader:vs,fragmentShader:`uniform sampler2D t;uniform vec2 s;uniform float dk;uniform sampler2D bg;uniform vec2 bs;uniform vec3 bp;uniform float fg;varying vec2 u;
@@ -259,10 +265,10 @@ let s=pk==='fb'?'隙に長押しで込め、離してまとめ撃ち。弾はパ
 if($('tip').textContent!==s)$('tip').textContent=s;const q=[...Object.keys(GOD).filter(lv).map(k=>GOD[k][0]+lv(k))].join('　');if($('stock').textContent!==q)$('stock').textContent=q;
 if(knee){$('msg').textContent=ch===null?'長押しで決め技！':t-ch<FULL?'溜めろ!':'離せ!';msgT=.1}const cq=W==='juu'&&pk!=='fb'?'タップで撃て!':tfull()?'タップで解放!':'長押し!';if($('cue').textContent!==cq)$('cue').textContent=cq;$('cue').style.display=op&&!op.sh&&(W!=='juu'||mag.length)&&ch===null&&(no<2||W==='ken'||W==='juu'||tfull())&&t<op.t0+op.D*.6?'block':'none';$('win').style.width=knee?Math.max(0,(knee.t0+LIM-t)/LIM*100)+'%':'0'}
 let lastN=performance.now();
-function frame(now){if(!window.__stopLoop)requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastN)/1000);lastN=now;seCut();rd=dt;TT+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}$('fl').style.opacity=Math.max(0,$('fl').style.opacity-dt*4);
+function frame(now){if(!window.__stopLoop)requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastN)/1000);lastN=now;if(hw&&!window.__stopLoop)return;seCut();rd=dt;TT+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}$('fl').style.opacity=Math.max(0,$('fl').style.opacity-dt*4);
 const real=dt;if(stop>0){stop-=dt;dt=0}if(dt)step(dt);
 el+=(cur.startsWith('strike')||cur==='land'||cur.startsWith('hiji')||W==='ken'&&(cur.startsWith('dodge')||cur.startsWith('parry')))&&el<.10?real:dt;if(W==='katana'&&cur==='strike'&&el>=.545&&!noto){noto=1;se('noto')}else if(cur!=='strike'||el<.5)noto=0;motes.forEach((m,i)=>{m.position.y=(m.position.y+dt*(.15+i%5*.04))%5});side*=Math.exp(-dt*5);enemy(dt);if(ch!==null)shake=Math.max(shake,Math.min(1,(t-ch)/FULL)*.03);
 sparks.forEach(s=>{s.m.position.addScaledVector(s.v,dt);s.life-=dt;if(s.life<=0)S.remove(s.m)});for(let i=sparks.length;i--;)if(sparks[i].life<=0){sparks[i].m.geometry.dispose();sparks[i].m.material.dispose();sparks.splice(i,1)}
 zoom*=Math.exp(-dt*3);shake*=Math.exp(-dt*9);const far=C.aspect<.7?.6:0,j=()=>(Math.random()-.5)*shake;if(punch>0)punch-=real/(punch>.55?.22:.13);const u=clamp(punch*1.8);C.fov=50-9*u*u*(3-2*u);C.updateProjectionMatrix();C.position.set(1.05-zoom*.3+j(),2.05-zoom*.25+j(),4.1-zoom*.7+far);C.lookAt(.15,1.25,-.6);hud();draw()}
 window.onerror=(m,u,l)=>{$('msg').style.fontSize='14px';$('msg').textContent='エラー: '+m+' ('+l+')';msgT=1e9};
-panel('menu');requestAnimationFrame(frame);
+panel('menu');requestAnimationFrame(frame);(async()=>{for(const k in HERO)await blob(HERO[k].src).catch(()=>{})})();     // 選んでいる間に、残りの子の絵も裏で順に読む

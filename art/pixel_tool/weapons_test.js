@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),D=process.argv[2];
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('**/three.min.js',r=>r.fulfill({path:D+'three/package/build/three.min.js',contentType:'text/javascript'}));
-await p.goto('file://'+D+'mo/buki.html');await p.waitForTimeout(800);await p.screenshot({path:D+'b_menu.png'});
+await p.goto(process.argv[3]||'file://'+D+'mo/buki.html');await p.waitForTimeout(800);await p.screenshot({path:D+'b_menu.png'});
 await p.click('[data-m=rush]');await p.click('[data-id=katana]');await p.click('#ok');await p.waitForTimeout(200);await p.screenshot({path:D+'b_perk.png'});await p.click('#ok');await p.waitForTimeout(1500);
 console.log('UI出撃',await p.evaluate(()=>[scene,W,pk,no]));
 const out=await p.evaluate(()=>{window.__stopLoop=1;const o=[],ok=(n,c,x)=>o.push((c?'ok  ':'FAIL')+' '+n+(x!==undefined?' '+JSON.stringify(x):''));
