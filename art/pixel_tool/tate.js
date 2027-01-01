@@ -4,10 +4,10 @@ function sadd(n){const a=sg;sg=clamp(sg+n,0,100);if(a<100&&sg>=100)ready1()}
 // 弾いた時。赤を弾けるのは不退だけ: JUSTで+40、カスは-20
 // 満タンなら、隙にタップした瞬間に解放する
 const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=100;let tq=[];
-// セイントブレード(仮名): 解放の2撃目・3撃目が当たる瞬間に合わせてタップすると、その一撃の威力が2倍になる
+// グレイスブレード: 解放の2撃目・3撃目が当たる瞬間に合わせてタップすると、その一撃の威力が2倍になる
 // 早い側はJB秒、遅い側はJA秒(止めの間も数える)まで(遅い側は、残りの威力をその場で足す)。輪が縮み、押せる間は剣を握る手で星が光る。試せるのは各段1回で、外しても普通の連撃で終わる
 const JB=.12,JA=.12;let jx=null;
-const jgo=(i,d)=>{jx.n++;se('iai',1,1+i*.1);burst(40,'#fff6d0');say(jx.n>1?'セイントブレード!!':'JUST!',jx.n>1?.9:.4);fx.push({k:'star',t:0,d:.22,n:1.7});stop=[0,.15,.3][i];if(d)harm(d,{big:1,c:'#ffd23f'})};
+const jgo=(i,d)=>{jx.n++;se('iai',1,1+i*.1);burst(40,'#fff6d0');say(jx.n>1?'グレイスブレード!!':'JUST!',jx.n>1?.9:.4);fx.push({k:'star',t:0,d:.22,n:1.7});stop=[0,.15,.3][i];if(d)harm(d,{big:1,c:'#ffd23f'})};
 function jtap(){if(!jx)return false;const l=jx.i,k=l+1;if(l>=0&&TT-jx.h<=JA){if(l&&!jx.u[l]){jx.u[l]=1;jgo(l,jx.d[l])}return true}if(k<1)return true;if(k>2)return false;if(!jx.u[k]){jx.u[k]=1;const q=tq.find(e=>e.i===k);if(q&&q.t-t<=JB)jx.ok[k]=1}return true}
 function jstep(){if(!jx)return;if(jx.i===2&&!tq.length&&TT-jx.h>JA||ehp<=0){jx=null;return}const k=jx.i+1,q=k>0&&k<3&&!jx.c[k]&&tq.find(e=>e.i===k);if(q&&q.t-t<=.28){jx.c[k]=1;fx.push({k:'ready',t:0,d:q.t-t,hand:1},{k:'star',t:JB-(q.t-t),d:JB+.05,n:1})}}
 const TBH=[.21,.495,1.1];     // 解放の当たり(anim_tate.py の burst と同じ): 溜め→斬り上げ→すぐ1回転の薙ぎ→長めの溜め→跳び斬り(ザンザン・ザン)
