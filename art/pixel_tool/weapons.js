@@ -177,7 +177,7 @@ U.wv.value.set(wa,wa?(TT-wb.t)*46:0);hq.scale.set(sw/rw,sh/rh,1);hq.position.set
 if(W==='ken'){     // 残像: 直前の大きな姿勢を、ドットを間引いて後ろに重ねる
 const rush=cur==='charge'&&op&&ch!==null,L=[];if(rush){const[p,i]=pose5();if(p>0)L.push([HA.rush[p*3-2],2]);if(i===1)L.push([HA.rush[p*3],1])}else if(cur==='hiji'){const i=HA.hiji.indexOf(f);if(i>5&&i<13)L.push([HA.hiji[4],2],[HA.hiji[6],1])}
 const kk=k.clone();for(const[n,i]of L){if(n===f)continue;U.gh.value=i;U.r.value.set((n%NC)/NC,1-(Math.floor(n/NC)+1)/row,1/NC,1/row);k.set(.45,.72,1,i>1?.8:.6);R.render(hs,cam)}U.gh.value=0;k.copy(kk);U.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row)}
-if(W==='tate'&&cur==='burst'){const A=HA.burst,i=A.indexOf(f),kk=k.clone();if(i>0&&i<19){for(const[n,q]of[[i-3,2],[i-1,1]]){if(n<0)continue;const m=A[n];U.gh.value=q;U.r.value.set((m%NC)/NC,1-(Math.floor(m/NC)+1)/row,1/NC,1/row);k.set(1,.9,.6,q>1?.85:.6);R.render(hs,cam)}U.gh.value=0;k.copy(kk);U.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row)}}
+if(W==='tate'&&cur==='burst'){const A=HA.burst,i=A.indexOf(f),kk=k.clone();if(i>3&&i<29){for(const[n,q]of[[i-3,2],[i-1,1]]){if(n<0)continue;const m=A[n];U.gh.value=q;U.r.value.set((m%NC)/NC,1-(Math.floor(m/NC)+1)/row,1/NC,1/row);k.set(1,.9,.6,q>1?.85:.6);R.render(hs,cam)}U.gh.value=0;k.copy(kk);U.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row)}}
 R.render(hs,cam)}
 R.setRenderTarget(null);R.clear();const F=fm.uniforms;F.t.value=rtC.texture;F.z.value.set(rw/ZZ/cw,rh/ZZ/chh);R.render(fs,cam);F.t.value=rt2.texture;F.z.value.set(1,1);R.render(fs,cam);R.autoClear=true;drawFx()}
 // ---- 効果(同じドットの大きさで重ねる)

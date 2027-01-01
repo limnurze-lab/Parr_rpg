@@ -1,12 +1,12 @@
 """片手剣+盾の動き。全部アセットから組む。やるのは、選ぶ・つなぐ・速さと向きを変える、だけ
-構え・盾で払うパリィ・被弾: Human Melee Animations FREE (Kevin Iglesias)の女性用 / 一閃と決め技: UAL2 (CC0) / 回避: KayKit (CC0)
+解放の回転: 購入素材の大剣モーション(環境変数 CG) / 構え・盾で払うパリィ・被弾: Human Melee Animations FREE (Kevin Iglesias)の女性用 / 一閃と決め技: UAL2 (CC0) / 回避: KayKit (CC0)
 環境変数 FEM=Human Melee Animations の FBX がある場所"""
 import copy
 import anim6 as A6
 from anim6 import *
 from mocap import euler
 from vita import slerp
-from clips import fem
+from clips import fem,cgirl
 N_=fem(os.environ['FEM'])     # Human Melee Animations FREE (Kevin Iglesias)
 from scipy.spatial.transform import Rotation as Ro
 CINE,CINE_STEP,CINE_SHORT,CINE_JOIN,CINE_HIT=A6.CINE,A6.CINE_STEP,A6.CINE_SHORT,A6.CINE_JOIN,A6.CINE_HIT
@@ -60,9 +60,13 @@ cut('strike',sg(U,RA,.175,.32,-.03,.10,x=(.10,.30),z=-.08)+sg(U,RA,.32,.43,.13,.
 # 浅い一太刀: 横へ素早く薙ぐ
 RB='Sword_Regular_B';B_=dict(x=.16,z=-.08)
 cut('strikeS',sg(U,RB,.20,.34,-.03,.09,**B_)+sg(U,RB,.34,.42,.11,.22,**B_)+[(.46,I0,1)],[.034]*3+[.06]*3+[.06]*3,.02,{0:(-.03,.02),1:(-.01,.054),2:(.01,.088)},hits=[(.05,.6)])
-# 光の解放: 斬り上げ → 返す刀で薙ぐ → 跳んで身を翻し、叩き斬る → 剣を回して構えへ。当たりは .04 .22 .52
-BR=sg(U,RA,.165,.32,-.02,.09,x=(.12,.26),z=-.08)+sg(U,RA,.32,.36,.10,.13,x=.26,z=-.08)+sg(U,RB,.17,.21,.16,.18,**B_)+sg(U,RB,.21,.34,.185,.27,**B_)+sg(U,RB,.34,.37,.28,.31,**B_)+sg(U,RC,.34,.60,.345,.47,x=.20,z=-.10)+sg(U,RC,.60,.82,.475,.56,x=.20,z=-.10)+sg(U,RC,.82,1.0,.58,.86,x=.20,z=-.10)+sg(U,RC,1.10,1.40,.90,1.12,x=(.20,.08),z=-.08)+[(1.30,I0,1)]
-cut('burst',BR,[.034]*18+[.05]*3+[.07]*8,.01,{0:(-.02,.01),1:(-.01,.044),2:(.01,.078),3:(.04,.112),5:(.16,.18),6:(.17,.214),7:(.18,.248),8:(.21,.28),13:(.42,.452),14:(.45,.486),15:(.47,.52),16:(.48,.554),17:(.51,.588)},hits=[(.04,.6),(.22,.7),(.52,1.4)],spin=(.92,1.18))
+# 光の解放: 沈んで溜める → 斬り上げ → 体ごと1回転して薙ぐ(回転は購入素材の大剣の回転斬りをそのまま) → もう一度沈んで溜める → 跳んで叩き斬る → 剣を回して構えへ
+# 当たりは .21 .62 1.08 (tate.js の TBH と同じ)
+G_=cgirl(os.environ['CG'])
+def spin_(n,a,b,t0,t1,**k):return [(t,dict(q,shN=tuple(unit(rot(*q['chestR'])@V(*SN['shN'])))),0) for t,q in seg(G_,n,a,b,t0,t1,step=.01,**k)]
+BR=sg(U,RA,.10,.172,0,.07,x=(.10,.12),z=-.06)+sg(U,RA,.172,.165,.08,.15,x=.12,z=-.06)+sg(U,RA,.166,.32,.155,.26,x=(.12,.22),z=-.08)+sg(U,RA,.32,.35,.265,.29,x=.22,z=-.08)+spin_('Sp_Skill_2',.69,1.06,.31,.71,x=.18,z=-.08)+sg(U,RC,.30,.34,.76,.79,x=.20,z=-.10)+sg(U,RC,.34,.35,.80,.90,x=.20,z=-.10)+sg(U,RC,.35,.60,.905,1.03,x=.20,z=-.10)+sg(U,RC,.60,.82,1.035,1.12,x=.20,z=-.10)+sg(U,RC,.82,1.0,1.14,1.42,x=.20,z=-.10)+sg(U,RC,1.10,1.40,1.46,1.68,x=(.20,.08),z=-.08)+[(1.86,I0,1)]
+BD=[.05,.05,.065]+[.034]*4+[.0345]*12+[.04,.05,.09]+[.034]*7+[.05]*3+[.07]*8;bc=.01+np.cumsum([0]+BD[:-1]);BW=((.17,.30),(.50,.73),(1.0,1.16))
+cut('burst',BR,BD,.01,{i:(t-.036,t+.004) for i,t in enumerate(bc) if any(a<t<b for a,b in BW)},hits=[(.21,.6),(.62,.8),(1.08,1.4)],spin=(1.48,1.74));print('burst',len(BD),[round(float(x),2) for x in bc])
 # 決め技(仮の短い版): 跳んで身を翻し、着地と同時に叩き斬る
 C_=dict(x=.16,z=-.10);AIR=.52
 cut('leap',[(0,I0,1)]+sg(U,RC,.20,AIR,.07,.17,**C_),[.05,.06,.06,9])

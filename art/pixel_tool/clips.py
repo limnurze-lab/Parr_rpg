@@ -75,3 +75,21 @@ def fem(d):
     """Human Melee Animations FREE (Kevin Iglesias)。女性用の片手剣・盾の動き"""
     n=dict(hip='B-hips',ch='B-chest',nk='B-neck',hd='B-head');[n.update({a+u:f'B-{b}.{u}'}) for a,b in(('th','thigh'),('ca','shin'),('ft','foot'),('to','toe'),('ua','upperArm'),('la','forearm'),('ha','hand')) for u in 'LR']
     g=Fbx(d,'Attack1H01_R');return Src(g,g,n,None,.8,lambda W:(nr(W['B-handProp.R'])[:,1],nr(W['B-handProp.R'])[:,0]))
+class Cg:     # 購入素材(UE式の骨のFBX)。元は前が +z・cm → 前が -z。中身の数値はリポジトリに入れない
+    C=np.diag([-1.,1,-1,1])
+    def __init__(s,d):
+        import glob;from cgfbx import Scene,Model
+        s.d=d;s.c={};s.S=Scene;s.g=glob;s.B=Model(glob.glob(d+'/**/CombatGirl_GreatSword.fbx',recursive=True)[0]).bind
+    def scene(s,n):
+        if n not in s.c:s.c[n]=s.S(s.g.glob(s.d+f'/**/GS_{n}.fbx',recursive=True)[0])
+        return s.c[n]
+    def tracks(s,n):return n
+    def dur(s,n):return s.scene(n).end
+    def world(s,n=None,t=None,_=None):
+        W=s.B if n is None else dict(s.scene(n).world(t))
+        if n is not None:     # 前へ進む分は消して、その場の動きにする
+            o=W['pelvis'][:3,3]*[1,0,1];T=np.eye(4);T[:3,3]=-o;W={k:T@m for k,m in W.items()}
+        return {k:s.C@m for k,m in W.items()}
+def cgirl(d):
+    n=dict(hip='pelvis',ch='spine_03',nk='neck_01',hd='head');[n.update({a+u:b+v}) for a,b in(('th','thigh'),('ca','calf'),('ft','foot'),('to','ball'),('ua','upperarm'),('la','lowerarm'),('ha','hand')) for u,v in(('L','_l'),('R','_r'))]
+    g=Cg(d);return Src(g,g,n,None,.8,lambda W:(nr(W['add_weapon_r'])[:,2],nr(W['add_weapon_r'])[:,1]))

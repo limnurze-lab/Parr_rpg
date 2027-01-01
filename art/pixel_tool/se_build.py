@@ -64,8 +64,8 @@ P['fb']=[mix(one('l','lab6',1,rate=.7,end=1.1),one('d','Explosion',.8,rate=1.6,e
 P['juuF']=[mix(one('l','lab6',1,rate=2**(-7/12)),one('d','Explosion',.7,rate=1.2,end=2),g=1)]     # 決め技: 7半音下げた銃声
 P['empty']=[one('l','lab10',.6,end=.5)];P['load']=[mix(one('x','switch_02',.9,rate=.8,end=.12),one('r','blade_01',.35,rate=1.4,end=.2),g=.4)]     # 弾切れ、弾が戻る音
 P['just']=[mix(one('l','lab1',1),par(m,i,0)*1.1,g=.95) for m,i in((1,'1'),(.95,'4'),(1.05,'9'))]     # JUST: 効果音ラボの重い弾き音(素材はリポジトリに置かない)の頭に、鉄板の短い当たりを重ねる
-P['tateG']=[mix(one('im',i,.9,rate=.85*m,end=.4),one('h','10',.5,rate=1.2,end=.2),one('f','metal_hit_02',.3,end=.2),g=.7) for i,m in(('2',1),('5',.95),('8',1.05))]     # 盾で弾く(仮): 厚い盾の鈍い当たり
-P['tateJ']=[mix(one('im',i,1,rate=.8*m),one('h','12',.7,rate=.9,end=.4),plate(300*m,.4,1.1,j)*.45,g=.95) for j,(i,m) in enumerate((('1',1),('4',.95),('9',1.05)))]     # 盾のJUST(仮): 重い当たりに、低い鉄の鳴り残り
+P['tateG']=[one('l','lab12',.65)]     # 盾のGOOD(盾専用): 提供の音。素材はリポジトリに置かない
+P['tateJ']=[mix(one('l','lab1',.9),one('l','lab11',.8),g=.95)]     # 盾のJUST(盾専用): 提供の重い弾き音と澄んだ金属音を、頭をそろえて重ねる
 P['wall']=[mix(one('d','Explosion',.8,rate=1.4,end=1.4),one('im','3',1,rate=.65),plate(240,.8,1.8,9)*.5,one('x','glass_01',.25,at=.05),g=1)]     # 聖壁の反射(仮)
 def mp3(x):     # 頭の無音は読み込んだ側で切る
     return base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','96k','-write_xing','0','-f','mp3','-'],input=np.clip(x,-1,1).astype('<f4').tobytes(),capture_output=True,check=True).stdout).decode()
