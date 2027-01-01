@@ -1,7 +1,7 @@
 // 予知の図: 1週間分の道を見て、その日にすることを選ぶ(仕様は docs/spec.md 2章)。数字と、強襲・禁忌の中身は仮
 let run=null,mode='week';
-const ND={osou:['襲','襲撃','#ff4d8d'],kyou:['強','強襲','#ffb02e'],shizu:['静','静かな夜','#7dffb0'],kin:['禁','禁忌','#c04dff'],kasu:['霞','霞','#9fc4ff'],nushi:['主','週の主','#ff5a3d']};
-const NOTE={kyou:'精鋭が1体。技を混ぜてくる。勝つと武器を鍛えられる',shizu:'戦わない。体力を戻すか、権能を1つ強める',kin:'戦わない。強い権能と引き換えに、呪いを負う',kasu:'何が起きるか分からない',nushi:'週の終わりに来る主。倒すと1週間を守り切り'};
+const ND={osou:['襲','襲撃','#d9cdb4'],kyou:['強','強襲','#e0b060'],shizu:['静','静かな夜','#a9c7a0'],kin:['禁','禁忌','#b08ad0'],kasu:['霞','霞','#9fb8d0'],nushi:['主','週の主','#ecd59c']};
+const NOTE={kyou:'精鋭が1体。技を混ぜてくる。<br>勝つと武器を鍛えられる',shizu:'戦わない。<br>体力を戻すか、権能を1つ強める',kin:'戦わない。<br>強い権能と引き換えに、呪いを負う',kasu:'何が起きるか分からない',nushi:'週の終わりに来る主。<br>倒せば、1週間を守り切る'};
 TY.kisi={name:'精鋭 重装の騎士',spr:'kisi',c:'#b08a2a',s:1.2,n:[2,4],d:[1.3],f:[.5],dm:24,ma:[.8,1.8],el:0,pat:[[['w',1.4],['w',.5],['w',.42]],[['w',1.1],['w',.45],['r',1]],[['r',1.2],['w',.5]]]};
 TY.nushi={name:'第一夜の主',c:'#7a1212',s:1.42,n:[3,8],d:[1.3],f:[.5],dm:22,ma:[.9,1.6],el:1,pat:[[['w',1.3],['w',.6],['w',.6]],[['r',1.3],['w',.55],['w',.5]],[['w',1.2],['w',.45],['w',.45],['r',1]]],
 pat2:[[['w',1.2],['w',.42],['w',.42],['w',.75],['w',.42],['w',.42]],[['r',1],['r',1.35],['r',.7]],[['w',1.1],['w',.4],['w',.4],['w',.4],['r',1],['w',.5],['w',.7]]]};
@@ -26,17 +26,20 @@ function nightDone(){if(run.kind==='nushi'){scene='win';panel('win');return}heal
 const CURSE=[['もろい体','受けるダメージ +30%',()=>{buf.hurt*=1.3}],['短い息','最大体力 -20',()=>{mh-=20;hp=Math.min(hp,mh)}],['急く敵','敵の立て直しが1割早い',()=>{buf.gap*=.9}]];
 const FORGE={pow:['刃','反撃の威力 +15%',()=>{buf.pow*=1.15}],own:['固有の力','闘気解放・満開・刻印・弾・盾の光の威力 +30%',()=>{buf.own*=1.3}],body:['体','最大体力 +15、体力も25戻る',()=>{mh+=15;heal2(25)}]};
 function weekPanel(k,o,p,on){const next=t=>`<div class="row"><button class="go" id="ok">${t}</button></div>`;
-if(k==='map'){const X=c=>18+c*32,Y=d=>93-d*14.3,m=run.map,op=opts(),n=[];let l='';
+if(k==='map'){const X=c=>20+c*30,Y=d=>93.5-d*14.3,m=run.map,op=opts(),n=[];let l='';
 m.e.forEach((s,d)=>s.forEach(([a,b])=>{const on=run.path[d]===a&&run.path[d+1]===b,can=d===run.day-1&&a===run.pos;l+=`<line x1="${X(a)}" y1="${Y(d)}" x2="${X(b)}" y2="${Y(d+1)}" class="${on?'did':can?'can':''}"/>`}));Object.keys(m.ty[5]).forEach(a=>l+=`<line x1="${X(+a)}" y1="${Y(5)}" x2="50" y2="${Y(6)}" class="${run.day===6&&run.pos==a?'can':''}"/>`);
-const node=(d,c,ty)=>{const q=ND[ty],can=d===run.day&&op.includes(c);n.push(`<button class="nd${can?' can':''}${run.path[d]===c?' did':''}${can&&run.sel===c?' sel':''}${ty==='nushi'?' big':''}" ${can?'':'disabled'} data-c="${c}" aria-label="${d+1}日目 ${q[1]}" style="left:${X(c)}%;top:${Y(d)}%;--c:${q[2]}"><span>${q[0]}</span></button>`)};m.ty.forEach((t2,d)=>Object.entries(t2).forEach(([c,ty])=>node(d,+c,ty)));node(6,1,'nushi');
-for(let d=0;d<7;d++)n.push(`<em style="top:${Y(d)}%" class="${d===run.day?'now':''}">${d+1}日</em>`);
-let info='光っている未来から、今日を選ぶ';if(run.sel!==null){const ty=run.day===6?'nushi':m.ty[run.day][run.sel],c=run.day<2?1:run.day<4?2:3;info=`<b style="color:${ND[ty][2]}">${ND[ty][1]}</b>　${ty==='osou'?(c>1?`重装の戦士が${c}体、続けて来る`:'重装の戦士が1体')+'。勝つと異界の神の権能':NOTE[ty]}`}
-p.innerHTML=`<div class="mh"><h1>巫女の予知</h1><span>体力 ${Math.ceil(hp)} / ${mh}</span></div><div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${l}</svg>${n.join('')}</div><p class="info">${info}</p><p class="have">${have()}</p><div class="row"><button id="bk">やめる</button><button class="go" id="ok" ${run.sel===null?'disabled':''}>この未来へ</button></div>`;
+const node=(d,c,ty)=>{const q=ND[ty],can=d===run.day&&op.includes(c);n.push(`<button class="nd${can?' can':''}${run.path[d]===c?' did':''}${can&&run.sel===c?' sel':''}${ty==='nushi'?' big':''}" ${can?'':'disabled'} data-c="${c}" aria-label="${d+1}日目 ${q[1]}" style="left:${X(c)}%;top:${Y(d)}%;--c:${q[2]}"><span><img src="${EMB[ty]}" alt=""></span></button>`)};m.ty.forEach((t2,d)=>Object.entries(t2).forEach(([c,ty])=>node(d,+c,ty)));node(6,1,'nushi');
+for(let d=0;d<7;d++)n.push(`<em style="top:${Y(d)}%" class="${d===run.day?'now':''}">${'一二三四五六七'[d]}日</em>`);
+let info='<b>　</b>光っている未来から、今日を選ぶ';if(run.sel!==null){const ty=run.day===6?'nushi':m.ty[run.day][run.sel],c=run.day<2?1:run.day<4?2:3;info=`<b>${ND[ty][1]}</b>${ty==='osou'?(c>1?`町民が${c}人、続けて来る`:'農具の町民が1人')+'。<br>勝つと異界の神の権能':NOTE[ty]}`}
+p.innerHTML=`<h1>巫女の予知</h1><div class="vit"><span>体力</span><div class="ln${hp/mh<.3?' low':''}"><i style="width:${hp/mh*100}%;background:linear-gradient(#b7c9ac,#6f8a69)"></i></div><span>${Math.ceil(hp)} ／ ${mh}</span></div><div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${l}</svg>${n.join('')}</div><p class="info">${info}</p><div class="hv">${haveE()}</div>${gearE()}<div class="row"><button id="bk">やめる</button><button class="go" id="ok" ${run.sel===null?'disabled':''}>この未来へ</button></div>`;
 p.querySelectorAll('.nd.can').forEach(x=>x.onclick=()=>{run.sel=+x.dataset.c;const y=p.scrollTop;panel('map');p.scrollTop=y});$('ok').onclick=()=>enter(run.sel);$('bk').onclick=()=>{run=null;panel('menu')}}
 if(k==='note'){p.innerHTML=`<h1>${o[0]}</h1><p>${o[1]}</p>`+next('次の日へ');$('ok').onclick=dayDone}
 if(k==='rest'){const g=Object.keys(GOD).filter(lv);p.innerHTML='<h1>静かな夜</h1><p>どちらか1つ</p>'+fus([fuda('heal','休む',`体力が45戻る（今 ${Math.ceil(hp)}）`,'#b7cfa8'),...g.map(i=>gfu(i))]);on(i=>{if(i==='heal')heal2(45);else god[i]++;dayDone()})}
 if(k==='taboo'){const c=pick(CURSE),g=GK().sort(()=>Math.random()-.5).slice(0,2);p.innerHTML=`<h1>禁忌</h1><p>権能が2段階上がる代わりに<br>呪い「<b>${c[0]}</b>」を負う。<br>${c[1]}（この週のあいだ）</p>`+fus(g.map(i=>gfu(i,2)))+'<button class="card tx1" data-id="no">触れずに去る</button>';on(i=>{if(i!=='no'){god[i]=lv(i)+2;c[2]();run.cure.push(c[0])}dayDone()})}
 if(k==='forge'){p.innerHTML='<h1>武器を鍛える</h1><p>強襲を退けた。1つ選ぶ</p>'+fus(Object.entries(FORGE).map(([i,q])=>fuda(i,q[0],q[1],'#ecd59c')));on(i=>{FORGE[i][2]();run.cure.push(FORGE[i][0]);dayDone()})}}
 const have=()=>[(pk==='none'?'':WP[W].pk[pk][0]),...Object.keys(GOD).filter(lv).map(k=>GOD[k][0]+lv(k)),...run.cure].filter(Boolean).join('・')||'権能はまだない';
+// 予知の下: 持っている権能の紋章と、装備の枠(中身はこれから。今は空の枠だけ)
+const haveE=()=>{const e=(k,s='')=>`<span><img src="${EMB[k]}" alt="">${s}</span>`;return[pk==='none'?'':e(pk,WP[W].pk[pk][0]),...Object.keys(GOD).filter(lv).map(k=>e(k,GOD[k][0]+' '+lv(k))),...run.cure.map(c=>`<span>${c}</span>`)].join('')||'権能はまだない'};
+const gearE=()=>`<div class="gear"><div>${[['kote','篭手'],['gaito','外套'],['kaza','飾り']].map(([k,n])=>`<div class="sl"><i><img src="${EMB[k]}" alt=""></i>${n}</div>`).join('')}</div><div class="bag"><div>${'<i></i>'.repeat(6)}</div><span>袋 0／6</span></div></div>`;
 // 自動操作のテスト用
 function autoPick(P){const k=P[0];if(k==='map'){enter(pick(opts()));return}if(k==='note'){dayDone();return}if(k==='god'){const i=pick(P[1]);god[i]=lv(i)+1;dayDone();return}if(k==='rest'){if(hp<65||!Object.keys(GOD).some(lv))heal2(45);else god[pick(Object.keys(GOD).filter(lv))]++;dayDone();return}if(k==='taboo'){if(Math.random()<.6){const i=pick(GK());god[i]=lv(i)+2;pick(CURSE)[2]()}dayDone();return}if(k==='forge'){FORGE[pick(Object.keys(FORGE))][2]();dayDone()}}
