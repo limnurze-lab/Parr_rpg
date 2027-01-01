@@ -23,7 +23,7 @@ else{const M=O.mv&&MV[O.mv],on=lf<9&&M;let Ts=1e9;if(on){O.hit=chain.hit;const r
 Ts=p?p.t:chain.hit-(red&&M[5]?chain.dur+.12:Math.min(chain.dur+.15,red?len+tail+.4:len/.85));
 if(t>=Ts){let x;if(red){const B=Math.max(.1,chain.hit-Ts-tail);x=Math.min(len,(t-Ts)*Math.max(1,len/(B*(M[5]||.62))));if(lf<tail)x=len+tail-lf}else x=(t-Ts)*len/Math.max(.1,chain.hit-Ts);x=Math.min(x,len+tail+(lf<0?-lf:0));
 if(x<l0){n=P[0];u=P[2]+x}else{n=M[0];u=M[1]+x-l0;if(M===MV.a1r&&u<.35)u=.1}set(chain.red?'red':'up');if(!p){O.pv=null;if(kflip!==O.nf)kflip=O.nf}O.mode='mv';const a=cz(M[0],M[1]),b=cz(M[0],M[2]);if(n===M[0]&&u>=M[1]&&b-a>.05)KP.z=O.z0+(Math.max(O.z0,-2.2)-O.z0)*clamp((cz(n,u)-a)/(b-a),0,1)}}
-if(!n&&O.pv){const P=MV[O.pv.m],[E_,X]=MR[P[0]],a=t-O.pv.t,e=P[3]-P[2];if(a<e)u=P[2]+a;else{const r=clamp((E_-P[3])/Math.max(.2,Ts-O.pv.t-e-.05),1.35,4);u=P[3]+(a-e)*r}set('rec');if(u>=X&&kflip!==O.nf)kflip=O.nf;if(u>=E_){O.pv=null;O.mode='idle'}else n=P[0]}
+if(!n&&O.pv){const P=MV[O.pv.m],[E_,X]=MR[P[0]],a=t-O.pv.t,e=P[3]-P[2];if(a<e)u=P[2]+a;else{const r=clamp((E_-P[3])/Math.max(.2,Ts-O.pv.t-e-.68),1.35,4);u=P[3]+(a-e)*r}set('rec');if(u>=X&&kflip!==O.nf)kflip=O.nf;if(u>=E_){O.pv=null;O.mode='idle'}else n=P[0]}
 if(!n&&O.lo>0){O.lo-=dt;u=3.9-O.lo/1.02*1.5;n='s1';set('rec');O.mode='idle'}     // 本気になった直後、低い構えへ入る
 if(!n){set('idle');O.mode='idle';const A_=ph?{fwd:'fwd2',back:'back2',side:'side2'}:{fwd:'fwd',back:'back'},room=Ts-t;
 if(!KP.w){KP.rest-=dt;if(room>.5){const w=KP.z<-3.7?'fwd':KP.z>-2.75?'back':KP.rest<=0&&room>1&&A_.side?'side':null;if(w){KP.w=w;KP.i=0;KP.c=0;KP.d=KP.x>.1?-1:KP.x<-.1?1:Math.random()<.5?-1:1}}}
