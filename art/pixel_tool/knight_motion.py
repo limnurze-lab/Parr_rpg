@@ -35,7 +35,7 @@ class Knight:
         for e in('_l','_r'):o.A['hand'+e]=o.A['lowerarm'+e];o.A['ball'+e]=o.A['foot'+e]
         return o
     def hold(s):     # 手に対する剣の向き(素材U と同じ握り方)。武器の向きを持たない動きに使う
-        if not hasattr(s,'h'):a=s.at('U:Sword_Regular_A',0);R=Ro.from_quat(a['R']['hand_r']).as_matrix();s.h=[R.T@np.array(a['dr']),R.T@np.array(a['fr'])]
+        if not hasattr(s,'h'):l,s.lf=s.lf,False;a=s.at('U:Sword_Regular_A',0);s.lf=l;R=Ro.from_quat(a['R']['hand_r']).as_matrix();s.h=[R.T@np.array(a['dr']),R.T@np.array(a['fr'])]
         return s.h
     def key(s,k):     # 'U:動き|秒' か 'U:動き|秒>G:動き|秒>割合'
         q=k.split('>');p=[s.at(a.split('|')[0],float(a.split('|')[1])) for a in q[:2]]
@@ -44,17 +44,29 @@ class Knight:
         a,b=p;u=float(q[2]);L=lambda x,y:[round(float(i),4) for i in np.array(x)*(1-u)+np.array(y)*u];U=lambda x,y:np.round(Slerp([0,1],Ro.from_matrix([np.eye(3),Ro.align_vectors([y],[x])[0].as_matrix()]))(u).apply(x),4).tolist();h=lambda p:Ro.from_quat(p['R']['hand_r'])
         R={k:np.round(Slerp([0,1],Ro.from_quat([a['R'][k],b['R'][k]]))(u).as_quat(),5).tolist() for k in a['R']};H=Ro.from_quat(R['hand_r']).as_matrix();o={'R':R,'hip':L(a['hip'],b['hip']),'o':L(a['o'],b['o'])}     # 剣は手に対する向きを混ぜる(手と剣が離れない)
         for c in('dr','fr'):x,y=(h(p).inv().apply(p[c]) for p in(a,b));o[c]=np.round(H@np.array(U(x,y)),4).tolist()
+        if 'dl' in a and 'dl' in b:
+            g=lambda p:Ro.from_quat(p['R']['hand_l']);J=Ro.from_quat(R['hand_l']).as_matrix()
+            for c in('dl','fl'):x,y=(g(p).inv().apply(p[c]) for p in(a,b));o[c]=np.round(J@np.array(U(x,y)),4).tolist()
         return o
+    full=False     # True=鎖骨の無い素材に、胸に付いたままの鎖骨を補う(別の素材とつなぐ時に要る)
+    lf=False     # True=左手の武器の向きを持たない動きにも、右手と鏡の握りを補う
     def at(s,n,t):
         o=s.src(n[0]);W=o.world(n[2:],t);R={}
         for b,A in o.A.items():R[b]=[round(float(x),5) for x in Ro.from_matrix(nr(W[o.nm[b]])@nr(o.bind[o.nm[b]]).T@A@nr(s.P[b])).as_quat()]
+        if s.full:
+            for b in('clavicle_l','clavicle_r'):
+                if b not in R:R[b]=(Ro.from_quat(R['spine_03'])*Ro.from_matrix(nr(s.P['spine_03']).T@nr(s.P[b]))).as_quat().round(5).tolist()
         h=W[o.nm['pelvis']][:3,3];r=dict(R=R,hip=(np.array([h[0],h[1],h[2]])*o.K+[0,s.P['pelvis'][1,3]-o.bind[o.nm['pelvis']][1,3]*o.K,0]).round(4).tolist())
         for e,(b,i,j) in o.wp.items():r['d'+e]=nr(W[b])[:,i].round(4).tolist();r['f'+e]=nr(W[b])[:,j].round(4).tolist()
         if 'dr' not in r:H=Ro.from_quat(R['hand_r']).as_matrix();r['dr'],r['fr']=[(H@x).round(4).tolist() for x in s.hold()]
+        if s.lf and 'dl' not in r:H=Ro.from_quat(R['hand_l']).as_matrix();r['dl'],r['fl']=[(H@-x).round(4).tolist() for x in s.hold()]
+        if s.full and 'Idle_Lantern' in n:     # 松明は立てて持つ
+            r['dr'],r['fr']=[-.18,.96,.2],[1,.18,0]
+        if s.full and '2H_Melee_Attack_Stab' in n:r['fr']=Ro.from_rotvec(np.radians(50)*np.array(r['dr'])).apply(r['fr']).round(4).tolist()     # 三つ又をひねり、突いた時に3本の先が見えるように
         r['o']=[r['hip'][0],r['hip'][2]];return r
 if __name__=='__main__':     # 動きを並べて見る: python3 knight_motion.py 騎士.glb 注文.json 姿勢.json 種類 'U:Sword_Regular_A,始,終,枚数' ...
     import sys;K=Knight(sys.argv[1]);kind=sys.argv[4];sys.argv[-1:]=[sys.argv[-1]];from enemy_knight import BODY;B={};L=[]
     for a,q in enumerate(sys.argv[5:]):
         n,x,y,m=q.split(',')
         for i,t in enumerate(np.linspace(float(x),float(y),int(m))):t=round(float(t),3);B[f'{n}|{t:g}']=K.at(n,t);L.append([f'{a:02d}_{i:02d}',n,t])
-    json.dump(B,open(sys.argv[3],'w'));json.dump({'opt':{'w':220,'h':220,'span':4.2,'cy':1.15,**BODY[kind],'bake':sys.argv[3],'kn':1,'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))
+    json.dump(B,open(sys.argv[3],'w'));json.dump({'opt':{'w':220,'h':220,'span':4.2,'cy':1.15,**BODY[kind],**({'skin':os.environ['SKIN']} if os.environ.get('SKIN') else {}),'bake':sys.argv[3],'kn':1,'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))

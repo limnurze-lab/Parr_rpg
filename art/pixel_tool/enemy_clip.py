@@ -19,11 +19,29 @@ SQ=dict(
 # 騎士団: [コマの時刻, 'U:動き|秒'(記号は knight_motion.py)]。bl()=別の動きへ移る間のつなぎ。時刻は clipfoe.js の CF と合わせる
 def cl(n,t,o=0):return [[round(x+o,3),f'{n}|{x:g}'] for x in (A(t) if isinstance(t,str) else t)]
 def bl(a,b,t):t=A(t);m=len(t)+1;return [[x,f'{a}>{b}>{(lambda u:u*u*(3-2*u))((i+1)/m):.3f}'] for i,x in enumerate(t)]
-if KIND in('omo','ren','gen','kisi'):
+TOWN=KIND in('nou','tai','nit')
+if TOWN or KIND in('omo','ren','gen','kisi'):
     G,U_,NN='G:','U:Sword_','N:';C,D_,HV=U_+'Regular_Combo',U_+'Dash',U_+'Heavy_Combo';lp=lambda n,d,m=8,o=0:cl(n,[round(o+i*d/m,4) for i in range(m)])
     com=dict(hit=cl(G+'Hit_L','.06 .14 .24 .36 .55 .8 1.05 1.3'),kneel=cl(G+'Die','.1 .35 .6 .85 1 1.1'),death=cl(G+'Die','1.2 1.3 1.4 1.5 1.6 1.7 1.85 2.1'))
     wk=dict(fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333),side=lp(NN+'km_walk_left',1.0667,8,1.6))
-    if KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
+    if TOWN:     # 町民3種: 倒れ方と横歩きは騎士の素材、技はKayKit・UAL2・騎士の素材の、当たる瞬間に得物の先が正面を向く物
+        F_=NN+'km_death_forward';V='K:';zw='U:Zombie_Walk_Fwd_Loop'
+        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6')}[KIND]
+        SQ=dict(hit=cl(NN+hh[0],hh[1]),kneel=cl(F_,'.5 .8 1 1.15 1.3 1.45'),death=cl(F_,'1.7 1.9 2.1 2.2 2.3 2.45 2.7 3.5',-.5),side=wk['side'])
+        ba=lambda n,t,I,ts:bl(f'{n}|{t}',I,ts)+[[round(A(ts)[-1]+(A(ts)[1]-A(ts)[0]),3),I]]
+        if KIND=='nou':
+            I0=V+'2H_Melee_Idle|0';s,c=V+'2H_Melee_Attack_Stab',NN+'chop'
+            SQ.update(idle=cl(V+'2H_Melee_Idle','0 .2 .4 .55 .75 .9'),st=bl(I0,s+'|0.1','-.2 -.1 0')+cl(s,'.1 .17 .24 .3 .34 .37 .39 .41 .43 .46 .5 .58 .7 .82 .95 1.05 1.2 1.35')+ba(s,1.35,I0,'1.43 1.51 1.59'),
+                ch=bl(I0,c+'|1.4','1.1 1.2 1.3')+cl(c,'1.4 1.5 1.6 1.7 1.8 1.87 1.92 1.96 1.99 2.02 2.045 2.07 2.1 2.14 2.2 2.35 2.5')+ba(c,2.5,I0,'2.62 2.74 2.86 2.98'),fwd=lp('U:Walk_Carry_Loop',2))
+        if KIND=='tai':
+            I0='U:Idle_Lantern_Loop|0';k,h=V+'2H_Melee_Attack_Chop','U:OverhandThrow'
+            SQ.update(idle=cl('U:Idle_Lantern_Loop','0 .42 .84 1.25 1.67 2.08'),k=bl(I0,k+'|0.3','0 .1 .2')+cl(k,'.3 .4 .5 .6 .65 .7 .74 .77 .8 .82 .84 .87 .92 1.05 1.2 1.35')+ba(k,1.35,I0,'1.43 1.51 1.59'),
+                ov=bl(I0,h+'|0.08','-.1 -.04 .02')+cl(h,'.08 .14 .19 .23 .26 .285 .31 .33 .345 .36 .372 .385 .4 .42 .45 .5 .62 .8 .95 1.1 1.2')+ba(h,1.2,I0,'1.28 1.36 1.44'),fwd=lp(zw,1.3333))
+        if KIND=='nit':
+            I0='U:Zombie_Idle_Loop|0';d,e=V+'Dualwield_Melee_Attack_Chop',V+'Dualwield_Melee_Attack_Slice'
+            SQ.update(idle=cl('U:Zombie_Idle_Loop','0 .22 .44 .67 .89 1.11'),du=bl(I0,d+'|0.15','-.15 -.05 .05')+cl(d,'.15 .25 .35 .4 .44 .46 .48 .5 .53 .58 .63 .7 .76 .8 .83 .86 .88 .9 .94 1 1.1 1.2')+ba(d,1.2,I0,'1.28 1.36 1.44'),
+                sl=bl(I0,e+'|0.15','-.15 -.05 .05')+cl(e,'.15 .25 .33 .4 .48 .52 .55 .58 .6 .62 .64 .67 .7 .74 .78 .84 .95 1.1')+ba(e,1.1,I0,'1.18 1.26 1.34'),fwd=lp(zw,1.3333))
+    elif KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
         # 技は、当たる瞬間に剣先が正面を向く物だけを選ぶ(片手の km_attack_slash_sword は刃が体の外へ落ちて横振りに見えた)。剣先の向き: o1=-7度 o2=9度
         S_,K_,F_=NN+'km_attack_slash_sword',NN+'slash',NN+'km_death_forward';I0=S_+'|0'
         SQ=dict(hit=cl(NN+'hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),kneel=cl(F_,'.5 .8 1 1.15 1.3 1.45'),death=cl(F_,'1.7 1.9 2.1 2.2 2.3 2.45 2.7 3.5',-.5),idle=cl(S_,'0 .1 .2 .28 .2 .1'),
@@ -46,7 +64,7 @@ if isinstance(next(iter(SQ.values())),tuple):SQ={k:[[t,f'{c}|{round(t,3):g}'] fo
 if sys.argv[1]=='list':
     kn=KIND!='ochi';B={};L=[]
     if kn:
-        from knight_motion import Knight;m=Knight(sys.argv[3]);at=m.key
+        from knight_motion import Knight;m=Knight(sys.argv[3]);m.lf=KIND=='nit';m.full=TOWN;at=m.key
     else:
         from foe_motion import Mover;cg=os.environ['CG'];m=Mover(sys.argv[3],glob.glob(cg+'/**/CombatGirl_GreatSword.fbx',recursive=True)[0],cg+'/**/GS_{}.fbx')
         def at(q):c,t=q.split('|');x=m.at(c,float(t));x['o']=[x['hip'][0],x['hip'][2]];return x
@@ -55,7 +73,7 @@ if sys.argv[1]=='list':
             if q not in B:B[q]=at(q)
             L.append([f'{k}_{i}',*((q,0) if kn else (q.split('|')[0],round(t,3)))])
     if kn:B={q+'|0':x for q,x in B.items()}
-    json.dump(B,open(sys.argv[4],'w'));json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],**({'kn':1} if kn else {'skin':sys.argv[3]}),'bake':sys.argv[4],'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))
+    json.dump(B,open(sys.argv[4],'w'));json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],**({'kn':1,**({'skin':os.environ['SKIN']} if TOWN else {})} if kn else {'skin':sys.argv[3]}),'bake':sys.argv[4],'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))
 else:
     from multiprocessing import Pool
     D,O,Q=sys.argv[2:5];COL=16;I=json.load(open(D+'/info.json'));B=json.load(open(Q));nm=[f'{k}_{i}' for k,T in SQ.items() for i in range(len(T))]
@@ -70,4 +88,4 @@ else:
         f=[I[nm[i]]['ft'] for i in fr[k]];R=[]
         for i in range(len(f)):a,b=f[i-1],f[i];j=2 if a[3]+b[3]<a[6]+b[6] else 5;R.append([round(((a[j]-a[0])-(b[j]-b[0]))*1.5,3),round(((a[j+2]-a[1])-(b[j+2]-b[1]))*1.5,3),j//5])
         mv[k]=R;print(k,[round(sum(x[c] for x in R),2) for c in(0,1)])
-    P=[[*I[n]['eye'],*I[n]['a'],*I[n]['b']] for n in nm];json.dump(dict(m=mv,a=fr,sq=sq,p=P,n=N,cols=COL,rows=-(-len(nm)//COL)),open(O+'.json','w'));print(len(nm),W.size)
+    P=[[*I[n]['eye'],*I[n]['a'],*I[n]['b'],*I[n].get('a2',[]),*I[n].get('b2',[])] for n in nm];json.dump(dict(m=mv,a=fr,sq=sq,p=P,n=N,cols=COL,rows=-(-len(nm)//COL)),open(O+'.json','w'));print(len(nm),W.size)

@@ -12,9 +12,9 @@ if(use.some(u=>u.size<2)||e.reduce((a,x)=>a+x.size,0)<14)continue;const ty=use.m
 let ok=ty.flatMap(m=>Object.values(m)).filter(x=>x==='kyou').length>=2;e.forEach((s,d)=>s.forEach(q=>{const[a,b]=q.split('>');if(ty[d][a]==='shizu'&&ty[d+1][b]==='shizu')ok=false;if(ty[d][a]===ty[d+1][b]&&ty[d][a]!=='osou')ok=false}));
 if(ok)return{ty,e:e.map(s=>[...s].map(q=>q.split('>').map(Number)))}}}
 const HPD=[50,65,85,105,130,150];
-// その夜の敵。1週目は重装。襲撃は日が進むと続けて来る
+// その夜の敵。1週目は町民(農具→3日目から松明→5日目から二刀)。襲撃は日が進むと続けて来る。同じ敵は続かず、最後の1体だけ少し硬い
 function foesOf(k,d){const f=(ty,h,z)=>[ty,Math.round(h),Math.round(z)];if(k==='nushi')return[f('nushi',430,190)];if(k==='kyou')return[f('kisi',HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(['ren','gen','kari']),HPD[d]*1.1,HPD[d]*.95)];
-const n=d<2?1:d<4?2:3;return Array.from({length:n},()=>f('omo',HPD[d]*(n>1?.72:1),HPD[d]*(n>1?.62:.85)))}
+const n=d<2?1:d<4?2:3;const L=[['nou'],['nou','tai'],['tai','nit','nou']][n-1],k0=Math.random()*L.length|0;return Array.from({length:n},(_,i)=>{const e=n>1&&i===n-1?1.15:n>1?.9:1;return f(L[(k0+i)%L.length],HPD[d]*(n>1?.72:1)*e,HPD[d]*(n>1?.62:.85)*e)})}
 const opts=()=>run.day===6?[1]:run.day===0?Object.keys(run.map.ty[0]).map(Number):run.map.e[run.day-1].filter(q=>q[0]===run.pos).map(q=>q[1]);
 function startWeek(){run={map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};toMap()}
 function toMap(){scene='map';$('msg').textContent='';msgT=0;run.sel=opts().length===1?opts()[0]:null;panel('map')}
