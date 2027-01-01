@@ -7,11 +7,11 @@ const lastBonus=on=>{if(!on||!lv('hou'))return 1;heal(3+2*lv('hou'));return 2+.2
 function shoot(){if(!op||t<shT||t<op.t0+.08)return;if(!mag.length){empty();return}
 const p=mag.shift(),sg=pk==='san';op.sh=(op.sh||0)+1;rn=op.sh;rt=t;shT=t+(sg?.36:.15);if(op.sh===1)stat.ctr++;if(!mag.length)stat.hit++;
 const m=lastBonus(op.sh===mcap());go('strike');stop=sg?.07:.025;shake=Math.max(shake,sg?.13:.06);zoom=Math.max(zoom,sg?.7:.25);$('fl').style.opacity=sg?.2:.08;fx.push({k:'shot',t:0,d:.2,p,n:sg?7:1,s:op.sh});se(sg?'fb':'shot')||beep(sg?90:150,.2,'sawtooth',.2);
-harm((sg?15:6)*p*m*buf.pow*buf.own,{cu:1,big:sg||p>1||m>1,c:p>1?'#9ff0ff':'#fff'});if(sg&&ehp>0&&!knee)gauge(7);if(op&&!mag.length)op.D=Math.min(op.D,t-op.t0+.45)}
+wob(sg||p>1||m>1?3.4:2.4);harm((sg?15:6)*p*m*buf.pow*buf.own,{cu:1,big:sg||p>1||m>1,c:p>1?'#9ff0ff':'#fff'});if(sg&&ehp>0&&!knee)gauge(7);if(op&&!mag.length)op.D=Math.min(op.D,t-op.t0+.45)}
 // まとめ撃ち: 1発0.1秒で込める
 function volley(){const n=fbN(),k=op.k;if(!n){ch=null;go('idle');mag.length?say('長押しで込めろ',.5):empty();return}
 const all=n>=mcap(),big=n>=4,m=lastBonus(all);mag.splice(0,n);ch=null;stat.ctr++;if(all)stat.hit++;go(big?'land':'strike');stop=big?.2:.08;shake=big?.2:.09;zoom=big?1.3:.5;$('fl').style.opacity=big?.45:.15;fx.push({k:'shot',t:0,d:.3,p:1,n,s:3});if(big)burst(30,'#ffe0a8');se('fb')||beep(70,.4,'sawtooth',.25);say(all?'全弾発射!!':n+'発!',.8);
-stun=t+(all?.6:.4);op=null;chain.hit=Infinity;harm((7*n+(m>1?7*(m-1):0))*buf.pow*buf.own,{big,cu:n});if(ehp>0&&!knee)newChain(rnd(.45,.6)+rnd(...T().ma)*.7)}
+stun=t+(all?.6:.4);op=null;chain.hit=Infinity;wob(4.5);harm((7*n+(m>1?7*(m-1):0))*buf.pow*buf.own,{big,cu:n});if(ehp>0&&!knee)newChain(rnd(.45,.6)+rnd(...T().ma)*.7)}
 // 隙の間の進行。true を返したら、いつもの斬り返しへは進まない: 1発でも当てていれば、敵は斬ってこない
 function stepJuu(){if(ch!==null){const n=fbN();if(n>rn){rn=n;se('load',.8,1+n*.05)||beep(700+n*90,.04,'square',.06)}return false}
 if(held&&pk!=='fb'&&t>op.t0+.25)shoot();if(!op||knee||ehp<=0)return true;if(!op.sh)return false;if(t>=op.t0+op.D){op=null;chain.hit=Infinity;stun=t+.2;newChain(rnd(.35,.55)+rnd(...T().ma)*.7)}return true}

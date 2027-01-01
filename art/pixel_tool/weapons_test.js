@@ -120,7 +120,9 @@ rel('none',50,.2);ok('盾 浅い7・光は残る',ehp===993&&sg===50,[ehp,sg]);r
 const tapB=(q,n,g)=>{opn('tate',q,g);sg=n;adv(.05);press(200);lift()};tapB('none',100);ok('盾 満タンはタップで即解放',cur==='burst'&&!op&&sg===0&&ch===null);adv(.1);ok('盾 解放の1発目',ehp===984,ehp);adv(.6);ok('盾 解放は3連撃で合計63',ehp===937&&!tq.length,ehp);ok('盾 解放のあとも戦いが続く',isFinite(chain.hit)&&chain.hit-t>.5);
 tapB('none',99);ok('盾 満タン前のタップは浅い斬り',ehp===993&&sg===99&&cur==='strikeS',[ehp,sg,cur]);tapB('heki',100);ok('聖壁 タップで解放しない',cur!=='burst'&&sg===100);tapB('man',150);ok('満溢 150ではタップ解放しない',cur!=='burst'&&sg===150);rel('man',150,.7);ok('満溢 150は長押しで78',ehp===922&&sg===0,ehp);
 set('tate','none',{},.03);sg=95;press(200);adv(.3);ok('盾 弾いて満ちたら、押しっぱなしでも出る',cur==='burst'&&sg===0,cur);lift();tapB('none',100);foe.max=60;ehp=10;adv(.7);ok('盾 解放の途中で倒しても壊れない',!!dead&&ehp===0);nextFoe();ok('盾 残りの連撃は次の敵へ持ち越さない',!tq.length);tapB('none',100,{hou:1});adv(.7);ok('盾 解放にも豊穣',ehp===1000-Math.round(63*1.2),ehp);
-wob(5);ok('盾 衝撃の揺れが始まり、消える',wobA()>4);TT+=1;ok('  1秒後には止まる',wobA()===0);begin('ken','none');wob(5);ok('  他の武器は揺らさない',wobA()===0);
+wob(5);ok('盾 衝撃の揺れが始まり、消える',wobA()>4);TT+=1;ok('  1秒後には止まる',wobA()===0);
+for(const w of ['taiken','katana','kama','ken','juu','tate']){set(w,'none',{},.03);TT+=2;wobA();press(200);lift();const a=wobA();ok('全身の揺れ 弾いた時 '+w,a>1.5&&a<=5,a);TT+=2;wobA();hurt('x');ok('  斬られた時 '+w,wobA()>3.5,wobA())}
+TT+=2;wobA();wob(4);wob(1);ok('  弱い揺れは強い揺れを打ち消さない',wobA()>3);
 hit_('man',.03);sg=190;chain.hit=t+.03;op=null;chain.i=0;lock=0;press(200);lift();ok('満溢 上限200',sg===200,sg);opn('tate','man');sg=200;adv(.05);press(200);lift();adv(.7);ok('満溢 200で93',ehp===907,ehp);set('tate','man',{},0);sg=200;adv(.3);ok('満溢 被弾で半分',sg===100,sg);
 hit_('futai',.03,true);ok('不退 赤JUSTを弾いて+40',sg===40&&!!op&&hp===100,[sg,hp]);set('tate','futai',{},.13,true);sg=50;press(200);lift();ok('不退 赤のカスは-20',sg===30&&!!op,sg);hit_('futai',.03);ok('不退 白は+20',sg===20);set('tate','futai',{},.4,true,1);ev('pointerdown',200);ok('不退 赤を早く触っても硬直しない',lock<=t&&soft==='red');adv(.25);ev('pointermove',240);ev('pointerup',240);ok('不退 赤のスワイプ回避も残る',!!op&&hp===100);
 hit_('none',.03,true);ok('権能なしでは赤は弾けない',sg===0&&!op);

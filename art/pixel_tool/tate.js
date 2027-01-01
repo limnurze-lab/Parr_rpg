@@ -8,8 +8,8 @@ const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=scap();let tq=[];
 function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+1.05;newChain(rnd(.45,.6)+rnd(...T().ma)*.7+.6);const a=Math.round(d*.25);tq=[[.04,a,0],[.22,a,1],[.52,Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}))}
 function stepTate(){while(tq.length&&t>=tq[0].t){const{d,i}=tq.shift(),L=i===2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=L?.2:.05;shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L,cu:L?2:0,c:L?'#ffd23f':'#fff'})}}
 // 衝撃が全身を波のように抜ける: 絵の横ずれを上下に走らせ、同時に少しだけ潰れて戻る。止めの間も進む
-let wb=null;const wob=a=>{if(W==='tate')wb={t:TT,a}},wobA=()=>{if(!wb)return 0;const a=wb.a*Math.exp(-(TT-wb.t)*7);if(a<.35){wb=null;return 0}return a};
-function guard(just,red){zoom*=.4;punch*=.4;wob(just?4.5:2.6);sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
+let wb=null;const WB={taiken:1.1,katana:.8,kama:1,ken:.9,juu:.9,tate:1},wob=a=>{a*=WB[W];if(a>=wobA())wb={t:TT,a}},wobA=()=>{if(!wb)return 0;const a=wb.a*Math.exp(-(TT-wb.t)*7);if(a<.35){wb=null;return 0}return a};
+function guard(just,red){zoom*=.4;punch*=.4;sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
 const shurt=()=>{if(W==='tate')sg=pk==='man'?sg/2:Math.max(0,sg-30)};
 // 聖壁: 満タンで斬られると、無傷のまま2.5倍で返す。動きは増やさず、長い止めと光の壁で見せる
 function wall(){if(W!=='tate'||pk!=='heki'||sg<100)return false;sg=0;ch=null;op=null;soft=null;stat.hit++;go('parry');stop=.36;shake=.22;zoom=1.3;$('fl').style.opacity=.6;fx.push({k:'wall',t:0,d:.6});burst(60,'#fff2b0');se('wall')||beep(120,.7,'sawtooth',.25);say('聖壁反射!!',.9);stun=t+.55;harm(T().dm*2.5*buf.pow*buf.own,{big:1,c:'#ffd23f'});if(ehp>0&&!knee){if(chain.free)newChain(rnd(.6,1));else done()}return true}
