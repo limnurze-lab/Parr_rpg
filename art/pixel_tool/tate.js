@@ -5,9 +5,9 @@ function sadd(n){const a=sg;sg=clamp(sg+n,0,scap());if(a<100&&sg>=100||a<200&&sg
 // 弾いた時。赤を弾けるのは不退だけ: JUSTで+40、カスは-20
 // 満タンなら、隙にタップした瞬間に解放する(満溢は200で。100を超えていれば、いつもの長押しでも放てる)
 const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=scap();let tq=[];
-const TBH=[.21,.62,1.08];     // 解放の当たり(anim_tate.py の burst と同じ): 溜め→斬り上げ→1回転の薙ぎ→溜め→跳び斬り
+const TBH=[.21,.495,1.1];     // 解放の当たり(anim_tate.py の burst と同じ): 溜め→斬り上げ→すぐ1回転の薙ぎ→長めの溜め→跳び斬り(ザンザン・ザン)
 function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+TBH[2]+.55;zoom=Math.max(zoom,.5);fx.push({k:'ready',t:0,d:.2});newChain(rnd(.45,.6)+rnd(...T().ma)*.7+1.15);const a=Math.round(d*.25);tq=[[TBH[0],a,0],[TBH[1],a,1],[TBH[2],Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}))}
-function stepTate(){while(tq.length&&t>=tq[0].t){const{d,i}=tq.shift(),L=i===2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=L?.2:.05;shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L,cu:L?2:0,c:L?'#ffd23f':'#fff'})}}
+function stepTate(){while(tq.length&&t>=tq[0].t){const{d,i}=tq.shift(),L=i===2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=[.07,.1,.24][i];shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L,cu:L?2:0,c:L?'#ffd23f':'#fff'})}}
 // 衝撃が全身を波のように抜ける: 絵の横ずれを上下に走らせ、同時に少しだけ潰れて戻る。止めの間も進む
 let wb=null;const WB={taiken:1.1,katana:.8,kama:1,ken:.9,juu:.9,tate:1},wob=a=>{a*=WB[W];if(a>=wobA())wb={t:TT,a}},wobA=()=>{if(!wb)return 0;const a=wb.a*Math.exp(-(TT-wb.t)*7);if(a<.35){wb=null;return 0}return a};
 function guard(just,red){zoom*=.4;punch*=.4;sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
