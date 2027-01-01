@@ -1,0 +1,36 @@
+// 動きが付いた素材をそのまま流す敵(堕ちた聖騎士)。絵は enemy_clip.py。素材の時間を保ち、「当たる瞬間」だけをゲームの判定に合わせる
+// MV: 技 → [素材の動き, 始まり, 当たる瞬間, 振り抜きの終わり, 赤の時に止めて見せる姿勢, そこへ着くまでの割合]。武器はどれも画面の右(kflip=1の時)に担いでから振る
+const MV={a1:['a1',0,.72,1.04],a1r:['a1',.3,.72,1.04,.5],a2:['a2',.08,.475,.94],a3:['a3',.1,.42,.5],a3b:['a3',.5,1.02,1.4,.84,.32],s1:['s1',.08,.7,.85,.42,.26],s1b:['s1',.85,1.93,2.3],s2:['s2',.08,.665,.76],s2b:['s2',.76,.97,1.07],s2c:['s2',1.07,1.325,1.45],s2d:['s2',1.45,1.74,1.85],s2e:['s2',1.85,2.46,2.9,2.24,.92]};
+// 戻りの終わりと、武器が体の正面を通る瞬間(ここでだけ左右の構えを入れ替える)
+const MR={a1:[2.5,2.14],a2:[2.1,1.74],a3:[3.42,3.05],s1:[3.9,2.94],s2:[4.5,3.72]};
+const O={};
+TY.ochi={name:'堕ちた聖騎士',spr:'ochi',c:'#2c3350',s:1.3,n:[2,5],d:[1.4],f:[.7],dm:22,ma:[1.4,2.1],bk:.75,el:1,     // bk: 斬り終えた後、歩いて間合いを取り直す時間
+pat:[[['w',1.5,1,'a1'],['w',.72,1,'a2'],['w',.8,1,'a3'],['w',.55,1,'a3b']],[['r',1.5,1,'a1r'],['w',.78,1,'a2']],[['w',1.4,1,'a1'],['w',.7,1,'a2'],['w',.75,1,'a3'],['r',.95,1,'a3b']]],
+pat2:[[['w',1.3,1,'s2'],['w',.42,1,'s2b'],['w',.46,1,'s2c'],['w',.52,1,'s2d'],['r',1,1,'s2e']],[['w',1.3,1,'s1'],['w',1.35,1,'s1b']],[['r',1.4,1,'s1'],['w',1.25,1,'s1b']],[['w',1.3,1,'s2'],['w',.42,1,'s2b'],['w',.46,1,'s2c'],['w',.52,1,'s2d'],['w',.9,1,'s2e']]],
+side(){if(O.foe!==foe||O.mode==='mv'){O.nf=Math.random()<.5?-1:1;if(O.foe!==foe)kflip=O.nf}else O.nf=kflip;return-O.nf}};
+const ca=(n,u)=>{const L=FOE.sq[n];let i=0;while(i<L.length-1&&L[i+1][0]<=u+1e-3)i++;return L[i]},cz=(n,u)=>{const L=FOE.sq[n];let i=0;while(i<L.length-2&&L[i+1][0]<=u)i++;const a=L[i],b=L[i+1];return a[2]+(b[2]-a[2])*clamp((u-a[0])/(b[0]-a[0]),0,1)};
+function clipFoe(dt,lf){const set=s=>{if(kst!==s){kst=s;kt=0}},ph=foe.ph>0,idle=ph?'low':'idle';
+if(O.foe!==foe){Object.assign(O,{foe,mode:'idle',ch:null,i:-1,mv:null,pv:null,hit:0,f:-1,rise:0,tr:[]});kflip=O.nf||1;Object.assign(KP,{foe,x:0,z:-3.3,o:0,w:null,rest:.5})}
+if(O.ch!==chain||O.i!==(chain&&chain.i)){if(O.mode==='mv'&&O.mv)O.pv={m:O.mv,t:O.hit};O.ch=chain;O.i=chain?chain.i:-1;const q=chain&&chain.pt&&chain.pt[chain.i];O.mv=q?q[3]:chain&&chain.free?'a1':null;O.z0=KP.z}
+let n=null,u=0,idx=null;const hitF=i=>{set('hit');O.mode='hit';O.pv=null;idx=FOE.sq.hit[clamp(Math.floor(i),0,7)][1];if(Math.floor(i)<3&&O.f!==idx){KP.z=Math.max(Math.min(-3.3,KP.z),KP.z-.17);puff(4,.8)}};
+if(dead||scene==='win'||fin&&fin.s===2&&ehp<=0){set('death');O.mode='down';idx=ca('death',1.2+kt*.95)[1]}
+else if(knee||fin){set('kneel');O.mode='down';O.pv=null;O.rise=.55;idx=FOE.sq.kneel[Math.min(5,Math.floor(kt/.06))][1]}
+else if(O.rise>0){set('rise');O.rise-=dt;idx=FOE.sq.kneel[clamp(Math.floor(O.rise/.55*6),0,5)][1];O.mode='down';if(O.rise<=0&&ph)O.lo=1.02}
+else if(t<stun)hitF(kt/.07);
+else if(op){const l=op.t0+op.D-t,a=t-op.t0;if(O.ops!==op){O.ops=op;if(Math.random()<.5)kflip=-kflip;O.nf=kflip;O.cn=rn;O.ct=t}if(O.cn!==rn){O.cn=rn;O.ct=t}
+if(op.sh||W==='ken'&&ch!==null&&rn)hitF(t-O.ct<.07?1+rn%2:3);else if(l<.62){n='a1';u=.72-l;set('raise')}else hitF(a<.5?a/.07:Math.min(7,4+(a-.5)/.14));if(n)O.mode='mv',O.mv='a1',O.hit=op.t0+op.D}
+else{const M=O.mv&&MV[O.mv],on=lf<9&&M;let Ts=1e9;if(on){O.hit=chain.hit;const red=chain.red&&M[4],H=red?M[4]:M[2],tail=M[2]-H,p=O.pv&&chain.i>0?O.pv:null,P=p&&MV[p.m],l0=p?P[3]-P[2]:0,len=l0+H-M[1];
+Ts=p?p.t:chain.hit-(red&&M[5]?chain.dur+.12:Math.min(chain.dur+.15,red?len+tail+.4:len/.85));
+if(t>=Ts){let x;if(red){const B=Math.max(.1,chain.hit-Ts-tail);x=Math.min(len,(t-Ts)*Math.max(1,len/(B*(M[5]||.62))));if(lf<tail)x=len+tail-lf}else x=(t-Ts)*len/Math.max(.1,chain.hit-Ts);x=Math.min(x,len+tail+(lf<0?-lf:0));
+if(x<l0){n=P[0];u=P[2]+x}else{n=M[0];u=M[1]+x-l0;if(M===MV.a1r&&u<.35)u=.1}set(chain.red?'red':'up');if(!p){O.pv=null;if(kflip!==O.nf)kflip=O.nf}O.mode='mv';const a=cz(M[0],M[1]),b=cz(M[0],M[2]);if(n===M[0]&&u>=M[1]&&b-a>.05)KP.z=O.z0+(Math.max(O.z0,-2.2)-O.z0)*clamp((cz(n,u)-a)/(b-a),0,1)}}
+if(!n&&O.pv){const P=MV[O.pv.m],[E_,X]=MR[P[0]],a=t-O.pv.t,e=P[3]-P[2];if(a<e)u=P[2]+a;else{const r=clamp((E_-P[3])/Math.max(.2,Ts-O.pv.t-e-.05),1.35,4);u=P[3]+(a-e)*r}set('rec');if(u>=X&&kflip!==O.nf)kflip=O.nf;if(u>=E_){O.pv=null;O.mode='idle'}else n=P[0]}
+if(!n&&O.lo>0){O.lo-=dt;u=3.9-O.lo/1.02*1.5;n='s1';set('rec');O.mode='idle'}     // 本気になった直後、低い構えへ入る
+if(!n){set('idle');O.mode='idle';const A_=ph?{fwd:'fwd2',back:'back2',side:'side2'}:{fwd:'fwd',back:'back'},room=Ts-t;
+if(!KP.w){KP.rest-=dt;if(room>.5){const w=KP.z<-3.7?'fwd':KP.z>-2.75?'back':KP.rest<=0&&room>1&&A_.side?'side':null;if(w){KP.w=w;KP.i=0;KP.c=0;KP.d=KP.x>.1?-1:KP.x<-.1?1:Math.random()<.5?-1:1}}}
+if(KP.w){const k=A_[KP.w];if(!k)KP.w=null;else{const Q=FOE.a[k],L=Q.length,R=FOE.m[k],bk=KP.w==='side'&&KP.d!==kflip,s=bk?-1:1,f=i=>((s*i)%L+L)%L;KP.c+=dt*9.5;while(KP.c>=1&&KP.w){KP.c--;const q=R[bk?f(KP.i):f(KP.i+1)];KP.i++;KP.x+=q[0]*s*kflip;KP.z+=q[1]*s;if(KP.i%4===0){puff(3,.5);if(KP.w==='side'||KP.w==='fwd'&&KP.z>-3.7||KP.w==='back'&&KP.z<-2.75){KP.w=null;KP.rest=.5+Math.random()*.7}}}if(KP.w)idx=Q[f(KP.i)]}}
+if(idx===null)idx=FOE.a[idle][Math.floor(TT*1.9%6)]}}
+if(n){KP.w=null;idx=ca(n,u)[1]}O.face=!n;O.n=n;O.u=u;
+if(O.f!==idx){const pr=O.f;O.f=idx;if(n){KP.x+=(.02-KP.x)*.4;const M=MV[O.mv],c=M&&n===M[0]&&u>M[2]-.13&&u<M[2]+.09;if(c){if(pr>=0)O.tr.push([pr,idx,0,kst==='red']);if(u>=M[2]-.02&&O.pf!==O.hit){O.pf=O.hit;puff(10,1.3)}}}if(kst==='death'&&kt>.25&&kt<.4)puff(12,1.3)}
+KP.o=(KP.z+1.4)*.17-.08;O.y=n==='s2'&&u>1.68&&u<2.42?-.5*Math.sin(Math.PI*clamp((u-1.68)/.74,0,1))**.6:0;kf=idx}     // 輪の真後ろに立たせる。跳んだ時は、剣が画面の上へ出ない高さに抑える
+// 剣の通り道: 前のコマの刃と今のコマの刃の間を、段のある光で埋める
+function clipTrail(q0){if(!O.tr)return;for(let i=O.tr.length;i--;){const r=O.tr[i];r[2]+=KP.dt||.016;if(r[2]>.14){O.tr.splice(i,1);continue}const A=FOE.p[r[0]],B=FOE.p[r[1]],v=1-r[2]/.14,a0=q0(A[2],A[3]),a1=q0(A[4],A[5]),b0=q0(B[2],B[3]),b1=q0(B[4],B[5]);g.globalAlpha=v>.6?.7:v>.3?.42:.2;for(let k=0;k<=14;k++){const s=k/14,w=1+s*3*v,L=(p,c)=>[p[0]+(c[0]-p[0])*s,p[1]+(c[1]-p[1])*s],m=1-(1-v)*.5,x=(p,c)=>[p[0]+(c[0]-p[0])*m,p[1]+(c[1]-p[1])*m],P0=L(x(a0,a1),x(b0,b1)),P1=L(a1,b1);line(...P0,...P1,w,r[3]?k%3?'#c02018':'#ff6a4a':k%3?'#7f86b4':'#e8ebff')}}g.globalAlpha=1}
