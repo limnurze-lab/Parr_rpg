@@ -2,6 +2,7 @@
 let run=null,mode='week';
 const ND={osou:'#d9cdb4',kyou:'#e0b060',shizu:'#a9c7a0',kin:'#b08ad0',kasu:'#9fb8d0',nushi:'#ecd59c'};     // 色。名前と説明は text.js
 TY.kisi={name:'精鋭 重装の騎士',spr:'kisi',c:'#b08a2a',s:1.2,n:[2,4],d:[1.3],f:[.5],dm:24,ma:[.8,1.8],el:0,pat:[[['w',1.4],['w',.5],['w',.42]],[['w',1.1],['w',.45],['r',1]],[['r',1.2],['w',.5]]]};
+TY.kubi={name:'処刑人',spr:'kubi',c:'#4c4a56',s:.9,n:[1,2],d:[1.7],f:[1],dm:30,ma:[1,2.2],el:0,pat:[[['w',1.8]],[['w',1.7],['w',.95]],[['r',1.9]],[['w',1.7],['r',1.6]],[['r',1.8],['w',1.05]]]};     // 1週目の精鋭。遅くて重い
 TY.nushi={name:'第一夜の主',c:'#7a1212',s:1.42,n:[3,8],d:[1.3],f:[.5],dm:22,ma:[.9,1.6],el:1,pat:[[['w',1.3],['w',.6],['w',.6]],[['r',1.3],['w',.55],['w',.5]],[['w',1.2],['w',.45],['w',.45],['r',1]]],
 pat2:[[['w',1.2],['w',.42],['w',.42],['w',.75],['w',.42],['w',.42]],[['r',1],['r',1.35],['r',.7]],[['w',1.1],['w',.4],['w',.4],['w',.4],['r',1],['w',.5],['w',.7]]]};
 // 図を作る: 横3列×6日。隣り合う線は交差させない
@@ -12,7 +13,7 @@ let ok=ty.flatMap(m=>Object.values(m)).filter(x=>x==='kyou').length>=2;e.forEach
 if(ok)return{ty,e:e.map(s=>[...s].map(q=>q.split('>').map(Number)))}}}
 const HPD=[50,65,85,105,130,150];
 // その夜の敵。1週目は町民(農具→3日目から松明→5日目から二刀)。襲撃は日が進むと続けて来る。同じ敵は続かず、最後の1体だけ少し硬い
-function foesOf(k,d){const f=(ty,h,z)=>[ty,Math.round(h),Math.round(z)];if(k==='nushi')return[f('nushi',430,190)];if(k==='kyou')return[f('kisi',HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(['ren','gen','kari']),HPD[d]*1.1,HPD[d]*.95)];
+function foesOf(k,d){const f=(ty,h,z)=>[ty,Math.round(h),Math.round(z)];if(k==='nushi')return[f('nushi',430,190)];if(k==='kyou')return[f('kubi',HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(['ren','gen','kari']),HPD[d]*1.1,HPD[d]*.95)];
 const n=d<2?1:d<4?2:3;const L=[['nou'],['nou','tai'],['tai','nit','nou']][n-1],k0=Math.random()*L.length|0;return Array.from({length:n},(_,i)=>{const e=n>1&&i===n-1?1.15:n>1?.9:1;return f(L[(k0+i)%L.length],HPD[d]*(n>1?.72:1)*e,HPD[d]*(n>1?.62:.85)*e)})}
 const opts=()=>run.day===6?[1]:run.day===0?Object.keys(run.map.ty[0]).map(Number):run.map.e[run.day-1].filter(q=>q[0]===run.pos).map(q=>q[1]);
 function startWeek(){run={map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};toMap()}

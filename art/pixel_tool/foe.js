@@ -36,7 +36,7 @@ if(M){const bk=n==='side'&&KP.d<0,q=M[bk?(i+1)%M.length:i],p=M[(i+M.length-1)%M.
 if(cut||n==='up'||n==='redup'||n==='kneel'||n==='raise_')KP.x+=(.02-KP.x)*.6;     // 構える時に中央へ踏み直す(武器を画面に収める)
 const w=n==='kneel'?.62:n==='death'?.35:cut||n==='rec'?.5*(.5-FOE.p[FOE.a[cut?n:'cut'].at(-2)][0])*5.1*KC()/224*kflip+.1:0;KP.o+=(w-KP.o)*(cut?.6:.5);if(Math.abs(w-KP.o)<.04)KP.o=w;
 if(cut){const s=clamp(-1.5-KP.z,0,.3);KP.z+=s;if(i===(n==='cut'?1:3))puff(9,1.2)}else if(n==='hit'&&i<3){KP.z=Math.max(Math.min(-2.9,KP.z),KP.z-.17);puff(4,.8)}else if(n==='kneel'&&i===2||n==='death'&&i===5)puff(12,1.3)}
-}KR.k=SP==='ochi'?1.06:SP==='kisi'?1.125:1;KR.p=[KP.x+KP.o,FOE.sq?O.y:0,KP.z];KS.position.set(KP.x+KP.o,.02,KP.z);
+}KR.k=SP==='ochi'?1.06:SP==='kisi'?1.125:SP==='kubi'?.8:1;KR.p=[KP.x+KP.o,FOE.sq?O.y:0,KP.z];KS.position.set(KP.x+KP.o,.02,KP.z);
 for(let i=DU.length;i--;){const d=DU[i];d.t+=dt;if(d.t>.5)DU.splice(i,1);else{d.x+=d.v*dt*(1-d.t*2);d.h+=dt*.35}}}
 // ぼかさない粗いドットで置く。大きさは段階で変え、ドットの並びを崩さない
 function drawFoe(){if(!KR.on)return;const[x,y,z]=KR.p,a=pr3(x,y,z),b=pr3(x,y+1,z);let K=(b[1]-a[1])*rh/64.7*1.0*KR.k;K=Math.abs(K-1)<.09?1:Math.round(K*16)/16;const w=Math.round(KC()*K*1.5/ZZ),x0=Math.round(a[0]*rw/ZZ-w/2),y0=Math.round(a[1]*rh/ZZ-w*(1-KG()));KR.w=w*ZZ;KR.x=x0*ZZ;KR.y=rh-(y0+w)*ZZ;

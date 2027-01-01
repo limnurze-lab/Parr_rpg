@@ -6,11 +6,11 @@ F=dict(idle=[('km_warrior_idle_b_sword',x) for x in(0,1.3,2.6,4,5.3,6.6)],up=[(O
  redup=[(SL,x) for x in(.05,.2)],redcut=[(SL,x) for x in(.62,.8,.93,1.02,1.16)],hit=[(HF,x) for x in(.3,.55,.8,1.05,1.5)],raise_=[('km_spin_slash',.1)],kneel=[(KN,x) for x in(.9,1.25,1.5,1.75,2.1,2.6)],death=[(DE,x) for x in(.1,.35,.6,.85,1.1,1.4,1.7,2.1)],
  side=[('km_walk_left@.42',1.6+i*1.0667/10) for i in range(10)],back=[('km_walk_backward@.5',.3667+i*1.1667/8) for i in range(8)],fwd=[('km_walk_forward_sword@.5',1.0333+i*1.2/8) for i in range(8)])
 WALK=('side','back','fwd')
-KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou','kari','ochi','nou','tai','nit') else 'omo'
+KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou','kari','ochi','nou','tai','nit','kubi') else 'omo'
 if KIND in('ren','mou'):F['idle']=[('km_attack_thrust',x) for x in(.05,.12,.2,.28,.2,.12)]
 if KIND=='gen':F['idle']=[('km_rising_cut',x) for x in(.05,.15,.25,.35,.25,.15)]
 if KIND=='kisi':F['idle']=[('km_idle_combat',x) for x in(0,.7,1.4,2.1,1.4,.7)]
-N=224 if KIND in('mou','ochi') else 296 if KIND=='kari' else 320;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
+N=224 if KIND in('mou','ochi') else 296 if KIND=='kari' else 368 if KIND=='kubi' else 320;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
 R_=lambda *a:np.array([[int(h[k:k+2],16) for k in(0,2,4)] for h in a],float)
 # 種類ごとの色(暗→明の6段): 鉄, 錆や飾り, 下の布, 着せた布
 PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b16','341d26','5e342e','8e563a','c08858','e8c492'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c')),
@@ -22,6 +22,7 @@ PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b
  nou=(R_('0f0d14','26222a','453e40','6b6058','96876f','c4b594'),R_('150c12','35201e','5c382a','845438','b07c50','d8b080'),R_('10140f','263024','42523c','657858','8fa27c','c0cda4'),R_('1c1614','3c3026','5e4e38','84704e','a8946a','ccbc90')),
  tai=(R_('0b0d18','1b2234','303a52','4c5a74','74849c','a8b8c4'),R_('120c12','2a1c1e','4a342c','6c4e3e','947056','c0a07c'),R_('10140f','263024','42523c','657858','8fa27c','c0cda4'),R_('1c1820','443a3a','74645a','a08c78','c8b498','ece0c4')),
  nit=(R_('130c14','2e2028','50383c','78564f','a07c6a','ccae90'),R_('120c12','2e1e1c','523628','7a5238','a67a52','d0a87c'),R_('10140f','263024','42523c','657858','8fa27c','c0cda4'),R_('1c1a20','42404a','74727a','a09ea0','c8c4bc','ece8dc')),
+ kubi=(R_('0c0b14','1c1b26','343440','53535e','7c7c84','b4b4b2'),R_('110d14','251d22','40332f','5e4c42','82705e','ac9c84'),R_('0b0a12','17151e','282430','3c3642','564e56','776e70'),R_('1a1824','3a3742','66625f','938d7e','c0b8a0','e6dec6')),
  kisi=(R_('09080f','17151f','2b2833','484450','7c7680','cfc6b8'),R_('1a0f12','48290f','825018','b98228','e0b450','fbe8a0'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0a0f1c','131f36','1e3350','2e4c6c','4a6f8a','7898a8')))
 IRON,RUST,CLOTH,DRESS=PAL[KIND]
 # 種類ごとの体つき(布 cape/robe/mantle/veil/scarf/tail/loin は質感が合わないので今は着せない)
@@ -33,6 +34,7 @@ BODY=dict(omo=dict(sword=1.42,blade=dict(json='dk/bl_heavy.json',len=1.02,wide=2
  ochi=dict(sword=1.3,hunch=0,ids=dict(Armor=36,Body=72,tights=108,Hair=144),blade=dict(json='dk/bl_heavy.json',len=.92,wide=1.7,grip=1.2,thick=1.6,bevel=.45,two=1)),     # 堕ちた聖騎士(Stylized Paladin。動きは enemy_clip.py)
  # 町民3種(Horror Cityの町民の体に、動き付き素材をそのまま移す)。得物は farm_tools.py
  nou=dict(sword=1.75,hunch=8,hat='straw',blade=dict(json='dk/bl_fork.json',len=1,wide=1.25,grip=1.3,thick=1.3)),tai=dict(sword=.85,hunch=8,hat='sack',blade=dict(json='dk/bl_torch.json',len=1,wide=1.15,grip=1.3,thick=1.2)),nit=dict(sword=.66,dual=1,hunch=8,hat='wrap',blade=dict(json='dk/bl_cleaver.json',len=1,wide=1.25,grip=1.3,thick=1.5)),
+ kubi=dict(sword=1.35,hunch=-3,neck=1.75,skull=1.16,hat='none',blade=dict(json='dk/bl_axe.json',len=1,wide=1.15,grip=1.5,thick=2)),     # 処刑人(Meshyで作った大男)。得物は大斧
  kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['crown']))
 TH=(104,3,26);EDGE=(9,7,20);RT=14
 def smooth(a,m,idm):     # 同じ部品の中だけで、面の向きをならす
@@ -71,6 +73,9 @@ def paint(D,k):
     if KIND in('nou','tai','nit'):     # 町民: 病んだ緑がかった肌、革、明るいシャツ、暗い服。帽子と頭袋(205)は DRESS の色
         cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);bd=~sword&~wear;sk=bd&(cg-cr>-1)&(cg-cb>14)&(ll>55);sh=bd&(ll>88)&~sk;br=bd&(cr-cg>11)&(cr-cb>20)&~sk&~sh
         o=np.where(bd[...,None],np.where(sk[...,None],CLOTH[lv],np.where(sh[...,None],DRESS[lv],np.where(br[...,None],RUST[lv],IRON[lv]))),o);o=np.where(sword[...,None],np.where(rust[...,None],RUST[lv],PAL['omo'][0][lv]),o);o=np.where((idm==216)[...,None],np.array(EDGE),o)     # 216=頭袋の目の穴
+    if KIND=='kubi':     # 処刑人: 血の気のない肌、さびてくすんだ鉄(橙は赤攻撃と紛れるので使わない)、暗い腰布
+        cr,cg,cb=(blur(col[...,j],3) for j in range(3));ll=blur(l,3);hu=(cr-cb)/(ll+1);sk=(ll>68)&(hu<.40)&~sword;ir=(hu>.36)&~sk&~sword;lv=np.where(sk,np.clip(np.floor(v*6.2+.9+.5*det),0,5),np.clip(np.floor(v*6.2+np.where(sword,1.,.35)),0,5)).astype(int)
+        o=np.where(sword[...,None],np.where(rust[...,None],RUST[lv],PAL['omo'][0][lv]),np.where(sk[...,None],DRESS[lv],np.where(ir[...,None],np.where((lv>2)[...,None],IRON[lv],RUST[lv]),CLOTH[lv])))
     if KIND=='ochi':     # 堕ちた聖騎士: 黒ずんだ板金、くすんだ金、紺の布、灰の髪、血の気のない肌
         cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);hair=(idm>126)&(idm<162);skin=(idm>54)&(idm<90);tig=(idm>90)&(idm<126);ar=idm<54;au=ar&(cr-cb>34);na=ar&~au&(cb-cr>3)
         o=np.where(hair[...,None],DRESS[lv],np.where(skin[...,None],np.array(R_('1a1420','3a2c36','6a5258','94797a','b9a09c','d8c6be'))[lv],np.where(tig[...,None],CLOTH[np.minimum(lv,2)],np.where(au[...,None],RUST[lv],np.where(na[...,None],CLOTH[lv],IRON[np.clip(lv+(ll>120)*(lv>1),0,5)])))))

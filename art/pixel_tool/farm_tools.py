@@ -1,4 +1,4 @@
-"""町民の得物(自作): python3 farm_tools.py 出力の頭 → 出力の頭_fork.json(三つ又) _torch.json(松明) _cleaver.json(肉切り) 並びは blade_json.js と同じ(x=握り→先、y=幅、z=厚み)"""
+"""町民の得物(自作): python3 farm_tools.py 出力の頭 → 出力の頭_fork.json(三つ又) _torch.json(松明) _cleaver.json(肉切り) _axe.json(処刑人の大斧) 並びは blade_json.js と同じ(x=握り→先、y=幅、z=厚み)"""
 import sys,io,json,base64,math
 from PIL import Image,ImageDraw
 def make(name,guard,parts,tex):
@@ -34,3 +34,19 @@ cl=[([(-.5,0,0,.03,.022),(-.2,0,0,.024,.02),(-.16,0,0,.03,.024)],6,None,W)]
 T=.011
 cl.append((box(-.17,-.08,-.03,.03,.014),4,.4,I));cl.append(([(-.1,-.03,0,.11,T),(.1,-.045,0,.15,T),(.38,-.05,0,.17,T),(.5,-.035,0,.14,T*.6)],4,None,I))
 make('cleaver',-.18,cl,tex('#4a3324','#8b909c'))
+
+ax=[(rod(-.5,.5,.016),7,None,W),([(.43,0,0,.024,.024),(.52,0,0,.024,.024)],6,.5,I),([(-.5,0,0,.026,.026),(-.46,0,0,.026,.026)],6,.5,I)]
+def axe():
+    V=[];U=[]
+    def q(a,b,c,d,v):
+        for p in(a,b,c,a,c,d):V.extend(round(x,4) for x in p);U.extend([round(p[0]+.5,3),v])
+    L=[(0,.27,.40,.022),(.06,.265,.405,.020),(.13,.235,.43,.014),(.19,.17,.475,.009),(.235,.12,.50,.001)]     # 三日月の刃
+    B=[(0,.29,.38,.022),(-.05,.295,.375,.02),(-.10,.32,.35,.004)]     # 背の突起
+    for X in(L,B):
+        for (y0,a0,b0,t0),(y1,a1,b1,t1) in zip(X,X[1:]):
+            m0,m1=(a0+b0)/2,(a1+b1)/2
+            for s in(1,-1):q((a0,y0,s*t0*.5),(a1,y1,s*t1*.5),(m1,y1,s*t1),(m0,y0,s*t0),I);q((m0,y0,s*t0),(m1,y1,s*t1),(b1,y1,s*t1*.5),(b0,y0,s*t0*.5),I)
+            q((a0,y0,t0*.5),(a0,y0,-t0*.5),(a1,y1,-t1*.5),(a1,y1,t1*.5),I);q((b0,y0,t0*.5),(b1,y1,t1*.5),(b1,y1,-t1*.5),(b0,y0,-t0*.5),I)
+    return V,U
+make('axe',-.1,ax,tex('#4a3526','#868c9a'))
+f=sys.argv[1]+'_axe.json';j=json.load(open(f));V,U=axe();j['v']+=V;j['uv']+=U;json.dump(j,open(f,'w'));print('axe',len(j['v'])//9)
