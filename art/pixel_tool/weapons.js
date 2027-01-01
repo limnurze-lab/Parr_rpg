@@ -49,7 +49,7 @@ function atk(d,w,free){const e=T(),q=!free&&chain.pt&&chain.pt[chain.i],red=q?q[
 function done(){const c=chain;c.i++;if(c.i<c.n)atk(c.pt?c.pt[c.i][1]:pick(T().f),c.pt?.08:.15);else{stat.loops++;if(c.clean)openUp();else newChain(rnd(.5,1.1)+(T().bk||0))}}
 // 反撃の隙の合図: 開いた瞬間だけ短いスロー、隙の間は背景を青く沈めて敵を白く縁取る。斬り返しが近づくと色が戻る(文字では教えない)
 let slo=0,opc=0;
-const opT=()=>{if(!op||!live())return 0;return clamp((op.t0+op.D-t-.2)/(Math.min(.62,op.D*.6)-.2))};
+const opT=()=>{if(knee&&live())return clamp((knee.t0+LIM-t-.05)/.4);if(!op||!live())return 0;return clamp((op.t0+op.D-t-.2)/(Math.min(.62,op.D*.6)-.2))};
 function opTick(dt){const q=opT();opc+=(q-opc)*Math.min(1,dt*(q>opc?30:14));if(opc<.01&&!q)opc=0}
 function openUp(k=0){if(!k){slo=.25;se('heavy',.5,.72)||beep(70,.35,'sine',.2)}resist=k;op={t0:t,D:D0[Math.min(k,3)]*buf.gap,k};chain.hit=Infinity;ch=null;fl=null;rn=0;rt=-9;cue=0;if(W==='ken')$('ring').style.borderColor='#ffd23f'}
 // 花びら→0.3秒→光。間に合わない構えでは光らない
@@ -57,7 +57,9 @@ let fl=null;
 function charge(){if(ch!==null)return;if(op&&tfull()){ch=t-FULL-.01;release();return}ch=t;go('charge');if(W==='taiken'&&se('tame'))seC=seS;if(W==='katana'&&op){const end=op.t0+op.D,len=Math.min(.25,.15+(pk==='shingan'?.03*chain.just:0)),two=pk==='miokuri',lim=end-.05-len-(two?.36:0),a=t+.34,b=Math.min(t+.75,lim);fl=[];if(b>=a)fl.push([rnd(a,b),len,0]);if(two&&end-.19>t+.3)fl.push([end-.19,.15,1])}}
 const inFlash=()=>fl&&fl.find(([a,l])=>t>=a-.035&&t<=a+l+.045);
 const near=()=>op&&op.t0+op.D-t<=.2;
-function gauge(p){br=Math.min(foe.pz,br+p);if(br>=foe.pz&&ehp>0&&!knee){knee={t0:t};op=null;ch=null;chain.hit=Infinity;stop=.3;shake=.2;se('kneel')||beep(150,.6,'sawtooth',.2);return true}return !!knee}
+function gauge(p){br=Math.min(foe.pz,br+p);if(br>=foe.pz&&ehp>0&&!knee){knee={t0:t};op=null;ch=null;chain.hit=Infinity;thud();return true}return !!knee}
+// 体勢崩し: ゲージが溜まり切った瞬間に「ドォン」。同時に崩れ落ちて膝をつく
+function thud(){stop=.1;slo=0;bgDip(.12,.6);shake=.34;zoom=1.1;wob(5);$('fl').style.opacity=.35;fx.push({k:'thud',t:0,d:.6});puff(22,1.9);const a=se('kneel'),b=se('fin',.85,.72);a||b||beep(55,.7,'sawtooth',.3)}
 function harm(d,o={}){d=Math.round(d);if(d<=0||ehp<=0)return;ehp=Math.max(0,ehp-d);stat.best=Math.max(stat.best,d);num(d,o.c||'#fff',o.big);if(!knee&&!o.fin)gauge(d/foe.max*foe.pz*1.5);if(o.cu&&lv('shi'))cursed(o.cu);if(ehp<=0)kill()}
 function cursed(n){curse+=n;if(curse>=8){curse-=8;burst(40,'#c04dff');beep(180,.4,'sawtooth',.2);fx.push({k:'curse',t:0,d:.5});const d=12+6*lv('shi')+foe.sc*3;harm(d,{c:'#d98aff',big:1})}}
 const bolt=()=>{if(!lv('rai')||ehp<=0)return;fx.push({k:'bolt',t:0,d:.28,s:Math.random()*99});beep(2600,.12,'square',.08);beep(90,.35,'sawtooth',.16);harm(4+3*lv('rai')+foe.sc,{c:'#9fe4ff'})};
@@ -104,7 +106,7 @@ if(echo&&t>=echo.t){const e=echo;echo=null;if(e.kou)kou(e);else if(e.quake){fx.p
 if(knee){if(ch===null&&held&&t>knee.t0+.35)charge();if(t>knee.t0+LIM){const c=ch!==null;knee=null;ch=null;br=foe.pz*.5;if(c)hurt('離し遅れ！'),go('hit'),hp||struckEnd();else say('立て直された！');if(hp)newChain(.8)}return}
 if(op){if(W==='juu'&&stepJuu())return;if((W!=='juu'||pk==='fb'&&mag.length)&&ch===null&&held&&t>op.t0+.25&&t<op.t0+op.D-.35){charge();if(!op)return;if(W==='ken')down={x:lx}}
 if(W==='ken'&&ch!==null){while(rn<8&&op&&ch!==null&&t>=ch+RT[rn])rushHit();if(!op||knee||ehp<=0)return}   // 最後のパリィを押し続けていたら、そのまま溜めに入る
-if(W==='ken'&&ch!==null&&!cue&&near()){cue=1;say('離せ!',.3);beep(1700,.16,'triangle',.2)}
+if(W==='ken'&&ch!==null&&!cue&&near()){cue=1;beep(1700,.16,'triangle',.2)}
 if(t>=op.t0+op.D+(W==='ken'&&ch!==null?.08:0)){if(ch!==null){slashed();return}   // 溜めていなければ、その斬りはいつものパリィと回避で受けられる
 }
 if(ch===null&&t>op.t0+op.D-.2){const e=op.t0+op.D;op=null;chain={n:1,i:0,clean:true,just:0,par:0};atk(.4,0,true);chain.hit=e;chain.dur=.4}return}
@@ -158,7 +160,7 @@ float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}void main(){vec2 p
 float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,1.06)*.92;c=pow(c,vec3(1.12));vec2 v=u-.5;c*=1.-dot(v,v)*.7;c*=1.-dk;c=floor(c*11.+d*.75+.5)/11.;vec2 q=(p+.5-bp.xy)/bp.z/bs;q.x=1.-abs(mod(q.x,2.)-1.);vec3 g=texture2D(bg,q).rgb*(1.-dk);     // 横に足りない分は折り返す
 if(fg>.5){if(e.a<.3+d*.5)discard;gl_FragColor=vec4(c/min(1.,e.a)+vec3(.012,.008,.03),1.);return;}
 float a=floor(clamp(e.a,0.,1.)*4.+d*.8+.5)/4.;vec3 o=e.a<.02?g:g*(1.-a)+c+vec3(.012,.008,.03)*a;o=mix(o,dot(o,vec3(.3,.6,.1))*vec3(.22,.42,.78)+vec3(.0,.006,.03),ot);gl_FragColor=vec4(o,1.);}`});
-const hm=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{t:{value:null},gh:{value:0},wv:{value:new THREE.Vector2()},r:{value:new THREE.Vector4()},k:{value:new THREE.Vector4(1,1,1,0)},ol:{value:new THREE.Vector2()}},vertexShader:vs,fragmentShader:'uniform sampler2D t;uniform vec2 ol;uniform vec4 r,k;bool sd(vec2 w){if(w.x<0.||w.x>1.||w.y<0.||w.y>1.)return false;vec4 c=texture2D(t,r.xy+w*r.zw);return c.a>=.5&&distance(c.rgb,vec3(14.,9.,30.)/255.)>=.004;}uniform float gh;uniform vec2 wv;varying vec2 u;void main(){vec2 z=floor(gl_FragCoord.xy),w=u;w.x+=floor(wv.x*(1.-smoothstep(.13,.30,abs(u.x-.51)))*(1.-smoothstep(.70,.82,u.y))*sin(u.y*24.-wv.y)+.5)/320.;if(w.x<0.||w.x>1.)discard;if(gh>.5&&mod(z.x+z.y,2.)>.5||gh>1.5&&mod(z.y,2.)>.5)discard;if(ol.y>.05&&!sd(w)){if(sd(w+vec2(ol.x,0.))||sd(w-vec2(ol.x,0.))||sd(w+vec2(0.,ol.x))||sd(w-vec2(0.,ol.x))){gl_FragColor=vec4(mix(vec3(.10,.10,.22),vec3(.86,.94,1.),ol.y),1.);return;}discard;}vec4 c=texture2D(t,r.xy+w*r.zw);if(c.a<.5||distance(c.rgb,vec3(14.,9.,30.)/255.)<.004)discard;gl_FragColor=vec4(mix(c.rgb,k.rgb,k.a),1.);}'});
+const hm=new THREE.ShaderMaterial({depthTest:false,transparent:true,uniforms:{t:{value:null},gh:{value:0},wv:{value:new THREE.Vector2()},r:{value:new THREE.Vector4()},k:{value:new THREE.Vector4(1,1,1,0)},ol:{value:new THREE.Vector2()},oc:{value:new THREE.Vector3(.86,.94,1)}},vertexShader:vs,fragmentShader:'uniform sampler2D t;uniform vec2 ol;uniform vec3 oc;uniform vec4 r,k;bool sd(vec2 w){if(w.x<0.||w.x>1.||w.y<0.||w.y>1.)return false;vec4 c=texture2D(t,r.xy+w*r.zw);return c.a>=.5&&distance(c.rgb,vec3(14.,9.,30.)/255.)>=.004;}uniform float gh;uniform vec2 wv;varying vec2 u;void main(){vec2 z=floor(gl_FragCoord.xy),w=u;w.x+=floor(wv.x*(1.-smoothstep(.13,.30,abs(u.x-.51)))*(1.-smoothstep(.70,.82,u.y))*sin(u.y*24.-wv.y)+.5)/320.;if(w.x<0.||w.x>1.)discard;if(gh>.5&&mod(z.x+z.y,2.)>.5||gh>1.5&&mod(z.y,2.)>.5)discard;if(ol.y>.05&&!sd(w)){if(sd(w+vec2(ol.x,0.))||sd(w-vec2(ol.x,0.))||sd(w+vec2(0.,ol.x))||sd(w-vec2(0.,ol.x))){gl_FragColor=vec4(mix(vec3(.10,.10,.22),oc,ol.y),1.);return;}discard;}vec4 c=texture2D(t,r.xy+w*r.zw);if(c.a<.5||distance(c.rgb,vec3(14.,9.,30.)/255.)<.004)discard;gl_FragColor=vec4(mix(c.rgb,k.rgb,k.a),1.);}'});
 const fm=new THREE.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},z:{value:new THREE.Vector2(1,1)}},vertexShader:vs,fragmentShader:'uniform sampler2D t;uniform vec2 z;varying vec2 u;void main(){vec4 c=texture2D(t,u*z);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb,1.);}'});
 const qs=quad(qm),hs=quad(hm),fs=quad(fm),hq=hs.children[0],FX=$('fx'),g=FX.getContext('2d');
 function fit(){const pr=R.getPixelRatio();dot=Math.max(1,Math.round(SZ[2]/2*innerHeight/844*pr))/pr;const w=Math.ceil(innerWidth/dot),h=Math.ceil(innerHeight/dot);if(w===rw&&h===rh)return;rw=w;rh=h;[rt1,rt2].forEach(r=>r&&r.dispose());const o={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter};rt1=new THREE.WebGLRenderTarget(w,h,o);rt2=new THREE.WebGLRenderTarget(w,h,o);FX.width=w;FX.height=h;FX.style.width=w*dot+'px';FX.style.height=h*dot+'px'}
@@ -209,7 +211,7 @@ function lotusFx(cx,cy,r,rot,sq,v,gold){[[1,0,'#5c8cf0'],[.72,Math.PI/8,'#96d6ff
 function warp(cx,cy,r,w,m){const o=r+w,s=R.domElement.width/rw;g.save();g.beginPath();g.arc(cx,cy,o,0,7);g.arc(cx,cy,Math.max(.1,r-w),0,7,true);g.clip();g.imageSmoothingEnabled=false;g.drawImage(R.domElement,(cx-o/m)*s,(cy-o/m)*s,2*o/m*s,2*o/m*s,cx-o,cy-o,2*o,2*o);g.restore()}
 // 誘い: まだ一度も反撃していない間だけ、隙で武器を脈打たせる。溜める武器は光がゆっくり集まって膨らみ、押すだけの武器は短く明滅する
 const WL={taiken:[205,275,318,382],katana:[85,265,148,220],kama:[190,120,255,165],juu:[200,190,210,95],tate:[222,212,260,157]};
-function invite(bx,by){const tap=W==='juu'&&pk!=='fb'||tfull(),go_=scene==='fight'&&op&&!op.sh&&!stat.ctr&&ch===null&&opT()>0&&!(W==='juu'&&!mag.length),c=t-ch;
+function invite(bx,by){const tap=!knee&&(W==='juu'&&pk!=='fb'||tfull()),go_=scene==='fight'&&knee&&ch===null&&opT()>0||scene==='fight'&&op&&!op.sh&&!stat.ctr&&ch===null&&opT()>0&&!(W==='juu'&&!mag.length),c=t-ch;
 if(ch!==null&&op&&W!=='taiken'&&W!=='ken')for(let i=0;i<(c>=FULL?8:5);i++){const q=(TT*2.2+i*.37)%1,a=i*2.4;px(bx+Math.cos(a)*56*(1-q),by-34+Math.sin(a)*44*(1-q),2,2,i%2?'#fff':WP[W].c)}
 if(!go_)return;const u=tap?(TT*5%1<.5?1:.15):(TT*1.7)%1,P=(x,y)=>[hx+(x-164)*hs2,hy-(384-y)*hs2],L=W==='ken'?[...hpos(0),...hpos(1)]:cur==='idle'?[...P(WL[W][0],WL[W][1]),...P(WL[W][2],WL[W][3])]:null,X=L&&W!=='ken'?(L[0]+L[2])/2:bx,Y=L&&W!=='ken'?(L[1]+L[3])/2:by-34;
 if(L){g.globalAlpha=.25+.55*u;if(W==='ken')for(const i of[0,2])cross(L[i],L[i+1],3+u*6,'#dff0ff');else{line(...L,3+u*8,'#8fc4ff');line(...L,1+u*3,'#fff')}g.globalAlpha=1}
@@ -239,6 +241,7 @@ if(f.k==='vfx'&&f.t>=0){const[o,w,h,n]=VFX.m[f.n],[u,z]=pr3(.15,1.6,.45);g.save(
 // 飛び散って落ちる火の粉: 白→黄→橙(赤は攻撃の合図なので使わない)
 if(f.k==='spk'){const[u,z]=pr3(.15,1.6,.45),X=u*rw,Y=(1-z)*rh,at=(j,t)=>{const a=j*2.4+.3,p=150+(j*67%130),e=(1-Math.exp(-5*t))/5;return[X+(Math.cos(a)*p+f.f*45)*e,Y+(Math.sin(a)*p*.8-50)*e+150*t*t]};for(let j=0;j<30;j++){const l=.28+(j*37%30)/88,k=f.t/l;if(k>=1)continue;const[x,y]=at(j,f.t),[a,b]=at(j,Math.max(0,f.t-.035*(1-k*.6)));line(a,b,x,y,k<.3&&j%3===0?2:1,k<.35?'#fffbe6':k<.7?'#ffd23f':'#ff9a3a')}}
 if(f.k==='star'){if(f.t<0)continue;const[ex,ey]=hpos(2);const R=(24+10*v)*f.n,w=3+3*v;for(const[a,b]of[[1,0],[0,1]]){line(ex-a*R,ey-b*R,ex+a*R,ey+b*R,w,'#ffe08a');line(ex-a*R*.8,ey-b*R*.8,ex+a*R*.8,ey+b*R*.8,w*.45,'#fff')}const r=R*.45;line(ex-r,ey-r,ex+r,ey+r,2,'#fff');line(ex-r,ey+r,ex+r,ey-r,2,'#fff');continue}
+if(f.k==='thud'){const[u,z]=pr3(KP.x+KP.o,0,KP.z),X=u*rw,Y=(1-z)*rh,e=1-v*v*v;for(const[m,c,w]of[[1,'#ffd98a',5],[.72,'#fff',3]])arc(X,Y,(14+e*120)*m,0,6.283,w*v+1,c);for(let j=0;j<22;j++){const a=j*.571/2*2,r=18+e*(60+j*37%50);px(X+Math.cos(a)*r,Y+Math.sin(a)*r*.4-Math.sin(Math.PI*q)*(8+j*13%22),3*v+1,3*v+1,j%3?'#8f95b4':'#ffe9b8')}}
 if(f.k==='ready'){const[kx,ky]=f.hand?hpos(2):W==='kama'?[ex,ey]:[bx,by-72];arc(kx,ky,44*v+10,0,6.28,3,WP[W].c);arc(kx,ky,64*v+6,0,6.28,2,'#fff')}
 if(f.k==='toki'){if(tv){slash3('toki',q,f.t,f.n||1);continue}arc(ex-4,ey+6,58+q*10,-2.4+q*1.6,-.2+q*2.6,v*16+2,'#ff7a2b');arc(ex-4,ey+6,57+q*10,-2.3+q*1.6,-.3+q*2.6,v*8+1,'#ffd23f');arc(ex-4,ey+6,56+q*10,-2.2+q*1.6,-.4+q*2.6,v*3+1,'#fff')}
 if(f.k==='bolt'){let x=ex+Math.sin(f.s)*10,y=0;for(let j=0;j<9;j++){const nx=ex+Math.sin(f.s+j*7+Math.floor(f.t*30))*16*(1-j/9),ny=(j+1)/9*(ey+10);line(x,y,nx,ny,v*5+1,'#7fd8ff');line(x,y,nx,ny,v*2+1,'#fff');x=nx;y=ny}}
@@ -276,7 +279,7 @@ let ownS='';
 function hud(){const on=scene==='fight'||scene==='over';['top','bot','quit','own'].forEach(k=>$(k).style.visibility=on?'visible':'hidden');if(!on||!foe)return;$('hp').style.width=hp/mh*100+'%';$('br').style.width=br/foe.pz*100+'%';$('eh').style.width=ehp/foe.max*100+'%';
 let s=pk==='fb'?'隙に長押しで込め、離してまとめ撃ち。弾はパリィで取り戻す':WP[W].tip;const G=W==='tate'?W:W==='juu'?W+pk+mag.join('')+':'+fbN():W+gval()+'/'+gmax();if(ownS!==G){ownS=G;$('own').className=W+(full3()?' full':'');$('own').innerHTML=W==='juu'?Array.from({length:mcap()},(_,i)=>`<i class="${i<mag.length?'on':''}${mag[i]>1?' p':''}${i<fbN()?' l':''}${pk==='san'?' s':''}"></i>`).join(''):W==='tate'||W==='ken'&&pk!=='nai'?'':'<b>'+(full3()?{taiken:'闘気解放',katana:pk==='hana'?'花':'満開',kama:'刈り時',ken:'勁 満ちる'}[W]:{taiken:'闘気',katana:'花',kama:'刻印',ken:'勁'}[W])+'</b>'+Array.from({length:gmax()},(_,i)=>`<i class="${i<gval()?'on':''}"></i>`).join('')}
 if($('tip').textContent!==s)$('tip').textContent=s;const q=[...Object.keys(GOD).filter(lv).map(k=>GOD[k][0]+lv(k))].join('　');if($('stock').textContent!==q)$('stock').textContent=q;
-if(knee){$('msg').textContent=ch===null?'長押しで決め技！':t-ch<FULL?'溜めろ!':'離せ!';msgT=.1}$('win').style.width=knee?Math.max(0,(knee.t0+LIM-t)/LIM*100)+'%':'0'}
+if(knee){$('msg').textContent='';msgT=0}$('win').style.width=knee?Math.max(0,(knee.t0+LIM-t)/LIM*100)+'%':'0'}
 let lastN=performance.now();
 function frame(now){if(!window.__stopLoop)requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastN)/1000);lastN=now;if(hw&&!window.__stopLoop)return;seCut();rd=dt;TT+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}$('fl').style.opacity=Math.max(0,$('fl').style.opacity-dt*4);
 const real=dt;if(stop>0){stop-=dt;dt=0}else if(slo>0){slo-=real;dt*=.3}if(dt)step(dt);opTick(real);

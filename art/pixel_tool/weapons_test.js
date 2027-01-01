@@ -22,6 +22,7 @@ opn(w,'none');adv(.1);press(200);adv(1.25);ok(w+' 離し遅れは斬られる',h
 set(w,'none');gauge(1000);ok(w+' ひざまずき',!!knee);press(200);adv(.7);lift();ok(w+' 決め技開始',!!fin);adv(2.6);ok(w+' 決め技で撃破→神選択',scene==='god',[scene,ehp]);
 set(w,'none');gauge(1000);adv(2.05);ok(w+' 決め技の時間切れ',!knee&&br===500&&hp===100);
 set(w,'none');gauge(1000);press(200);adv(2.05);ok(w+' 溜めすぎ',!knee&&hp===72);lift()}
+{set('taiken','none');const F=()=>frame(lastN+16);slo=0;gauge(1000);ok('体勢崩し 溜まり切った瞬間にドン',!!knee&&fx.some(f=>f.k==='thud')&&shake>.3&&slo<=0);for(let i=0;i<20;i++)F();ok('  膝をついている間は色が沈む・文字は出ない',opc>.9&&!$('msg').textContent.includes('長押し'),[opc,$('msg').textContent]);press(200);for(let i=0;i<60;i++)F();lift();ok('  長押しして離すと決め技',!!fin)}
 {set('taiken','none',{},.03);slo=opc=0;const F=()=>frame(lastN+16);press(200);lift();ok('隙 開いた瞬間だけスロー',slo>0&&!!op);stop=0;let t0=t;F();ok('  スロー中はゆっくり進む',t-t0<.008&&t>t0,t-t0);for(let i=0;i<24;i++)F();ok('  すぐ元の速さに戻る',slo<=0);t0=t;F();ok('  元の速さ',t-t0>.014,t-t0);ok('隙の間は色が沈む',opc>.9,opc);ok('文字の案内は無い',!document.getElementById('cue'));
 while(op)F();ok('斬り返しの前に色が戻る',opc<.35,opc);for(let i=0;i<12;i++)F();ok('  完全に戻る',opc===0||opc<.02,opc);slo=0;openUp(1);ok('続けた反撃ではスローなし',slo<=0&&!!op);opn('taiken','none');slo=0;ok('隙の長さは今まで通り',op.D===1.2)}
 opn('taiken','none');adv(.05);press();adv(.3);lift();ok('大剣 浅い7',ehp===993,ehp);
