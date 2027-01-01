@@ -33,7 +33,9 @@ def pose(c,t0,L,n,yaw,j):
     if w and n>1:A=mixb(A,clip(c,max(0,t0+L*(u-1)),yaw),w)
     for s in 'LR':fingers(A,s,CURL[s])
     return grip(A)
+NOG=os.environ.get('GRIP')=='0'
 def grip(B):     # 武器を持つ腕だけ、柄を握れる所へ出す。体と脚は素材のまま。向きは(左, 上, 前)
+    if NOG:return B
     if WP in('kama','juu'):K.aim(B,'R','ua',(-.50,-.80,.34));K.aim(B,'R','la',(-.34,.16,.92) if WP=='kama' else (-.22,.02,.97));hand(B,'R',(.0,.05,1),(1,0,0),.95)
     if WP=='tate':
         for s,g in(('L',1),('R',-1)):K.aim(B,s,'ua',(.42*g,-.72,.55));K.aim(B,s,'la',(-.66*g,.03*g,.80));hand(B,s,(-.25*g,-.1,1),(-g,0,-.25),.95)
