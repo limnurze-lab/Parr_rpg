@@ -14,7 +14,7 @@ DUR['parryB']=DUR['parry'];DUR['dodgeL']=DUR['dodgeR']
 sk1,sk2=(lambda *a:[(u,'Sp_Skill_1',t) for u,t in a]),(lambda *a:[(u,'Sp_Skill_2',t) for u,t in a])
 end=lambda u:[(u,*I0)]
 qs=lambda s:[(u,'Quickshift_'+s,t) for u,t in((0,.06),(.09,.2),(.25,.45),(.49,.88))]
-KEY=dict(idle=[(0,'Sp_Idle',0.),(2.5,'Sp_Idle',3.)],charge=sk1((0,.04),(.51,.40),(.66,.40),(.81,.40)),
+KEY=dict(idle=[(0,os.environ.get('IDLE','Sp_Idle'),0.),(2.5,os.environ.get('IDLE','Sp_Idle'),float(os.environ.get('IDLEN',3.)))],charge=sk1((0,.04),(.51,.40),(.66,.40),(.81,.40)),
  strike=sk1((0,.55),(.034,.63),(.068,.70),(.102,.755),(.20,.79),(.55,1.25))+end(.86),
  parry=sk1((0,.69),(.05,.735),(.10,.755),(.20,.768),(.34,.778))+end(.72),
  parryB=sk2((0,1.20),(.05,1.26),(.10,1.285),(.20,1.297),(.34,1.305))+end(.72),
