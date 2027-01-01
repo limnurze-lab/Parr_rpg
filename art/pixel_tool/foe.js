@@ -42,7 +42,7 @@ for(let i=DU.length;i--;){const d=DU[i];d.t+=dt;if(d.t>.5)DU.splice(i,1);else{d.
 function drawFoe(){if(!KR.on)return;const[x,y,z]=KR.p,a=pr3(x,y,z),b=pr3(x,y+1,z);let K=(b[1]-a[1])*rh/64.7*1.0*KR.k;K=Math.abs(K-1)<.09?1:Math.round(K*16)/16;const w=Math.round(KC()*K*1.5/ZZ),x0=Math.round(a[0]*rw/ZZ-w/2),y0=Math.round(a[1]*rh/ZZ-w*(1-KG()));KR.w=w*ZZ;KR.x=x0*ZZ;KR.y=rh-(y0+w)*ZZ;
 const U=hm.uniforms,c=kf%FOE.cols,r=Math.floor(kf/FOE.cols);U.t.value=FOE.tx;U.r.value.set((c+(kflip<0?1:0))/FOE.cols,1-(r+1)/FOE.rows,kflip/FOE.cols,1/FOE.rows);
 if((cur==='strike'||cur==='jab'||cur.startsWith('hiji'))&&t<stun&&kt<.25&&Math.floor(TT*24)%2)U.k.value.set(1,.92,.85,.7);else if(fin&&fin.s<2)U.k.value.set(.03,.02,.08,.5);else U.k.value.set(.2,.15,.42,.10);     // うっすら場の色を混ぜる
-hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam)}
+U.ol.value.set(1/w,opc);hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam)}
 // 目の光と、赤い攻撃・斬り返しの前の刃の光
 function foeGlow(){if(!KR.on)return;for(const d of DU){const[x,y]=pr3(d.x,d.h,d.z),v=1-d.t*2,w=Math.ceil((2+4*d.t*2)*d.s);g.globalAlpha=v>.6?.75:v>.3?.5:.25;px(x*rw-w/2,(1-y)*rh-w/2,w,w,'#8f95b4')}g.globalAlpha=1;const p=FOE.p[kf],q=(u,v)=>[KR.x+(kflip<0?1-u:u)*KR.w,KR.y+v*KR.w];
 const red=kst==='red'&&chain.hit-t<chain.dur-.12,sg=op&&!op.sh&&op.t0+op.D-t<.22;if(FOE.sq)clipTrail(q);if(kst!=='death'&&kst!=='kneel'&&(!FOE.sq||O.face)){const[x,y]=q(p[0],p[1]),c=red?'#ff3020':'#ffb060';px(x-3,y,2,1,c);px(x+1,y,2,1,c);if(red)px(x-4,y-1,8,1,'#ff302066')}

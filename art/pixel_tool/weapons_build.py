@@ -21,7 +21,7 @@ s=h.index('<body>');e=h.index('<script src=')
 body='''<body>
 <div id="ld">読み込み中…</div><script>onerror=(m,u,l)=>{const e=document.getElementById('ld');if(e)e.textContent='始められませんでした。この画面を送ってください: '+m+' '+l}</script>
 <div class="ui" id="top"><small>敵の体力</small><div class="bar"><i id="eh" style="background:#9f7bff"></i></div><small>敵の体勢</small><div class="bar"><i id="br"></i></div><small style="color:#7dffb0">自分の体力</small><div class="bar"><i id="hp" style="background:#7dffb0"></i></div></div>
-<canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div><div id="cue">長押し!</div>
+<canvas id="fx"></canvas><div id="fl"></div><div id="aim"></div><div id="ring"></div><div id="msg"></div>
 <div id="cut"><img id="cuti" alt=""><span id="cutn"></span></div>
 <div class="ui" id="bot"><div id="own"></div><div id="stock"></div><small id="tip"></small><div class="bar"><i id="win" style="width:0;background:#fff;margin:auto"></i></div></div>
 <div id="kc"></div><button id="quit">やめる</button><button id="jv">火花 1</button><button id="tv">軌跡 新しい</button><button id="bv">場所 広間</button><button id="mv">曲 自動</button><div id="panel" class="p"></div>

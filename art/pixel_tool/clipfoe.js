@@ -23,13 +23,15 @@ const ca=(n,u)=>{const L=FOE.sq[n];let i=0;while(i<L.length-1&&L[i+1][0]<=u+1e-3
 function clipFoe(dt,lf){const Y=Z_=CF[T().spr],MV=Y.mv,MR=Y.mr,[z0,zf,zn,zc]=Y.z,adv=()=>Math.max(O.z0,Math.min(zc,O.z0+Y.adv)),set=s=>{if(kst!==s){kst=s;kt=0}},ph=foe.ph>0,idle=ph?'low':'idle';
 if(O.foe!==foe){Object.assign(O,{foe,mode:'idle',ch:null,i:-1,mv:null,pv:null,hit:0,f:-1,rise:0,tr:[]});kflip=O.nf||1;if(Y.pick)kflip=Math.random()<.5?-1:1;Object.assign(KP,{foe,x:0,z:z0,o:0,w:null,rest:.5})}
 if(O.ch!==chain||O.i!==(chain&&chain.i)){if(O.mode==='mv'&&O.mv)O.pv={m:O.mv,t:O.hit};O.ch=chain;O.i=chain?chain.i:-1;const q=chain&&chain.pt&&chain.pt[chain.i];O.mv=chain&&chain.free?Y.up:Y.pick?chain&&Y.pick(chain.i,chain.red||chain.feint):q?q[3]:null;O.z0=KP.z}
-let n=null,u=0,idx=null;const hitF=i=>{set('hit');O.mode='hit';O.pv=null;idx=FOE.sq.hit[clamp(Math.floor(i),0,7)][1];if(Math.floor(i)<3&&O.f!==idx){KP.z=Math.max(Math.min(z0,KP.z),KP.z-.17);puff(4,.8)}};
+let n=null,u=0,idx=null;const swap=()=>{if(O.kb&&!O.kb[4]){O.kb[4]=1;if(Math.random()<.5)kflip=-kflip;O.nf=kflip}};const hitF=i=>{set('hit');O.mode='hit';O.pv=null;idx=FOE.sq.hit[clamp(Math.floor(i),0,7)][1];if(Math.floor(i)<3&&O.f!==idx){KP.z=Math.max(Math.min(z0,KP.z),KP.z-.17);puff(4,.8)}};
 if(dead||scene==='win'||fin&&fin.s===2&&ehp<=0){set('death');O.mode='down';idx=ca('death',1.2+kt*.95)[1]}
 else if(knee||fin){set('kneel');O.mode='down';O.pv=null;O.rise=.55;idx=FOE.sq.kneel[Math.min(5,Math.floor(kt/.06))][1]}
 else if(O.rise>0){set('rise');O.rise-=dt;idx=FOE.sq.kneel[clamp(Math.floor(O.rise/.55*6),0,5)][1];O.mode='down';if(O.rise<=0&&ph)O.lo=1.02}
-else if(t<stun)hitF(kt/.07);
-else if(op){const l=op.t0+op.D-t,a=t-op.t0;if(O.ops!==op){O.ops=op;if(Math.random()<.5)kflip=-kflip;O.nf=kflip;O.cn=rn;O.ct=t}if(O.cn!==rn){O.cn=rn;O.ct=t}
-if(op.sh||W==='ken'&&ch!==null&&rn)hitF(t-O.ct<.07?1+rn%2:3);else if(l<.62){n=MV[Y.up][0];u=MV[Y.up][2]-l;set('raise')}else hitF(a<.5?a/.07:Math.min(7,4+(a-.5)/.14));if(n)O.mode='mv',O.mv=Y.up,O.hit=op.t0+op.D}
+else if(t<stun){swap();hitF(kt/.07)}
+else if(op){const l=op.t0+op.D-t,a=t-op.t0;if(O.ops!==op){O.ops=op;const pm=!op.k&&O.pv&&MV[O.pv.m];O.kb=pm?[pm[0],pm[2],pm[4]!==undefined?pm[4]:Math.max(pm[1],pm[2]-.3)]:null;if(!O.kb&&Math.random()<.5)kflip=-kflip;O.nf=kflip;O.cn=rn;O.ct=t}if(O.cn!==rn){O.cn=rn;O.ct=t}
+if(op.sh||W==='ken'&&ch!==null&&rn)hitF(t-O.ct<.07?1+rn%2:3);else if(O.kb&&a<.24){const k=clamp(a/.15);set('hit');O.mode='hit';n=O.kb[0];u=O.kb[1]+(O.kb[2]-O.kb[1])*(1-(1-k)*(1-k));if(!O.kb[3]){O.kb[3]=1;puff(8,1.2)}}     // 最後の一撃だけは、振った動きを逆へ流して武器ごと跳ね上げる
+else if(l<.62){n=MV[Y.up][0];u=MV[Y.up][2]-l;set('raise')}else{const b=O.kb?a-.24:a;swap();     // 左右の構えは、よろける姿勢に変わる瞬間に入れ替える
+hitF(b<.5?b/.07:Math.min(7,4+(b-.5)/.14))}if(n&&kst==='raise')O.mode='mv',O.mv=Y.up,O.hit=op.t0+op.D}
 else{const M=O.mv&&MV[O.mv],on=lf<9&&M;let Ts=1e9;if(on){O.hit=chain.hit;const p=O.pv&&chain.i>0?O.pv:null,P=p&&MV[p.m],l0=p?P[3]-P[2]:0,red=(chain.red||chain.feint||Y.pick&&p&&(l0+M[2]-M[1])/(chain.hit-p.t)<.8)&&M[4],H=red?M[4]:M[2],tail=M[2]-H,len=l0+H-M[1];     // 間が長い時は、間延びさせずに構えで止めてから素材の速さで振る
 
 Ts=p?p.t:chain.hit-(red&&M[5]?chain.dur+.12:Math.min(chain.dur+.15,red?len+tail+.4:len/.85));

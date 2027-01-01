@@ -22,6 +22,8 @@ opn(w,'none');adv(.1);press(200);adv(1.25);ok(w+' 離し遅れは斬られる',h
 set(w,'none');gauge(1000);ok(w+' ひざまずき',!!knee);press(200);adv(.7);lift();ok(w+' 決め技開始',!!fin);adv(2.6);ok(w+' 決め技で撃破→神選択',scene==='god',[scene,ehp]);
 set(w,'none');gauge(1000);adv(2.05);ok(w+' 決め技の時間切れ',!knee&&br===500&&hp===100);
 set(w,'none');gauge(1000);press(200);adv(2.05);ok(w+' 溜めすぎ',!knee&&hp===72);lift()}
+{set('taiken','none',{},.03);slo=opc=0;const F=()=>frame(lastN+16);press(200);lift();ok('隙 開いた瞬間だけスロー',slo>0&&!!op);stop=0;let t0=t;F();ok('  スロー中はゆっくり進む',t-t0<.008&&t>t0,t-t0);for(let i=0;i<24;i++)F();ok('  すぐ元の速さに戻る',slo<=0);t0=t;F();ok('  元の速さ',t-t0>.014,t-t0);ok('隙の間は色が沈む',opc>.9,opc);ok('文字の案内は無い',!document.getElementById('cue'));
+while(op)F();ok('斬り返しの前に色が戻る',opc<.35,opc);for(let i=0;i<12;i++)F();ok('  完全に戻る',opc===0||opc<.02,opc);slo=0;openUp(1);ok('続けた反撃ではスローなし',slo<=0&&!!op);opn('taiken','none');slo=0;ok('隙の長さは今まで通り',op.D===1.2)}
 opn('taiken','none');adv(.05);press();adv(.3);lift();ok('大剣 浅い7',ehp===993,ehp);
 opn('taiken','none');adv(.05);press();adv(.7);lift();ok('大剣 溜め18・無傷',ehp===982&&hp===100&&own===0);ok('ゲージ=18*1.5',Math.abs(br-27)<.01,br);
 opn('taiken','none');adv(.05);press();adv(1.05);lift();ok('大剣 粉砕26・闘気+2',ehp===974&&!op&&own===2,[ehp,own]);
@@ -99,7 +101,7 @@ mode='kari';begin('taiken','none');ok('狩人だけ 1体',list.length===1&&foe.k
 {let n=0,g=0;for(let k=0;k<40;k++){T().pat=[[['w',1.6],['w',.42],['w',1.15]]];newChain(.5);const at=[];for(let i=0;i<900&&!op;i++){stop=0;step(.005);if(!op&&!chain.red&&chain.hit-t<=.02&&chain.hit-t>0&&at.length<3&&(!at.length||t-at.at(-1)>.2)){at.push(t);parry(true)}}if(op){g++;n=at.length>2?[at[1]-at[0],at[2]-at[1]]:0}ehp=foe.max;br=0;knee=null}ok('狩人 ずらした3発目まで弾くと隙ができる',g===40&&n[0]<.75&&n[1]>1,[g,n])}
 harm(9999);adv(2.5);ok('狩人 倒すと終わる',scene==='win',scene);
 {mode='ochi';begin('taiken','none');ok('堕ちた聖騎士 1体',list.length===1&&foe.k==='ochi'&&!!FOE);const mv=(s,f)=>{for(let i=0;i<Math.round(s*100);i++){stop=0;step(.01);enemy(.01);if(f&&f())return}},e=T(),all=[[0,e.pat],[1,e.pat2]],P0=e.pat,P2=e.pat2,bad=[],side=[],fl=new Set();let nh=0,zs=[9,-9],over=0;
-for(const[ph,L]of all)for(const q of L)for(let k=0;k<4;k++){e.pat=e.pat2=[q];foe.ph=ph;ehp=foe.max;br=0;hp=100;op=null;knee=null;stun=0;newChain(.6);let li=-1;mv(9,()=>{if(op||chain.pt!==q||chain.i<li)return true;li=chain.i;const lf=chain.hit-t,M=MV[q[chain.i][3]];zs=[Math.min(zs[0],KP.z),Math.max(zs[1],KP.z)];if(!(kf>=0&&kf<FOE.p.length))over++;
+for(const[ph,L]of all)for(const q of L)for(let k=0;k<4;k++){if(op)mv(.35);e.pat=e.pat2=[q];foe.ph=ph;ehp=foe.max;br=0;hp=100;op=null;knee=null;stun=0;newChain(.6);let li=-1;mv(9,()=>{if(op||chain.pt!==q||chain.i<li)return true;li=chain.i;const lf=chain.hit-t,M=MV[q[chain.i][3]];zs=[Math.min(zs[0],KP.z),Math.max(zs[1],KP.z)];if(!(kf>=0&&kf<FOE.p.length))over++;
 if(chain.red&&lf<.62&&lf>M[2]-M[4]+.03){const x=FOE.p[kf][4];side.push((kflip<0?1-x:x)<.5===chain.dir>0);fl.add(chain.dir)}
 if(lf<=.005){nh++;if(O.n!==M[0]||Math.abs(O.u-M[2])>.03)bad.push([q[chain.i][3],O.n,+O.u.toFixed(2)]);if(chain.red){chain.red=false}parry(true);return chain.i===0&&li===q.length-1}})}
 ok('堕ちた聖騎士 素材の当たる瞬間と判定が合う',nh>=70&&!bad.length,[nh,bad.slice(0,4)]);ok('堕ちた聖騎士 赤は担いだ側だけが見える',side.length>100&&side.every(x=>x)&&fl.size===2,[side.length,side.filter(x=>!x).length,[...fl]]);ok('堕ちた聖騎士 間合いとコマが範囲内',!over&&zs[0]>-4.6&&zs[1]<-2.1,[over,zs]);
