@@ -18,7 +18,7 @@ ken:{name:'拳',who:'深淵の武神',word:'殴って締める',c:'#8fd0ff',tech
 juu:{name:'銃',who:'黒衣の聖女',word:'回収して撃つ',c:'#ffb35a',tech:'終の告解',how:'隙の間はタップで撃ち放題、押しっぱなしで連射。1発でも当てれば敵の斬りは止まる。弾は6発。パリィで1発、JUSTで2発戻る。残した弾は次の隙へ持ち越せる',tip:'隙にタップで撃つ。弾はパリィで取り戻す',
  pk:{fb:['フルバースト','長押しで残弾を込め、離すとまとめて発射。1発が重くなる。タップでは撃てない'],kyo:['強化弾','JUSTパリィで戻る弾の1つが、威力2倍の強化弾になる'],san:['散弾銃','1発が重く、体勢も大きく崩す。弾は2発で、JUSTでも1発ずつ戻る']}},
 tate:{name:'片手剣と盾',who:'盾の修道騎士(仮)',word:'弾いて返す',c:'#dfe6ff',tech:'聖盾解放',how:'弾くたびに盾が光を溜める。JUSTは多く、回避では溜まらず、斬られると減る。盾が満ちたら、隙にタップした瞬間に連撃で全部放つ。満ちる前でも、長押しで溜めて離せば今ある光を一閃で放てる。浅く離せば光は残る',tip:'弾いて盾を光らせ、満ちたら隙にタップで解放',
- pk:{jsla:['ジャストラッシュ','光の解放の2撃目と3撃目は、敵が光る瞬間にタップすると、その一撃の威力が2倍になる'],futai:['不退','赤もタップで弾ける。JUSTなら光が大きく溜まり、ずれると減る'],heki:['聖壁','弾くたびに敵の力を返す。盾が満ちている時に斬られると、無傷で2.5倍にして返す。代わりに光は放てない']}}};
+ pk:{jsla:['セイントブレード','光の解放の2撃目と3撃目は、剣を握る手が光る瞬間にタップすると、その一撃の威力が2倍になる'],futai:['不退','赤もタップで弾ける。JUSTなら光が大きく溜まり、ずれると減る'],heki:['聖壁','弾くたびに敵の力を返す。盾が満ちている時に斬られると、無傷で2.5倍にして返す。代わりに光は放てない']}}};
 //JUU
 //TATE
 // 拳: 殴る時刻(構えてからの秒)。rn=殴った数 rt=最後に当てた時刻 kc=連環の数
@@ -227,8 +227,8 @@ for(let i=fx.length;i--;){const f=fx[i];f.t+=rd;const q=f.t/f.d;if(q>=1){fx.spli
 if(f.k==='vfx'&&f.t>=0){const[o,w,h,n]=VFX.m[f.n],[u,z]=pr3(.15,1.6,.45);g.save();g.translate(Math.round(u*rw),Math.round((1-z)*rh));g.rotate(f.r*Math.PI/2);if(f.f)g.scale(-1,1);g.imageSmoothingEnabled=false;g.drawImage(vI,o+Math.min(n-1,Math.floor(q*n))*w,0,w,h,-w/2,-h/2,w,h);g.restore()}
 // 飛び散って落ちる火の粉: 白→黄→橙(赤は攻撃の合図なので使わない)
 if(f.k==='spk'){const[u,z]=pr3(.15,1.6,.45),X=u*rw,Y=(1-z)*rh,at=(j,t)=>{const a=j*2.4+.3,p=150+(j*67%130),e=(1-Math.exp(-5*t))/5;return[X+(Math.cos(a)*p+f.f*45)*e,Y+(Math.sin(a)*p*.8-50)*e+150*t*t]};for(let j=0;j<30;j++){const l=.28+(j*37%30)/88,k=f.t/l;if(k>=1)continue;const[x,y]=at(j,f.t),[a,b]=at(j,Math.max(0,f.t-.035*(1-k*.6)));line(a,b,x,y,k<.3&&j%3===0?2:1,k<.35?'#fffbe6':k<.7?'#ffd23f':'#ff9a3a')}}
-if(f.k==='star'){if(f.t<0)continue;const R=(34+14*v)*f.n,w=3+3*v;for(const[a,b]of[[1,0],[0,1]]){line(ex-a*R,ey-b*R,ex+a*R,ey+b*R,w,'#ffe08a');line(ex-a*R*.8,ey-b*R*.8,ex+a*R*.8,ey+b*R*.8,w*.45,'#fff')}const r=R*.45;line(ex-r,ey-r,ex+r,ey+r,2,'#fff');line(ex-r,ey+r,ex+r,ey-r,2,'#fff');continue}
-if(f.k==='ready'){const kx=W==='kama'||f.foe?ex:bx,ky=W==='kama'||f.foe?ey:by-72;arc(kx,ky,44*v+10,0,6.28,3,WP[W].c);arc(kx,ky,64*v+6,0,6.28,2,'#fff')}
+if(f.k==='star'){if(f.t<0)continue;const[ex,ey]=hpos(2);const R=(24+10*v)*f.n,w=3+3*v;for(const[a,b]of[[1,0],[0,1]]){line(ex-a*R,ey-b*R,ex+a*R,ey+b*R,w,'#ffe08a');line(ex-a*R*.8,ey-b*R*.8,ex+a*R*.8,ey+b*R*.8,w*.45,'#fff')}const r=R*.45;line(ex-r,ey-r,ex+r,ey+r,2,'#fff');line(ex-r,ey+r,ex+r,ey-r,2,'#fff');continue}
+if(f.k==='ready'){const[kx,ky]=f.hand?hpos(2):W==='kama'?[ex,ey]:[bx,by-72];arc(kx,ky,44*v+10,0,6.28,3,WP[W].c);arc(kx,ky,64*v+6,0,6.28,2,'#fff')}
 if(f.k==='toki'){if(tv){slash3('toki',q,f.t,f.n||1);continue}arc(ex-4,ey+6,58+q*10,-2.4+q*1.6,-.2+q*2.6,v*16+2,'#ff7a2b');arc(ex-4,ey+6,57+q*10,-2.3+q*1.6,-.3+q*2.6,v*8+1,'#ffd23f');arc(ex-4,ey+6,56+q*10,-2.2+q*1.6,-.4+q*2.6,v*3+1,'#fff')}
 if(f.k==='bolt'){let x=ex+Math.sin(f.s)*10,y=0;for(let j=0;j<9;j++){const nx=ex+Math.sin(f.s+j*7+Math.floor(f.t*30))*16*(1-j/9),ny=(j+1)/9*(ey+10);line(x,y,nx,ny,v*5+1,'#7fd8ff');line(x,y,nx,ny,v*2+1,'#fff');x=nx;y=ny}}
 if(f.k==='mark'){const r=30*v+4;arc(ex,ey,r,0,6.28,2,'#c9a8ff')}

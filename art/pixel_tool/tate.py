@@ -52,7 +52,7 @@ def extras(P,ph):return k.CUR.pop()+sword(P['grip'],P['d'],P['flat'])
 M.body=body;M.extras=extras;M.IVORY=False;M.RIM=np.array([.20,.20,.34]);M.TRAIL=(.88,.40,.92,'8fb4ff')
 ex0=M.export
 def export(q,ph,f,trail=None):
-    ex0(q,ph,f,trail);P=M.pose(q);shield(P);c=scr(P['shC']);w=scr(P['shC']+V(0,SIZE/2,0));json.dump([round(float(x)/4,1) for x in(*c,np.hypot(*(w-c)))]+[round(float(P['shA'][2]),2)],open(f+'.sh','w'))
+    ex0(q,ph,f,trail);P=M.pose(q);shield(P);c=scr(P['shC']);w=scr(P['shC']+V(0,SIZE/2,0));json.dump([round(float(x)/4,1) for x in(*c,np.hypot(*(w-c)))]+[round(float(P['shA'][2]),2)]+[round(float(x)/4,1) for x in scr(P['grip'])],open(f+'.sh','w'))     # 盾の位置・大きさ・向き、剣を握る手の位置
 M.export=export
 for q in v.MS:     # 首から下の肌は黒い上着とタイツで覆う(顔と手だけ出す)
     if q['id']==1:c=q['v'][q['f']].mean(1);q['sock']=(c[:,1]<v.P0[ID['C_Neck']][1]+3)&(abs(c[:,0])<abs(v.P0[ID['L_Hand']][0])-3)
