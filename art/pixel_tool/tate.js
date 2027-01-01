@@ -6,13 +6,16 @@ function sadd(n){const a=sg;sg=clamp(sg+n,0,100);if(a<100&&sg>=100)ready1()}
 const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=100;let tq=[];
 // グレイスブレード: 解放の2撃目・3撃目が当たる瞬間に合わせてタップすると、その一撃の威力が2倍になる
 // 早い側はJB秒、遅い側はJA秒(止めの間も数える)まで(遅い側は、残りの威力をその場で足す)。輪が縮み、押せる間は剣を握る手で星が光る。試せるのは各段1回で、外しても普通の連撃で終わる
-const JB=.12,JA=.12;let jx=null;
-const jgo=(i,d)=>{jx.n++;se('iai',1,1+i*.1);burst(40,'#fff6d0');say(jx.n>1?'グレイスブレード!!':'JUST!',jx.n>1?.9:.4);fx.push({k:'star',t:0,d:.22,n:1.7});stop=[0,.15,.3][i];if(d)harm(d,{big:1,c:'#ffd23f'})};
-function jtap(){if(!jx)return false;const l=jx.i,k=l+1;if(l>=0&&TT-jx.h<=JA){if(l&&!jx.u[l]){jx.u[l]=1;jgo(l,jx.d[l])}return true}if(k<1)return true;if(k>2)return false;if(!jx.u[k]){jx.u[k]=1;const q=tq.find(e=>e.i===k);if(q&&q.t-t<=JB)jx.ok[k]=1}return true}
-function jstep(){if(!jx)return;if(jx.i===2&&!tq.length&&TT-jx.h>JA||ehp<=0){jx=null;return}const k=jx.i+1,q=k>0&&k<3&&!jx.c[k]&&tq.find(e=>e.i===k);if(q&&q.t-t<=.28){jx.c[k]=1;fx.push({k:'ready',t:0,d:q.t-t,hand:1},{k:'star',t:JB-(q.t-t),d:JB+.05,n:1})}}
+const JB=.14,JA=.12;let jx=null;
+// 成功: JUSTの音・金の数字・敵に十字の光・主人公が金色に輝く。失敗: 「早い!」「遅い!」と鈍い音。どちらでも必ず返事をする
+const jgo=(i,d)=>{jx.n++;jx.g=TT;se('tateJ',1,1+i*.06)||beep(1400,.3,'triangle',.25);burst(40,'#ffe08a');say(jx.n>1?'グレイスブレード!!':'威力2倍!!',jx.n>1?1:.55);fx.push({k:'guard',t:0,d:.45,j:1,e:1});$('fl').style.opacity=.5;stop=[0,.15,.3][i];if(d)harm(d,{big:1,c:'#ffd23f'})};
+const jng=s=>{say(s,.4);beep(150,.12,'square',.14)},JL=.3;     // JL=この秒数までの遅れは「遅い」と返し、次の段の1回は減らさない
+function jtap(){if(!jx)return false;const l=jx.i,k=l+1;if(l>=0&&TT-jx.h<=JA){if(l&&!jx.u[l]){jx.u[l]=1;jgo(l,jx.d[l])}return true}if(l>0&&!jx.u[l]&&TT-jx.h<=JL){jx.u[l]=1;jng('遅い!');return true}if(k<1)return true;if(k>2)return false;if(!jx.u[k]){jx.u[k]=1;const q=tq.find(e=>e.i===k);if(q&&q.t-t<=JB)jx.ok[k]=1;else jng('早い!')}return true}
+const jglow=()=>jx&&jx.g?Math.max(.2+.08*Math.sin(TT*30),.6-(TT-jx.g)*3):0;     // 成功したら締めが終わるまで金色に輝く
+function jstep(){if(!jx)return;if(jx.i===2&&!tq.length&&TT-jx.h>JL+.1||ehp<=0){jx=null;return}const k=jx.i+1,q=stop<=0&&k>0&&k<3&&!jx.c[k]&&tq.find(e=>e.i===k);if(q&&q.t-t<=.28){jx.c[k]=1;fx.push({k:'ready',t:0,d:q.t-t,hand:1},{k:'star',t:JB-.02-(q.t-t),d:JB+.03,n:.8})}}
 const TBH=[.21,.495,1.1];     // 解放の当たり(anim_tate.py の burst と同じ): 溜め→斬り上げ→すぐ1回転の薙ぎ→長めの溜め→跳び斬り(ザンザン・ザン)
 function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+TBH[2]+.55;zoom=Math.max(zoom,.5);fx.push({k:'ready',t:0,d:.2});newChain(rnd(.45,.6)+rnd(...T().ma)*.7+1.15);const a=Math.round(d*.25);tq=[[TBH[0],a,0],[TBH[1],a,1],[TBH[2],Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}));jx=pk==='jsla'?{i:-1,h:-9,n:0,u:[],ok:[],c:[],d:[0,a,Math.round(d)-2*a]}:null}
-function stepTate(){while(tq.length&&t>=tq[0].t){let{d,i}=tq.shift(),L=i===2;if(jx){jx.i=i;jx.h=TT}const J=jx&&jx.ok[i];if(J)d*=2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=[.07,.1,.24][i];shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L||J,cu:L?2:0,c:L||J?'#ffd23f':'#fff'});if(J)jgo(i)}jstep()}
+function stepTate(){while(tq.length&&t>=tq[0].t){let{d,i}=tq.shift(),L=i===2;if(jx){jx.i=i;jx.h=TT}const J=jx&&jx.ok[i];if(J)d*=2;fx.push({k:'issen',t:0,d:L?.42:.26,g:J?1.9:jx?.7:L?1.5:.8,i});wob(L?5:3);stop=[.07,.1,.24][i];shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L&&!jx)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:J||L&&!jx,cu:L?2:0,c:J||L&&!jx?'#ffd23f':'#fff'});if(J)jgo(i)}jstep()}
 // 衝撃が全身を波のように抜ける: 絵の横ずれを上下に走らせ、同時に少しだけ潰れて戻る。止めの間も進む
 let wb=null;const WB={taiken:1.1,katana:.8,kama:1,ken:.9,juu:.9,tate:1},wob=a=>{a*=WB[W];if(a>=wobA())wb={t:TT,a}},wobA=()=>{if(!wb)return 0;const a=wb.a*Math.exp(-(TT-wb.t)*7);if(a<.35){wb=null;return 0}return a};
 function guard(just,red){zoom*=.4;punch*=.4;sadd(red?just?40:-20:just?20:SGG);fx.push({k:'guard',t:0,d:just?.34:.22,j:just});if(pk==='heki'&&ehp>0){fx.push({k:'back',t:0,d:.26,j:just});harm(T().dm*(just?.4:.15)*buf.pow*buf.own,{c:'#fff2b0'})}}
@@ -27,7 +30,7 @@ if(q>.5){const c=q>=1?r*(.62+pu*.12):r*.4,k=q>=1?3:1;px(x-k/2,y-c,k,c*2,'#fff6d0
 if(F)for(let i=0;i<6;i++){const u=(TT*.9+i/6)%1,a=i*2.4;px(x+Math.cos(a)*w*.9,y+r*.6-u*r*2.1,1+(1-u)*1.5,1+(1-u)*1.5,i%2?'#fff':'#ffe08a')}}
 const tcross=(x,y,h,w,c)=>{px(x-w/2,y-h,w,h*2,c);px(x-h*.62,y-h*.3-w/2,h*1.24,w,c)};
 function tateFx(f,q,v,ex,ey){
-if(f.k==='guard'){if(!f.p)f.p=SHC();const[x,y,r]=f.p,R1=r*(1+q*(f.j?1.5:.7));arc2(x,y,R1,v*(f.j?5:3)+1,f.j?'#ffe08a':'#dfe6ff');if(f.j){arc2(x,y,R1*.7,v*3+1,'#fff');tcross(x,y,r*(.8+q*.5),v*5,'#fff')}return}
+if(f.k==='guard'){if(!f.p)f.p=f.e?[ex,ey,38]:SHC();const[x,y,r]=f.p,R1=r*(1+q*(f.j?1.5:.7));arc2(x,y,R1,v*(f.j?5:3)+1,f.j?'#ffe08a':'#dfe6ff');if(f.j){arc2(x,y,R1*.7,v*3+1,'#fff');tcross(x,y,r*(.8+q*.5),v*5,'#fff')}return}
 if(f.k==='back'){if(!f.p)f.p=SHC();const[x,y]=f.p,u=Math.min(1,q*2.2);line(x,y,x+(ex-x)*u,y+(ey+8-y)*u,v*(f.j?7:4)+1,'#ffe08a');line(x,y,x+(ex-x)*u,y+(ey+8-y)*u,v*(f.j?3:2)+1,'#fff');return}
 if(f.k==='wall'){if(!f.p)f.p=SHC();const[x,y]=f.p,cx=(x+ex)/2,cy=(y+ey)/2+6,e=1-(1-q)**3,H=70+e*26,B=46+e*18;for(let i=0;i<=B*2;i++){const u=i/B-1,h=H*(1-.35*Math.abs(u)**2.2);if(i%2||v>.6)px(cx-B+i,cy-h,1,h*1.9,(i+Math.floor(TT*30))%5?'#ffe08a55':'#ffffff88');px(cx-B+i,cy-h,2,3,'#fff');px(cx-B+i,cy+h*.9,2,2,'#ffe08a')}tcross(cx,cy-8,H*.62,v*9+1,'#fff');for(let j=0;j<12;j++){const a=j*.5236+.2;line(cx+Math.cos(a)*B*(.8+e*.6),cy+Math.sin(a)*H*(.7+e*.5),cx+Math.cos(a)*B*(1.1+e*1.3),cy+Math.sin(a)*H*(.9+e*.9),v*4,j%2?'#ffe08a':'#fff')}return}
 const F=f.k==='fin_tate',G=F?1:f.g,r=44+G*26,m=Math.min(1,q*2.4),a=F?-2.9+q*1.1:f.i===1?2.9-m*2.6:f.i===2?-.2-m*2.9:.6-m*2.3;     // 一閃: 白い三日月。溜めたゲージで大きくなる

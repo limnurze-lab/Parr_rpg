@@ -171,7 +171,7 @@ let un=only(true);R.setRenderTarget(rt1);R.render(S,C);un();Q.s.value.set(cw,chh
 un=only(false);R.setRenderTarget(rt1);R.render(S,C);un();Q.s.value.set(rw,rh);Q.fg.value=1;R.setRenderTarget(rt2);R.render(qs,cam);R.autoClear=false;
 if(tex&&scene!=='menu'){const f=curF=frameOf(),[w,h]=SZ,row=Math.ceil(NF/NC),q=side*(side>0?.4:.55),a=pr3(q,0,1),b=pr3(q,1,1);let K=(b[1]-a[1])*2/bh;if(Math.abs(K-1)<.04)K=1;
 const U=hm.uniforms;U.t.value=tex;U.r.value.set((f%NC)/NC,1-(Math.floor(f/NC)+1)/row,1/NC,1/row);const c=ch!==null?t-ch:0,k=U.k.value;
-if(cur==='hit'&&el<.12)k.set(1,.2,.3,.6);else if(ch!==null&&W!=='katana'&&!(W==='ken'&&op)&&(W==='kama'?!knee&&gatherN(c)>=Math.min(seals,capS())&&seals>0||knee&&c>=FULL:c>=FULL)&&Math.floor(TT*16)%2)k.set(1,.85,.5,.3);else if(knee&&c>=FULL&&Math.floor(TT*16)%2)k.set(1,.85,.5,.3);else k.set(1,1,1,0);
+if(cur==='hit'&&el<.12)k.set(1,.2,.3,.6);else if(ch!==null&&W!=='katana'&&!(W==='ken'&&op)&&(W==='kama'?!knee&&gatherN(c)>=Math.min(seals,capS())&&seals>0||knee&&c>=FULL:c>=FULL)&&Math.floor(TT*16)%2)k.set(1,.85,.5,.3);else if(knee&&c>=FULL&&Math.floor(TT*16)%2)k.set(1,.85,.5,.3);else if(W==='tate'&&jglow())k.set(1,.86,.45,jglow());else k.set(1,1,1,0);
 const jx=ch!==null?Math.round((Math.random()-.5)*2*Math.min(1,c/FULL)):0,wa=wobA(),wq=wa?wa*.011*Math.cos((TT-wb.t)*38):0,sw=Math.round(w*K*(1+wq)),sh=Math.round(h*K*(1-wq)),x=Math.round(a[0]*rw-sw*656/1280)+jx,y=Math.round(a[1]*rh-sh*(1-1330/1536));hx=x+sw*656/1280;hy=rh-y;hs2=K;
 U.wv.value.set(wa,wa?(TT-wb.t)*46:0);hq.scale.set(sw/rw,sh/rh,1);hq.position.set((x+sw/2)/rw,(y+sh/2)/rh,0);
 if(W==='ken'){     // 残像: 直前の大きな姿勢を、ドットを間引いて後ろに重ねる
