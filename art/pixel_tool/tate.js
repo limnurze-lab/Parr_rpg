@@ -1,10 +1,10 @@
 // 片手剣+盾: 弾いて返す。盾のゲージ sg(最大100、満溢は200)は数字やバーで出さず、盾の光で見せる。futai=赤もタップで弾ける heki=弾くたびに敵の力を返す
 const SGK=.2,SGG=6;let sg=0;     // SGK=光1あたりの威力 SGG=カスで溜まる量
-const scap=()=>pk==='man'?200:100,sfull=()=>W==='tate'&&sg>=scap();
+const scap=()=>pk==='man'?200:100,sfull=()=>W==='tate'&&sg>=100;
 function sadd(n){const a=sg;sg=clamp(sg+n,0,scap());if(a<100&&sg>=100||a<200&&sg>=200)ready1()}
 // 弾いた時。赤を弾けるのは不退だけ: JUSTで+40、カスは-20
-// 満タンなら、隙にタップした瞬間に解放する(満溢は200で。100を超えていれば、いつもの長押しでも放てる)
-const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=scap();let tq=[];
+// 満タンなら、隙にタップした瞬間に解放する(満溢も100から放てる。溜めた分だけ重く、200が最大)
+const tfull=()=>W==='tate'&&pk!=='heki'&&sg>=100;let tq=[];
 const TBH=[.21,.495,1.1];     // 解放の当たり(anim_tate.py の burst と同じ): 溜め→斬り上げ→すぐ1回転の薙ぎ→長めの溜め→跳び斬り(ザンザン・ザン)
 function tburst(d,name){go('burst');say(name,1);op=null;ch=null;fl=null;stun=t+TBH[2]+.55;zoom=Math.max(zoom,.5);fx.push({k:'ready',t:0,d:.2});newChain(rnd(.45,.6)+rnd(...T().ma)*.7+1.15);const a=Math.round(d*.25);tq=[[TBH[0],a,0],[TBH[1],a,1],[TBH[2],Math.round(d)-2*a,2]].map(([x,q,i])=>({t:t+x,d:q,i}))}
 function stepTate(){while(tq.length&&t>=tq[0].t){const{d,i}=tq.shift(),L=i===2;fx.push({k:'issen',t:0,d:L?.42:.26,g:L?1.5:.8,i});wob(L?5:3);stop=[.07,.1,.24][i];shake=Math.max(shake,L?.24:.09);zoom=Math.max(zoom,L?.9:.35);$('fl').style.opacity=L?.5:.16;if(L)burst(60,'#ffe08a');se(L?'heavy':'slash',1,1+i*.08)||beep(L?300:700,.25,'sawtooth',.2);harm(d,{big:L,cu:L?2:0,c:L?'#ffd23f':'#fff'})}}
@@ -16,7 +16,7 @@ const shurt=()=>{if(W==='tate')sg=pk==='man'?sg/2:Math.max(0,sg-30)};
 function wall(){if(W!=='tate'||pk!=='heki'||sg<100)return false;sg=0;ch=null;op=null;soft=null;stat.hit++;go('parry');stop=.36;shake=.22;zoom=1.3;$('fl').style.opacity=.6;fx.push({k:'wall',t:0,d:.6});burst(60,'#fff2b0');se('wall')||beep(120,.7,'sawtooth',.25);say('聖壁反射!!',.9);stun=t+.55;harm(T().dm*2.5*buf.pow*buf.own,{big:1,c:'#ffd23f'});if(ehp>0&&!knee){if(chain.free)newChain(rnd(.6,1));else done()}return true}
 // 盾の光: 溜まるほど縁が埋まって明るくなり、満タンで脈打つ
 const SHC=()=>{const q=HP[curF];return[...hpos(0),q[1][0]*hs2,q[1][1]]};
-function tateGlow(){if(W!=='tate'||dead||!sg)return;const[x,y,r,z]=SHC(),q=Math.min(1,sg/100),o=clamp(sg/100-1),F=sg>=scap(),pu=F?.5+.5*Math.sin(TT*11):0,w=r*(.45+.55*Math.abs(z));
+function tateGlow(){if(W!=='tate'||dead||!sg)return;const[x,y,r,z]=SHC(),q=Math.min(1,sg/100),o=clamp(sg/100-1),F=sg>=100,pu=F?.5+.5*Math.sin(TT*11):0,w=r*(.45+.55*Math.abs(z));
 const n=Math.ceil(r*6);for(let i=0;i<n*q;i++){const a=-Math.PI/2+i/n*6.2832,s=1+q*1.4+pu;px(x+Math.cos(a)*w-s/2,y+Math.sin(a)*r-s/2,s,s,F&&pu>.5||i%3===0?'#fff':'#ffe08a');if(o&&i<n*o)px(x+Math.cos(a)*(w+4)-1,y+Math.sin(a)*(r+4)-1,2,2,i%2?'#fff':'#9fe0ff')}
 if(q>.5){const c=q>=1?r*(.62+pu*.12):r*.4,k=q>=1?3:1;px(x-k/2,y-c,k,c*2,'#fff6d0');px(x-c*.7,y-c*.3-k/2,c*1.4,k,'#fff6d0')}     // 半分で十字の紋が浮かぶ
 if(F)for(let i=0;i<6;i++){const u=(TT*.9+i/6)%1,a=i*2.4;px(x+Math.cos(a)*w*.9,y+r*.6-u*r*2.1,1+(1-u)*1.5,1+(1-u)*1.5,i%2?'#fff':'#ffe08a')}}

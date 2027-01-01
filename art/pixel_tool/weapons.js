@@ -18,7 +18,7 @@ ken:{name:'拳',who:'深淵の武神',word:'殴って締める',c:'#8fd0ff',tech
 juu:{name:'銃',who:'黒衣の聖女',word:'回収して撃つ',c:'#ffb35a',tech:'終の告解',how:'隙の間はタップで撃ち放題、押しっぱなしで連射。1発でも当てれば敵の斬りは止まる。弾は6発。パリィで1発、JUSTで2発戻る。残した弾は次の隙へ持ち越せる',tip:'隙にタップで撃つ。弾はパリィで取り戻す',
  pk:{fb:['フルバースト','長押しで残弾を込め、離すとまとめて発射。1発が重くなる。タップでは撃てない'],kyo:['強化弾','JUSTパリィで戻る弾の1つが、威力2倍の強化弾になる'],san:['散弾銃','1発が重く、体勢も大きく崩す。弾は2発で、JUSTでも1発ずつ戻る']}},
 tate:{name:'片手剣と盾',who:'盾の修道騎士(仮)',word:'弾いて返す',c:'#dfe6ff',tech:'聖盾解放',how:'弾くたびに盾が光を溜める。JUSTは多く、回避では溜まらず、斬られると減る。盾が満ちたら、隙にタップした瞬間に連撃で全部放つ。満ちる前でも、長押しで溜めて離せば今ある光を一閃で放てる。浅く離せば光は残る',tip:'弾いて盾を光らせ、満ちたら隙にタップで解放',
- pk:{man:['満溢','盾の光を倍まで溜められる。ただし、斬られると半分失う'],futai:['不退','赤もタップで弾ける。JUSTなら光が大きく溜まり、ずれると減る'],heki:['聖壁','弾くたびに敵の力を返す。盾が満ちている時に斬られると、無傷で2.5倍にして返す。代わりに光は放てない']}}};
+ pk:{man:['満溢','盾の光を倍まで溜められる。満ちた後も溜めるほど解放が重い。ただし、斬られると半分失う'],futai:['不退','赤もタップで弾ける。JUSTなら光が大きく溜まり、ずれると減る'],heki:['聖壁','弾くたびに敵の力を返す。盾が満ちている時に斬られると、無傷で2.5倍にして返す。代わりに光は放てない']}}};
 //JUU
 //TATE
 // 拳: 殴る時刻(構えてからの秒)。rn=殴った数 rt=最後に当てた時刻 kc=連環の数
@@ -77,7 +77,7 @@ if(W==='juu'){volley();return}
 const clash=near(),full=W==='ken'?rn>=6:h>=FULL,late=clash;let d=full?22:7,name=full?'渾身の一撃!':'反撃',big=full,again=false,hit=false,gath=0;ch=null;stat.ctr++;
 if(W==='taiken'){const go3=own>=3&&(full||pk==='chikusei');d=full||go3?18:7;if(full&&clash){d=26;name='粉砕!!';hit=true;again=pk==='funsai'}if(go3){d+=14*buf.own;own=0;name=hit?'闘気粉砕!!':'闘気解放!!';big=true;fx.push({k:'toki',t:0,d:.45})}else if(hit)gain1(2);if(pk==='zankyo')echo={t:t+.38,d:full||go3?(hit?6:12):4}}
 else if(W==='katana'){const f=inFlash(),was=fl&&fl.some(q=>t>q[0]+q[1]);d=f?(f[2]?38:26):was?14:7;if(f){name=f[2]?'見送り一閃!!':'一閃!!';hit=big=true;if(pk==='hana'){gain1(1);if(own>=3){own=0;fx.push({k:'hana',t:0,d:.7});echo={t:t+.3,d:40*buf.own,hana:1};name='花散らし!!'}}else if(own>=3){own=0;d+=16*buf.own;name=f[2]?'見送り満開!!':'満開一閃!!';fx.push({k:'hana',t:.2,d:.7})}else gain1(1)}else{name=was?'遅い!':'早い!';own=Math.max(0,own-1);big=false}}
-else if(W==='tate'){const f=pk!=='heki'&&full,g_=sg;bst=f&&g_>=scap();if(f&&g_){d=(22+g_*SGK*buf.own)*(g_>=100?1.5:1);hit=g_>=100;name=hit?g_>=200?'満溢解放!!':'聖光一閃!!':'一閃!';sg=0}if(!bst){fx.push({k:'issen',t:0,d:full?.4:.24,g:f?Math.min(1.5,g_/100):0});wob(full?3.5:2)}}
+else if(W==='tate'){const f=pk!=='heki'&&full,g_=sg;bst=f&&g_>=100;if(f&&g_){d=(22+g_*SGK*buf.own)*(g_>=100?1.5:1);hit=g_>=100;name=hit?g_>=200?'満溢解放!!':'聖光一閃!!':'一閃!';sg=0}if(!bst){fx.push({k:'issen',t:0,d:full?.4:.24,g:f?Math.min(1.5,g_/100):0});wob(full?3.5:2)}}
 else if(W==='ken'){const n=rn;d=(6+n*buf.own)*kmul();hit=big=clash;name=clash?'弾いた!':'肘打ち';kup(clash);if(clash){echo={t:t+.33,d:(4+2*n*buf.own+2*nk)*kmul()*buf.pow,kou:n||.1};nk=0}rn=0}
 else{gath=gatherN(h);d=10+buf.own*(10*gath+(pk==='shukaku'&&gath>=5?16:0));seals-=gath;name=gath?gath+'つ刈り!':'反撃';big=gath>=3;hit=gath>=capS();if(gath)fx.push({k:'reap',t:0,d:.4,n:gath});if(pk==='kyumei'&&gath)heal(Math.min(12,gath*3))}
 if(hit)stat.hit++;
