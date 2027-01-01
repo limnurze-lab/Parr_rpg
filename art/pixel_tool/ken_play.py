@@ -104,6 +104,7 @@ RP=np.array([[255,250,226],[255,226,150],[150,214,255],[92,140,240]]);yy,xx=np.m
 def aura(a,q,r,s=0):     # 手を包む光: 外ほど青く、市松でほどける
     d=np.hypot(xx-q[0],yy-q[1])/r+.12*np.sin(np.arctan2(yy-q[1],xx-q[0])*5+s);b=(xx.astype(int)+yy.astype(int))%2==0;m=(d<1)&(a[...,3]==0);c=np.clip((d*4).astype(int),0,3);m&=~((c==3)&b);a[m,:3]=RP[c][m];a[m,3]=255;h=(d<.8)&(a[...,3]>0)&~m;a[h,:3]=(a[h,:3]*.6+np.array([255,244,214])*.4).astype(np.uint8)
 AU=dict(idle=lambda j:(6+.8*np.sin(j/12*6.28),6.5),rush=lambda j:(5,(12 if j in(1,2,7,8,13,14) else 7)),charge=lambda j:(8+j%2,8+(j+1)%2))
+if os.environ.get('FRONT'):AU={}     # 手の光は背面のカメラで位置を計算しているので、前からは付けない
 if __name__=='__main__':
     os.makedirs(D,exist_ok=True);A=mk();A={n:A[n] for n in (ONLY or A)}
     for i,a in K.TX.items():Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(f'{D}/tex{60+i}.png')

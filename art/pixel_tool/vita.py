@@ -219,6 +219,9 @@ fragmentShader:`uniform float D,id,u;uniform sampler2D T;varying vec3 N,P,c;vary
 vec3 V=normalize(cameraPosition-P),n=normalize(N);if(dot(n,V)<0.)n=-n;vec3 L=normalize(vec3(-.55,.72,.62)),H=normalize(L+V);float l=dot(n,L)*.5+.5,sp=pow(max(dot(n,H),0.),id==3.?18.:40.),r=pow(1.-max(dot(n,V),0.),2.4)*smoothstep(.0,.5,dot(n,normalize(vec3(.85,.35,-.35))));gl_FragColor=vec4(id*20./255.,clamp(l,0.,1.),clamp(r*1.6,0.,.49)+(sp>.45?.5:0.),1.);}`});const m=new THREE.Mesh(G,M);m.frustumCulled=false;m.position.z=1;S.add(m);ms.push(M)}
 const r=[];for(const[t,W,H]of sz){R.setSize(W,H);for(const d of[0,1,2]){ms.forEach(m=>m.uniforms.D.value=d);R.render(S,C);r.push([t+d,R.domElement.toDataURL()])}}S.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});return r}});
 for(let i=w;i<J.length;i+=3){const o=await p.evaluate(a=>go(...a),J[i]),n=J[i][0];o.forEach(([t,u])=>fs.writeFileSync(`${DIR}/${n}_${t}.png`,Buffer.from(u.split(',')[1],'base64')));fs.unlinkSync(DIR+'/'+n+'.vbin')}}));await b.close()})()'''
+if os.environ.get('FRONT'):     # 武器選び用に前から写す(カメラと光を前へ回す)。足の位置と大きさは背面と同じ。値は真正面からの角度(度)
+    th=np.radians(float(os.environ['FRONT']));turn=lambda x,y,z:f'{x*np.cos(th)-z*np.sin(th):.3f},{y},{x*np.sin(th)+z*np.cos(th):.3f}';p_=turn(0,1.45,-3.95).split(',')
+    for a_,b_ in(('C.position.set(1.05,2.05,4.7);C.lookAt(.15,1.25,-.6)',f'C.position.set({p_[0]},1.45,{float(p_[2])+1:.3f});C.lookAt(0,1.25,1)'),('vec3(-.55,.72,.62)',f"vec3({turn(-.40,.60,-.80)})"),('vec3(.85,.35,-.35)',f"vec3({turn(.85,.35,.35)})")):assert JS.count(a_)==1,a_;JS=JS.replace(a_,b_)
 def post(f,t):
     """影は2段、影色は赤紫寄り。ドットは材質ごとの平均色でぼかさずに作る"""
     A,L,Z=[np.array(Image.open(f'{f}_{t}{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)

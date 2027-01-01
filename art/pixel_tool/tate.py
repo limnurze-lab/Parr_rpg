@@ -27,7 +27,7 @@ def flat(a,b,c):n=unit(np.cross(b-a,c-a)+1e-9);return n
 def shield(P):
     """盾は左の前腕に付ける。向きはコマごとの shN(表の向き)を優先し、無ければ前腕の外側"""
     q=P['q'];T=P['T'];e,h=T['J_Bip_L_LowerArm'][2],T['J_Bip_L_Hand'][2];a=unit(h-e);n=V(*q['shN']) if q.get('shN') else V(-.55,.12,-1);n=unit(n-a*(n@a)*.35);u=unit(V(0,1,0)-n*n[1]);s=np.cross(u,n)
-    c=e*.25+h*.75+n*.07;R=np.stack([s,u,n],1);p=(SP*SIZE)@R.T+c;N=np.array([[flat(*t)]*3 for t in p]);P['shC']=c;P['shA']=n;return (p.reshape(-1,3),N.reshape(-1,3),SU.reshape(-1,2),100,3)
+    c=e*.25+h*.75+n*(.15 if os.environ.get('FRONT') else .07);R=np.stack([s,u,n],1);p=(SP*SIZE)@R.T+c;N=np.array([[flat(*t)]*3 for t in p]);P['shC']=c;P['shA']=n;return (p.reshape(-1,3),N.reshape(-1,3),SU.reshape(-1,2),100,3)
 def sword(g,d,fl):
     """まっすぐな片手剣。銀の刃に金の鍔"""
     f=unit(fl-d*(fl@d));s=np.cross(d,f);o=[]
