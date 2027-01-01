@@ -14,27 +14,34 @@ if(use.some(u=>u.size<2)||e.reduce((a,x)=>a+x.size,0)<14)continue;const ty=use.m
 let ok=ty.flatMap(m=>Object.values(m)).filter(x=>x==='kyou').length>=2;e.forEach((s,d)=>s.forEach(q=>{const[a,b]=q.split('>');if(ty[d][a]==='shizu'&&ty[d+1][b]==='shizu')ok=false;if(ty[d][a]===ty[d+1][b]&&ty[d][a]!=='osou')ok=false}));
 if(ok)return{ty,e:e.map(s=>[...s].map(q=>q.split('>').map(Number)))}}}
 const HPD=[50,65,85,105,130,150];
-// その夜の敵。1週目は町民(農具→3日目から松明→5日目から二刀)。襲撃は日が進むと続けて来る。同じ敵は続かず、最後の1体だけ少し硬い
-function foesOf(k,d){const f=(ty,h,z)=>[ty,Math.round(h),Math.round(z)];if(k==='nushi')return[NUSHI];if(k==='kyou')return[f('kubi',HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(['ren','gen']),HPD[d]*1.1,HPD[d]*.95)];
-const n=d<2?1:d<4?2:3;const L=[['nou'],['nou','tai'],['tai','nit','nou']][n-1],k0=Math.random()*L.length|0;return Array.from({length:n},(_,i)=>{const e=n>1&&i===n-1?1.15:n>1?.9:1;return f(L[(k0+i)%L.length],HPD[d]*(n>1?.72:1)*e,HPD[d]*(n>1?.62:.85)*e)})}
+// 週ごとの敵。t=日が進むと増える種類(1〜2日目、3〜4日目、5〜6日目) n=襲撃の数 e=強襲 b=7日目の主 m=霞で迷い込む、次の週の敵 h,z=体力と体勢の倍率
+const WK=[{t:[['nou'],['nou','tai'],['tai','nit','nou']],n:[1,2,3],e:'kubi',b:NUSHI,m:['ren','gen'],h:1,z:1},
+{t:[['omo'],['omo','ren'],['gen','omo','ren']],n:[2,3,4],e:'kisi',b:['ochi',1000,420],m:['mou'],h:1.45,z:1.3}],tier=d=>d<2?0:d<4?1:2;
+// その夜の敵。襲撃は続けて来る。種類が2つ以上ある日は同じ敵が続かず、最後の1体だけ少し硬い
+function foesOf(k,d){const Q=WK[run?run.wk:0],f=(ty,h,z)=>[ty,Math.round(h*Q.h),Math.round(z*Q.z)];if(k==='nushi')return[Q.b];if(k==='kyou')return[f(Q.e,HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(Q.m),HPD[d]*1.1,HPD[d]*.95)];
+const n=Q.n[tier(d)],L=Q.t[tier(d)],k0=Math.random()*L.length|0;return Array.from({length:n},(_,i)=>{const e=n>1&&i===n-1?1.15:n>1?.9:1;return f(L[(k0+i)%L.length],HPD[d]*(n>1?.72:1)*e,HPD[d]*(n>1?.62:.85)*e)})}
 const opts=()=>run.day===6?[1]:run.day===0?Object.keys(run.map.ty[0]).map(Number):run.map.e[run.day-1].filter(q=>q[0]===run.pos).map(q=>q[1]);
-function startWeek(){run={map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};toMap()}
+function startWeek(k=0){run={wk:k,map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};if(k){for(let i=0;i<5;i++){const g=pick(GK());god[g]=lv(g)+1}FORGE.pow[2]();run.cure.push(FORGE.pow[0])}toMap()}     // k=1は試す用。1週目で得るくらいの権能を持って2週目から
+// 週が明ける: 傷が癒え、呪いが解け、権能を1つ得て次の図へ
+function weekEnd(){for(const c of CURSE)while(run.cure.includes(c[0])){run.cure.splice(run.cure.indexOf(c[0]),1);c[3]()}hp=mh;scene='rest';panel('yoake')}
+const nextWeek=()=>{Object.assign(run,{wk:run.wk+1,map:makeMap(),day:0,pos:null,path:[],kind:null});toMap()};
 function toMap(){scene='map';$('msg').textContent='';msgT=0;run.sel=opts().length===1?opts()[0]:null;panel('map')}
 function enter(c){const d=run.day;let k=d===6?'nushi':run.map.ty[d][c];run.pos=c;run.path.push(c);run.kind=k;if(k==='kasu'){k=pick(['mayoi','mayoi','izumi','kin']);run.kind=k}
 if(k==='osou'||k==='kyou'||k==='nushi'||k==='mayoi'){$('panel').style.display='none';list=foesOf(k,d);no=-1;scene='fight';nextFoe();return}
 scene='rest';if(k==='izumi'){heal2(35);panel('note',['霞の中に泉があった','体力が35戻った'])}else panel(k==='shizu'?'rest':'taboo')}
-const heal2=n=>{hp=Math.min(mh,hp+n)},dayDone=()=>{run.day++;toMap()};
-function nightDone(){if(run.kind==='nushi'){scene='win';panel('win');return}heal2(8);scene='rest';if(run.kind==='kyou')panel('forge');else panel('god',GK().sort(()=>Math.random()-.5).slice(0,3))}
-const CURSE=[[...CURSE_T.moroi,()=>{buf.hurt*=1.3}],[...CURSE_T.iki,()=>{mh-=20;hp=Math.min(hp,mh)}],[...CURSE_T.seku,()=>{buf.gap*=.9}]];
+const heal2=n=>{hp=Math.min(mh,hp+n)},dayDone=()=>{if(run.day===6)return nextWeek();run.day++;toMap()};
+function nightDone(){if(run.kind==='nushi'){if(run.wk<WK.length-1)return weekEnd();scene='win';panel('win');return}heal2(8);scene='rest';if(run.kind==='kyou')panel('forge');else panel('god',GK().sort(()=>Math.random()-.5).slice(0,3))}
+const CURSE=[[...CURSE_T.moroi,()=>{buf.hurt*=1.3},()=>{buf.hurt/=1.3}],[...CURSE_T.iki,()=>{mh-=20;hp=Math.min(hp,mh)},()=>{mh+=20}],[...CURSE_T.seku,()=>{buf.gap*=.9},()=>{buf.gap/=.9}]];
 const FORGE={pow:[...FORGE_T.pow,()=>{buf.pow*=1.15}],own:[...FORGE_T.own,()=>{buf.own*=1.3}],body:[...FORGE_T.body,()=>{mh+=15;heal2(25)}]};
 function weekPanel(k,o,p,on){const next=t=>`<div class="row"><button class="go" id="ok">${t}</button></div>`;
 if(k==='map'){const X=c=>20+c*30,Y=d=>93.5-d*14.3,m=run.map,op=opts(),n=[];let l='';
 m.e.forEach((s,d)=>s.forEach(([a,b])=>{const on=run.path[d]===a&&run.path[d+1]===b,can=d===run.day-1&&a===run.pos;l+=`<line x1="${X(a)}" y1="${Y(d)}" x2="${X(b)}" y2="${Y(d+1)}" class="${on?'did':can?'can':''}"/>`}));Object.keys(m.ty[5]).forEach(a=>l+=`<line x1="${X(+a)}" y1="${Y(5)}" x2="50" y2="${Y(6)}" class="${run.day===6&&run.pos==a?'can':''}"/>`);
 const node=(d,c,ty)=>{const can=d===run.day&&op.includes(c);n.push(`<button class="nd${can?' can':''}${run.path[d]===c?' did':''}${can&&run.sel===c?' sel':''}${ty==='nushi'?' big':''}" ${can?'':'disabled'} data-c="${c}" aria-label="${d+1}日目 ${DAY_T[ty][0]}" style="left:${X(c)}%;top:${Y(d)}%;--c:${ND[ty]}"><span><img src="${EMB[ty]}" alt=""></span></button>`)};m.ty.forEach((t2,d)=>Object.entries(t2).forEach(([c,ty])=>node(d,+c,ty)));node(6,1,'nushi');
 for(let d=0;d<7;d++)n.push(`<em style="top:${Y(d)}%" class="${d===run.day?'now':''}">${'一二三四五六七'[d]}日</em>`);
-let info='<b>　</b>'+UI.mapTip;if(run.sel!==null){const ty=run.day===6?'nushi':m.ty[run.day][run.sel],c=run.day<2?1:run.day<4?2:3;const x=DAY_T[ty][1];info=`<b>${DAY_T[ty][0]}</b>${typeof x==='function'?x(c):x}`}
-p.innerHTML=`<h1>${UI.map}</h1><div class="vit"><span>体力</span><div class="ln${hp/mh<.3?' low':''}"><i style="width:${hp/mh*100}%;background:linear-gradient(#b7c9ac,#6f8a69)"></i></div><span>${Math.ceil(hp)} ／ ${mh}</span></div><div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${l}</svg>${n.join('')}</div><p class="info">${info}</p><div class="hv">${haveE()}</div>${gearE()}<div class="row"><button id="bk">${UI.quit}</button><button class="go" id="ok" ${run.sel===null?'disabled':''}>${UI.enter}</button></div>`;
+let info='<b>　</b>'+UI.mapTip;if(run.sel!==null){const ty=run.day===6?'nushi':m.ty[run.day][run.sel],c=WK[run.wk].n[tier(run.day)];const x=DAY_T[ty][1];info=`<b>${DAY_T[ty][0]}</b>${typeof x==='function'?x(c,run.wk):x}`}
+p.innerHTML=`<h1>${UI.map}<small class="wkn">${UI.wk(run.wk)}</small></h1><div class="vit"><span>体力</span><div class="ln${hp/mh<.3?' low':''}"><i style="width:${hp/mh*100}%;background:linear-gradient(#b7c9ac,#6f8a69)"></i></div><span>${Math.ceil(hp)} ／ ${mh}</span></div><div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${l}</svg>${n.join('')}</div><p class="info">${info}</p><div class="hv">${haveE()}</div>${gearE()}<div class="row"><button id="bk">${UI.quit}</button><button class="go" id="ok" ${run.sel===null?'disabled':''}>${UI.enter}</button></div>`;
 p.querySelectorAll('.nd.can').forEach(x=>x.onclick=()=>{run.sel=+x.dataset.c;const y=p.scrollTop;panel('map');p.scrollTop=y});$('ok').onclick=()=>enter(run.sel);$('bk').onclick=()=>{run=null;panel('menu')}}
+if(k==='yoake'){p.innerHTML=`<h1>${YOAKE_T[run.wk][0]}</h1><p>${YOAKE_T[run.wk][1]}</p>`+next('夜明けを待つ');$('ok').onclick=()=>panel('god',GK().sort(()=>Math.random()-.5).slice(0,3))}
 if(k==='note'){p.innerHTML=`<h1>${o[0]}</h1><p>${o[1]}</p>`+next('次の日へ');$('ok').onclick=dayDone}
 if(k==='rest'){const g=Object.keys(GOD).filter(lv);p.innerHTML=`<h1>${DAY_T.shizu[0]}</h1>`+'<p>どちらか1つ</p>'+fus([fuda('heal','休む',`体力が45戻る（今 ${Math.ceil(hp)}）`,'#b7cfa8'),...g.map(i=>gfu(i))]);on(i=>{if(i==='heal')heal2(45);else god[i]++;dayDone()})}
 if(k==='taboo'){const c=pick(CURSE),g=GK().sort(()=>Math.random()-.5).slice(0,2);p.innerHTML=`<h1>${DAY_T.kin[0]}</h1><p>権能が2段階上がる代わりに<br>呪い「<b>${c[0]}</b>」を負う。<br>${c[1]}（この週のあいだ）</p>`+fus(g.map(i=>gfu(i,2)))+'<button class="card tx1" data-id="no">触れずに去る</button>';on(i=>{if(i!=='no'){god[i]=lv(i)+2;c[2]();run.cure.push(c[0])}dayDone()})}
@@ -44,4 +51,4 @@ const have=()=>[(pk==='none'?'':WP[W].pk[pk][0]),...Object.keys(GOD).filter(lv).
 const haveE=()=>{const e=(k,s='')=>`<span><img src="${EMB[k]}" alt="">${s}</span>`;return[pk==='none'?'':e(pk,WP[W].pk[pk][0]),...Object.keys(GOD).filter(lv).map(k=>e(k,GOD[k][0]+' '+lv(k))),...run.cure.map(c=>`<span>${c}</span>`)].join('')||'権能はまだない'};
 const gearE=()=>`<div class="gear"><div>${[['kote','篭手'],['gaito','外套'],['kaza','飾り']].map(([k,n])=>`<div class="sl"><i><img src="${EMB[k]}" alt=""></i>${n}</div>`).join('')}</div><div class="bag"><div>${'<i></i>'.repeat(6)}</div><span>袋 0／6</span></div></div>`;
 // 自動操作のテスト用
-function autoPick(P){const k=P[0];if(k==='map'){enter(pick(opts()));return}if(k==='note'){dayDone();return}if(k==='god'){const i=pick(P[1]);god[i]=lv(i)+1;dayDone();return}if(k==='rest'){if(hp<65||!Object.keys(GOD).some(lv))heal2(45);else god[pick(Object.keys(GOD).filter(lv))]++;dayDone();return}if(k==='taboo'){if(Math.random()<.6){const i=pick(GK());god[i]=lv(i)+2;pick(CURSE)[2]()}dayDone();return}if(k==='forge'){FORGE[pick(Object.keys(FORGE))][2]();dayDone()}}
+function autoPick(P){const k=P[0];if(k==='yoake'){panel('god',GK().sort(()=>Math.random()-.5).slice(0,3));return}if(k==='map'){enter(pick(opts()));return}if(k==='note'){dayDone();return}if(k==='god'){const i=pick(P[1]);god[i]=lv(i)+1;dayDone();return}if(k==='rest'){if(hp<65||!Object.keys(GOD).some(lv))heal2(45);else god[pick(Object.keys(GOD).filter(lv))]++;dayDone();return}if(k==='taboo'){if(Math.random()<.6){const i=pick(GK());god[i]=lv(i)+2;const c=pick(CURSE);c[2]();run.cure.push(c[0])}dayDone();return}if(k==='forge'){FORGE[pick(Object.keys(FORGE))][2]();dayDone()}}
