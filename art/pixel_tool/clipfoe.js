@@ -1,33 +1,43 @@
-// 動きが付いた素材をそのまま流す敵(堕ちた聖騎士)。絵は enemy_clip.py。素材の時間を保ち、「当たる瞬間」だけをゲームの判定に合わせる
+// 動きが付いた素材をそのまま流す敵(堕ちた聖騎士と、騎士団の4種)。絵は enemy_clip.py。素材の時間を保ち、「当たる瞬間」だけをゲームの判定に合わせる
 // MV: 技 → [素材の動き, 始まり, 当たる瞬間, 振り抜きの終わり, 赤の時に止めて見せる姿勢, そこへ着くまでの割合]。武器はどれも画面の右(kflip=1の時)に担いでから振る
 const MV={a1:['a1',0,.72,1.04],a1r:['a1',.3,.72,1.04,.5],a2:['a2',.08,.475,.94],a3:['a3',.1,.42,.5],a3b:['a3',.5,1.02,1.4,.84,.32],s1:['s1',.08,.7,.85,.42,.26],s1b:['s1',.85,1.93,2.3],s2:['s2',.08,.665,.76],s2b:['s2',.76,.97,1.07],s2c:['s2',1.07,1.325,1.45],s2d:['s2',1.45,1.74,1.85],s2e:['s2',1.85,2.46,2.9,2.24,.92]};
 // 戻りの終わりと、武器が体の正面を通る瞬間(ここでだけ左右の構えを入れ替える)
 const MR={a1:[2.5,2.14],a2:[2.1,1.74],a3:[3.42,3.05],s1:[3.9,2.94],s2:[4.5,3.72]};
-const O={};
+// 敵ごとの表: mv=技 rc=振り終えてからの戻り(技ごと。無ければ mr=素材の続きをそのまま流す) up=斬り返しの予備動作 pick=技の名前が決まっていない攻撃で何撃目に何を使うか z=[立ち位置, 遠すぎ, 近すぎ, 踏み込みの限度] adv=1撃で進む量
+// 赤とフェイントは mv の5番目の姿勢で止めて見せ、振り下ろしは素材の速さのまま
+const CA=['c',-.06,.735,.86,.5,.55],CB=['c',.86,1.185,1.3,1.06,.6],CC=['c',1.3,1.58,1.75,1.45,.6],CD=['d',-.04,.335,.5,.24,.6],KZ=[-2.9,-3.3,-2.35,-2.1];
+const CF={ochi:{mv:MV,mr:MR,up:'a1',z:[-3.3,-3.7,-2.75,-2.2],adv:9},
+omo:{mv:{a1:MV.a1,a1r:MV.a1r,a2:['a2',.08,.475,.94,.28,.6]},mr:MR,up:'a1',z:KZ,adv:.5,pick:(i,h)=>i?'a2':h?'a1r':'a1'},
+ren:{mv:{A:CA,B:CB,C:CC,D:CD},rc:{A:['ar',0,.92],B:['br',0,.92]},mr:{c:[2.57,9],d:[1.77,9]},up:'A',z:KZ,adv:.3,pick:i=>'ABCD'[i%4]},
+gen:{mv:{A:CA,B:CB,C:CC,D:CD},rc:{A:['ar',0,.92],B:['br',0,.92]},mr:{c:[2.57,9],d:[1.77,9]},up:'A',z:KZ,adv:.3,pick:(i,h)=>i?'BC'[(i-1)%2]:h?'A':'D'},
+kisi:{mv:{A:['h',-.2,.505,.65,.34,.55],B:['h',.65,1.165,1.27,1,.6],C:['h',1.27,1.81,1.95,1.7,.6],D:['h',1.95,2.635,2.75,2.47,.6]},rc:{A:['h1r',0,.62],B:['h2r',0,.62],C:['h3r',0,.62]},mr:{h:[4.07,9]},up:'A',z:KZ,adv:.4,pick:(i,h)=>h&&i>1?'D':'ABCD'[i%4]}};
+const O={};let Z_=CF.ochi;
 TY.ochi={name:'堕ちた聖騎士',spr:'ochi',c:'#2c3350',s:1.3,n:[2,5],d:[1.4],f:[.7],dm:22,ma:[1.4,2.1],bk:.75,el:1,     // bk: 斬り終えた後、歩いて間合いを取り直す時間
 pat:[[['w',1.5,1,'a1'],['w',.72,1,'a2'],['w',.8,1,'a3'],['w',.55,1,'a3b']],[['r',1.5,1,'a1r'],['w',.78,1,'a2']],[['w',1.4,1,'a1'],['w',.7,1,'a2'],['w',.75,1,'a3'],['r',.95,1,'a3b']]],
 pat2:[[['w',1.3,1,'s2'],['w',.42,1,'s2b'],['w',.46,1,'s2c'],['w',.52,1,'s2d'],['r',1,1,'s2e']],[['w',1.3,1,'s1'],['w',1.35,1,'s1b']],[['r',1.4,1,'s1'],['w',1.25,1,'s1b']],[['w',1.3,1,'s2'],['w',.42,1,'s2b'],['w',.46,1,'s2c'],['w',.52,1,'s2d'],['w',.9,1,'s2e']]],
 side(){if(O.foe!==foe||O.mode==='mv'){O.nf=Math.random()<.5?-1:1;if(O.foe!==foe)kflip=O.nf}else O.nf=kflip;return-O.nf}};
 const ca=(n,u)=>{const L=FOE.sq[n];let i=0;while(i<L.length-1&&L[i+1][0]<=u+1e-3)i++;return L[i]},cz=(n,u)=>{const L=FOE.sq[n];let i=0;while(i<L.length-2&&L[i+1][0]<=u)i++;const a=L[i],b=L[i+1];return a[2]+(b[2]-a[2])*clamp((u-a[0])/(b[0]-a[0]),0,1)};
-function clipFoe(dt,lf){const set=s=>{if(kst!==s){kst=s;kt=0}},ph=foe.ph>0,idle=ph?'low':'idle';
-if(O.foe!==foe){Object.assign(O,{foe,mode:'idle',ch:null,i:-1,mv:null,pv:null,hit:0,f:-1,rise:0,tr:[]});kflip=O.nf||1;Object.assign(KP,{foe,x:0,z:-3.3,o:0,w:null,rest:.5})}
-if(O.ch!==chain||O.i!==(chain&&chain.i)){if(O.mode==='mv'&&O.mv)O.pv={m:O.mv,t:O.hit};O.ch=chain;O.i=chain?chain.i:-1;const q=chain&&chain.pt&&chain.pt[chain.i];O.mv=q?q[3]:chain&&chain.free?'a1':null;O.z0=KP.z}
-let n=null,u=0,idx=null;const hitF=i=>{set('hit');O.mode='hit';O.pv=null;idx=FOE.sq.hit[clamp(Math.floor(i),0,7)][1];if(Math.floor(i)<3&&O.f!==idx){KP.z=Math.max(Math.min(-3.3,KP.z),KP.z-.17);puff(4,.8)}};
+function clipFoe(dt,lf){const Y=Z_=CF[T().spr],MV=Y.mv,MR=Y.mr,[z0,zf,zn,zc]=Y.z,adv=()=>Math.max(O.z0,Math.min(zc,O.z0+Y.adv)),set=s=>{if(kst!==s){kst=s;kt=0}},ph=foe.ph>0,idle=ph?'low':'idle';
+if(O.foe!==foe){Object.assign(O,{foe,mode:'idle',ch:null,i:-1,mv:null,pv:null,hit:0,f:-1,rise:0,tr:[]});kflip=O.nf||1;if(Y.pick)kflip=Math.random()<.5?-1:1;Object.assign(KP,{foe,x:0,z:z0,o:0,w:null,rest:.5})}
+if(O.ch!==chain||O.i!==(chain&&chain.i)){if(O.mode==='mv'&&O.mv)O.pv={m:O.mv,t:O.hit};O.ch=chain;O.i=chain?chain.i:-1;const q=chain&&chain.pt&&chain.pt[chain.i];O.mv=chain&&chain.free?Y.up:Y.pick?chain&&Y.pick(chain.i,chain.red||chain.feint):q?q[3]:null;O.z0=KP.z}
+let n=null,u=0,idx=null;const hitF=i=>{set('hit');O.mode='hit';O.pv=null;idx=FOE.sq.hit[clamp(Math.floor(i),0,7)][1];if(Math.floor(i)<3&&O.f!==idx){KP.z=Math.max(Math.min(z0,KP.z),KP.z-.17);puff(4,.8)}};
 if(dead||scene==='win'||fin&&fin.s===2&&ehp<=0){set('death');O.mode='down';idx=ca('death',1.2+kt*.95)[1]}
 else if(knee||fin){set('kneel');O.mode='down';O.pv=null;O.rise=.55;idx=FOE.sq.kneel[Math.min(5,Math.floor(kt/.06))][1]}
 else if(O.rise>0){set('rise');O.rise-=dt;idx=FOE.sq.kneel[clamp(Math.floor(O.rise/.55*6),0,5)][1];O.mode='down';if(O.rise<=0&&ph)O.lo=1.02}
 else if(t<stun)hitF(kt/.07);
 else if(op){const l=op.t0+op.D-t,a=t-op.t0;if(O.ops!==op){O.ops=op;if(Math.random()<.5)kflip=-kflip;O.nf=kflip;O.cn=rn;O.ct=t}if(O.cn!==rn){O.cn=rn;O.ct=t}
-if(op.sh||W==='ken'&&ch!==null&&rn)hitF(t-O.ct<.07?1+rn%2:3);else if(l<.62){n='a1';u=.72-l;set('raise')}else hitF(a<.5?a/.07:Math.min(7,4+(a-.5)/.14));if(n)O.mode='mv',O.mv='a1',O.hit=op.t0+op.D}
-else{const M=O.mv&&MV[O.mv],on=lf<9&&M;let Ts=1e9;if(on){O.hit=chain.hit;const red=chain.red&&M[4],H=red?M[4]:M[2],tail=M[2]-H,p=O.pv&&chain.i>0?O.pv:null,P=p&&MV[p.m],l0=p?P[3]-P[2]:0,len=l0+H-M[1];
+if(op.sh||W==='ken'&&ch!==null&&rn)hitF(t-O.ct<.07?1+rn%2:3);else if(l<.62){n=MV[Y.up][0];u=MV[Y.up][2]-l;set('raise')}else hitF(a<.5?a/.07:Math.min(7,4+(a-.5)/.14));if(n)O.mode='mv',O.mv=Y.up,O.hit=op.t0+op.D}
+else{const M=O.mv&&MV[O.mv],on=lf<9&&M;let Ts=1e9;if(on){O.hit=chain.hit;const p=O.pv&&chain.i>0?O.pv:null,P=p&&MV[p.m],l0=p?P[3]-P[2]:0,red=(chain.red||chain.feint||Y.pick&&p&&(l0+M[2]-M[1])/(chain.hit-p.t)<.8)&&M[4],H=red?M[4]:M[2],tail=M[2]-H,len=l0+H-M[1];     // 間が長い時は、間延びさせずに構えで止めてから素材の速さで振る
+
 Ts=p?p.t:chain.hit-(red&&M[5]?chain.dur+.12:Math.min(chain.dur+.15,red?len+tail+.4:len/.85));
 if(t>=Ts){let x;if(red){const B=Math.max(.1,chain.hit-Ts-tail);x=Math.min(len,(t-Ts)*Math.max(1,len/(B*(M[5]||.62))));if(lf<tail)x=len+tail-lf}else x=(t-Ts)*len/Math.max(.1,chain.hit-Ts);x=Math.min(x,len+tail+(lf<0?-lf:0));
-if(x<l0){n=P[0];u=P[2]+x}else{n=M[0];u=M[1]+x-l0;if(M===MV.a1r&&u<.35)u=.1}set(chain.red?'red':'up');if(!p){O.pv=null;if(kflip!==O.nf)kflip=O.nf}O.mode='mv';const a=cz(M[0],M[1]),b=cz(M[0],M[2]);if(n===M[0]&&u>=M[1]&&b-a>.05)KP.z=O.z0+(Math.max(O.z0,-2.2)-O.z0)*clamp((cz(n,u)-a)/(b-a),0,1)}}
-if(!n&&O.pv){const P=MV[O.pv.m],[E_,X]=MR[P[0]],a=t-O.pv.t,e=P[3]-P[2];if(a<e)u=P[2]+a;else{const r=clamp((E_-P[3])/Math.max(.2,Ts-O.pv.t-e-.68),1.35,4);u=P[3]+(a-e)*r}set('rec');if(u>=X&&kflip!==O.nf)kflip=O.nf;if(u>=E_){O.pv=null;O.mode='idle'}else n=P[0]}
+if(x<l0){n=P[0];u=P[2]+x}else{n=M[0];u=M[1]+x-l0;if(O.mv==='a1r'&&u<.35)u=.1}set(chain.red?'red':'up');if(!p){O.pv=null;if(!Y.pick&&kflip!==O.nf)kflip=O.nf}O.mode='mv';const a=cz(M[0],M[1]),b=cz(M[0],M[2]);if(n===M[0]&&u>=M[1]&&b-a>.05)KP.z=O.z0+(adv()-O.z0)*clamp((cz(n,u)-a)/(b-a),0,1)}}
+if(!n&&O.pv&&Y.rc&&Y.rc[O.pv.m]&&t-O.pv.t>=MV[O.pv.m][3]-MV[O.pv.m][2]){const P=MV[O.pv.m],C=Y.rc[O.pv.m],a=t-O.pv.t-P[3]+P[2];u=C[1]+a*clamp((C[2]-C[1])/Math.max(.2,Ts-t+a-.1),1,2.5);set('rec');if(u>=C[2]){O.pv=null;O.mode='idle'}else n=C[0]}
+if(!n&&O.pv){const P=MV[O.pv.m],[E_,X]=MR[P[0]],a=t-O.pv.t,e=P[3]-P[2];if(a<e)u=P[2]+a;else{const r=clamp((E_-P[3])/Math.max(.2,Ts-O.pv.t-e-.68),1.35,4);u=P[3]+(a-e)*r}set('rec');if(!Y.pick&&u>=X&&kflip!==O.nf)kflip=O.nf;if(u>=E_){O.pv=null;O.mode='idle'}else n=P[0]}
 if(!n&&O.lo>0){O.lo-=dt;u=3.9-O.lo/1.02*1.5;n='s1';set('rec');O.mode='idle'}     // 本気になった直後、低い構えへ入る
-if(!n){set('idle');O.mode='idle';const A_=ph?{fwd:'fwd2',back:'back2',side:'side2'}:{fwd:'fwd',back:'back'},room=Ts-t;
-if(!KP.w){KP.rest-=dt;if(room>.5){const w=KP.z<-3.7?'fwd':KP.z>-2.75?'back':KP.rest<=0&&room>1&&A_.side?'side':null;if(w){KP.w=w;KP.i=0;KP.c=0;KP.d=KP.x>.1?-1:KP.x<-.1?1:Math.random()<.5?-1:1}}}
-if(KP.w){const k=A_[KP.w];if(!k)KP.w=null;else{const Q=FOE.a[k],L=Q.length,R=FOE.m[k],bk=KP.w==='side'&&KP.d!==kflip,s=bk?-1:1,f=i=>((s*i)%L+L)%L;KP.c+=dt*9.5;while(KP.c>=1&&KP.w){KP.c--;const q=R[bk?f(KP.i):f(KP.i+1)];KP.i++;KP.x+=q[0]*s*kflip;KP.z+=q[1]*s;if(KP.i%4===0){puff(3,.5);if(KP.w==='side'||KP.w==='fwd'&&KP.z>-3.7||KP.w==='back'&&KP.z<-2.75){KP.w=null;KP.rest=.5+Math.random()*.7}}}if(KP.w)idx=Q[f(KP.i)]}}
+if(!n){set('idle');O.mode='idle';const A_=ph?{fwd:'fwd2',back:'back2',side:'side2'}:{fwd:'fwd',back:'back',side:FOE.a.side&&'side'},room=Ts-t;
+if(!KP.w){KP.rest-=dt;if(room>.5){const w=KP.z<zf?'fwd':KP.z>zn?'back':KP.rest<=0&&room>1&&A_.side?'side':null;if(w){KP.w=w;KP.i=0;KP.c=0;KP.d=KP.x>.1?-1:KP.x<-.1?1:Math.random()<.5?-1:1}}}
+if(KP.w){const k=A_[KP.w];if(!k)KP.w=null;else{const Q=FOE.a[k],L=Q.length,R=FOE.m[k],bk=KP.w==='side'&&KP.d!==kflip,s=bk?-1:1,f=i=>((s*i)%L+L)%L;KP.c+=dt*9.5;while(KP.c>=1&&KP.w){KP.c--;const q=R[bk?f(KP.i):f(KP.i+1)];KP.i++;KP.x+=q[0]*s*kflip;KP.z+=q[1]*s;if(Y.pick&&KP.z>zc+.08)KP.z=zc+.08;if(KP.i%4===0){puff(3,.5);if(KP.w==='side'||KP.w==='fwd'&&KP.z>zf||KP.w==='back'&&KP.z<zn){KP.w=null;KP.rest=.5+Math.random()*.7}}}if(KP.w)idx=Q[f(KP.i)]}}
 if(idx===null)idx=FOE.a[idle][Math.floor(TT*1.9%6)]}}
 if(n){KP.w=null;idx=ca(n,u)[1]}O.face=!n;O.n=n;O.u=u;
 if(O.f!==idx){const pr=O.f;O.f=idx;if(n){KP.x+=(.02-KP.x)*.4;const M=MV[O.mv],c=M&&n===M[0]&&u>M[2]-.13&&u<M[2]+.09;if(c){if(pr>=0)O.tr.push([pr,idx,0,kst==='red']);if(u>=M[2]-.02&&O.pf!==O.hit){O.pf=O.hit;puff(10,1.3)}}}if(kst==='death'&&kt>.25&&kt<.4)puff(12,1.3)}

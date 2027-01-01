@@ -1,4 +1,4 @@
-"""動きが付いた素材をそのまま使う敵(ochi 堕ちた聖騎士)。姿勢は1つも作らず、素材の時刻を選ぶだけ。 CG=購入素材の場所
+"""動きが付いた素材をそのまま使う敵(ochi 堕ちた聖騎士 / 騎士団 omo重装 ren連撃 gen幻惑 kisi精鋭)。姿勢は1つも作らず、素材の時刻を選ぶだけ。 CG=購入素材の場所 騎士団は UAL2= と KN=Knight.glb も
 python3 enemy_clip.py list 注文.json 敵.glb 姿勢.json ochi → glb_shot.js → python3 enemy_clip.py pack 絵 出力名 ochi
 出力の sq: 動き→[[素材の秒, コマ, 前へ進んだ量], ...]  当たる瞬間の秒は week.js の MV に書く"""
 import sys,os,json,glob
@@ -16,25 +16,51 @@ SQ=dict(
  kneel=('Die',A('.1 .35 .6 .85 1 1.1')),death=('Die',A('1.2 1.3 1.4 1.5 1.6 1.7 1.85 2.1')),
  fwd=('Walk',[i*1.1333/8 for i in range(8)]),
  fwd2=('Sp_Walk_F',[i*1.1333/8 for i in range(8)]),back2=('SP_Walk_B',[i*1.1333/8 for i in range(8)]),side2=('SP_Walk_BL',[i*1.1333/8 for i in range(8)]))
-WK=('fwd','fwd2','back2','side2')
-if os.environ.get('TRY'):SQ={k:(c,[t[int(i)] for i in np.linspace(0,len(t)-1,min(len(t),5))]) for k,(c,t) in SQ.items()}
-key=lambda c,t:f'{c}|{round(t,3):g}'
+# 騎士団: [コマの時刻, 'U:動き|秒'(記号は knight_motion.py)]。bl()=別の動きへ移る間のつなぎ。時刻は clipfoe.js の CF と合わせる
+def cl(n,t,o=0):return [[round(x+o,3),f'{n}|{x:g}'] for x in (A(t) if isinstance(t,str) else t)]
+def bl(a,b,t):t=A(t);m=len(t)+1;return [[x,f'{a}>{b}>{(lambda u:u*u*(3-2*u))((i+1)/m):.3f}'] for i,x in enumerate(t)]
+if KIND in('omo','ren','gen','kisi'):
+    G,U_,NN='G:','U:Sword_','N:';C,D_,HV=U_+'Regular_Combo',U_+'Dash',U_+'Heavy_Combo';lp=lambda n,d,m=8,o=0:cl(n,[round(o+i*d/m,4) for i in range(m)])
+    com=dict(hit=cl(G+'Hit_L','.06 .14 .24 .36 .55 .8 1.05 1.3'),kneel=cl(G+'Die','.1 .35 .6 .85 1 1.1'),death=cl(G+'Die','1.2 1.3 1.4 1.5 1.6 1.7 1.85 2.1'))
+    wk=dict(fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333),side=lp(NN+'km_walk_left',1.0667,8,1.6))
+    if KIND=='omo':SQ=dict(com,**{k:cl(G+SQ[k][0],SQ[k][1]) for k in('idle','a1','a2','fwd')})
+    else:
+        I0={'ren':NN+'km_idle_combat|0','gen':U_+'Block|0.3','kisi':G+'Sp_Idle|0'}[KIND]
+        c=bl(I0,C+'|0.2','-.06 .02 .1')+cl(C,'.2 .23 .27 .31 .36 .43 .5 .57 .63 .67 .7 .72 .735 .75 .77 .8 .86 .95 1.03 1.08 1.12 1.15 1.18 1.21 1.25 1.3 1.38 1.45 1.49 1.52 1.55 1.58 1.61 1.65 1.7 1.75 1.95 2.05 2.15 2.25')+bl(C+'|2.25',I0,'2.33 2.41 2.49')+[[2.57,I0]]
+        fr=C+'|1.75' if KIND=='ren' else I0;d=bl(fr,D_+'|0.2','-.04 .04 .12')+cl(D_,'.2 .23 .26 .285 .305 .32 .335 .35 .37 .41 .5 .8 1.15 1.25 1.35 1.45')+bl(D_+'|1.45',I0,'1.53 1.61 1.69')+[[1.77,I0]]
+        ar=cl(U_+'Regular_A_Rec','.05 .15 .25 .35 .45 .6')+bl(U_+'Regular_A_Rec|0.6',I0,'.68 .76 .84')+[[.92,I0]];br=cl(U_+'Regular_B_Rec','.05 .15 .25 .35 .45 .6')+bl(U_+'Regular_B_Rec|0.6',I0,'.68 .76 .84')+[[.92,I0]]
+        if KIND=='ren':SQ=dict(com,idle=cl(NN+'km_idle_combat','0 .4 .8 1.2 1.6 2'),c=c,d=d,ar=ar,br=br,**wk)
+        if KIND=='gen':SQ=dict(com,idle=cl(U_+'Block','.3 .4 .5 .6 .5 .4'),c=c,d=d,ar=ar,br=br,**wk)
+        if KIND=='kisi':
+            h=bl(I0,HV+'|0.1','-.2 -.1 0')+cl(HV,'.1 .17 .23 .3 .36 .4 .44 .47 .49 .505 .52 .54 .58 .65 .75 .82 .88 .95 1 1.05 1.09 1.12 1.145 1.165 1.19 1.22 1.27 1.35 1.5 1.65 1.72 1.76 1.785 1.81 1.83 1.86 1.9 1.95 2.05 2.2 2.3 2.37 2.47 2.54 2.57 2.6 2.635 2.66 2.75 2.9 3.1 3.3 3.45 3.6 3.75')+bl(HV+'|3.75',I0,'3.83 3.91 3.99')+[[4.07,I0]]
+            re=lambda t:[[0,f'{HV}|{t}']]+bl(f'{HV}|{t}',I0,'.12 .22 .32 .42 .52')+[[.62,I0]]
+            w=lambda n:[[x,G+n+f'|{x:g}'] for x in[round(i*1.1333/8,4) for i in range(8)]];SQ=dict(com,idle=cl(G+'Sp_Idle','0 .5 1 1.5 2 2.5'),h=h,h1r=re(.65),h2r=re(1.27),h3r=re(1.95),fwd=w('Sp_Walk_F'),back=w('SP_Walk_B'),side=w('SP_Walk_BL'))
+else:SQ={k:(c,T) for k,(c,T) in SQ.items()}
+WK=('fwd','fwd2','back2','side2','side','back')
+if isinstance(next(iter(SQ.values())),tuple):SQ={k:[[t,f'{c}|{round(t,3):g}'] for t in T] for k,(c,T) in SQ.items()}
 if sys.argv[1]=='list':
-    from foe_motion import Mover
-    cg=os.environ['CG'];m=Mover(sys.argv[3],glob.glob(cg+'/**/CombatGirl_GreatSword.fbx',recursive=True)[0],cg+'/**/GS_{}.fbx');B={};L=[]
-    for k,(c,T) in SQ.items():
-        for i,t in enumerate(T):x=m.at(c,t);x['o']=[x['hip'][0],x['hip'][2]];B[key(c,t)]=x;L.append([f'{k}_{i}',c,round(t,3)])
-    json.dump(B,open(sys.argv[4],'w'));json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],'skin':sys.argv[3],'bake':sys.argv[4],'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))
+    kn=KIND!='ochi';B={};L=[]
+    if kn:
+        from knight_motion import Knight;m=Knight(sys.argv[3]);at=m.key
+    else:
+        from foe_motion import Mover;cg=os.environ['CG'];m=Mover(sys.argv[3],glob.glob(cg+'/**/CombatGirl_GreatSword.fbx',recursive=True)[0],cg+'/**/GS_{}.fbx')
+        def at(q):c,t=q.split('|');x=m.at(c,float(t));x['o']=[x['hip'][0],x['hip'][2]];return x
+    for k,T in SQ.items():
+        for i,(t,q) in enumerate(T):
+            if q not in B:B[q]=at(q)
+            L.append([f'{k}_{i}',*((q,0) if kn else (q.split('|')[0],round(t,3)))])
+    if kn:B={q+'|0':x for q,x in B.items()}
+    json.dump(B,open(sys.argv[4],'w'));json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],**({'kn':1} if kn else {'skin':sys.argv[3]}),'bake':sys.argv[4],'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))
 else:
     from multiprocessing import Pool
-    D,O,Q=sys.argv[2:5];COL=16;I=json.load(open(D+'/info.json'));B=json.load(open(Q));nm=[f'{k}_{i}' for k,(c,T) in SQ.items() for i in range(len(T))]
+    D,O,Q=sys.argv[2:5];COL=16;I=json.load(open(D+'/info.json'));B=json.load(open(Q));nm=[f'{k}_{i}' for k,T in SQ.items() for i in range(len(T))]
     def g(x):return paint(D,x)
     with Pool(4) as P:im=P.map(g,nm,8)
     W=Image.new('RGBA',(N*COL,N*-(-len(nm)//COL)));[W.paste(x,(i%COL*N,i//COL*N)) for i,x in enumerate(im)];ix={n:i for i,n in enumerate(nm)}
     edge=[n for n,x in zip(nm,im) if (lambda a:a[0].any() or a[:,0].any() or a[:,-1].any() or a[-1].any())(np.array(x)[...,3]>0)];print('端で切れたコマ',edge)
     a=np.array(W);m=a[...,3]>127;pal=Image.fromarray(a[...,:3]).quantize(47,method=2,dither=0);r=np.array(pal);r[~m]=47;o=Image.fromarray(r,'P');pp=pal.getpalette()[:141];o.putpalette(pp+[0]*(768-len(pp)));o.save(O+'.png',transparency=47,optimize=True)
-    sq={k:[[round(t,3),ix[f'{k}_{i}'],round(B[key(c,t)]['o'][1],3)] for i,t in enumerate(T)] for k,(c,T) in SQ.items()};mv={};fr={k:[q[1] for q in v] for k,v in sq.items()};fr['back']=fr['fwd'][::-1]
-    for k in(*WK,'back'):     # 着いている足が動かないように、体の方を進める(foot lock)
+    sq={k:[[round(t,3),ix[f'{k}_{i}'],round(B[q if q in B else q+'|0']['o'][1],3)] for i,(t,q) in enumerate(T)] for k,T in SQ.items()};mv={};fr={k:[q[1] for q in v] for k,v in sq.items()};fr.setdefault('back',fr['fwd'][::-1])
+    for k in WK:     # 着いている足が動かないように、体の方を進める(foot lock)
         if k not in fr or fr[k][0] is None:continue
         f=[I[nm[i]]['ft'] for i in fr[k]];R=[]
         for i in range(len(f)):a,b=f[i-1],f[i];j=2 if a[3]+b[3]<a[6]+b[6] else 5;R.append([round(((a[j]-a[0])-(b[j]-b[0]))*1.5,3),round(((a[j+2]-a[1])-(b[j+2]-b[1]))*1.5,3),j//5])
