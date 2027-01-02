@@ -8,6 +8,7 @@ let thN=0;function thunder(n){if(bgN!=='hiroma'){thN=0;return}bgLoad('kaminari')
 const bgVox=()=>bgmMode===2||bgmMode===0&&foe&&foe.ph>0;
 function bgmTick(){if(!ac||ac.state!=='running')return;const n=ac.currentTime;if(!bgG){bgG=ac.createGain();bgG.gain.value=1.15;bgF=ac.createBiquadFilter();bgF.type='lowpass';bgF.frequency.value=16000;bgF.Q.value=.3;bgD=ac.createGain();bgF.connect(bgD);bgD.connect(bgG);bgG.connect(ac.destination)}
 bgF.frequency.setTargetAtTime(scene==='fight'&&(fin&&fin.s<2||knee||jdQ())?jdQ()?480:650:16000,n,fin&&fin.s===2||jdC?.03:.12);
+{const r=jdQ()?.6:1;for(const s of[bgO&&bgO.s,bgO&&bgO.s2,amR&&amR.s])if(s)s.playbackRate.setTargetAtTime(r,n,r<1?.03:.06)}     // ジャスト回避のスロー中は、曲と雨も遅く低くなる
 thunder(n);amSndOff(n);amSndTick(n);const k=bgWant(),kv_=k&&BGM[k+'V']?k+'V':null;if(k===bgN){if(bgO&&bgO.v){const w=bgVox();if(w&&!bgO.on&&!bgmMode){bgPos[k]=54-BGM[k].o;bgN='';bgPlay(k,kv_,n,1);return}bgO.on=w;bgO.v.gain.setTargetAtTime(w?1:0,n,.15)}return}
 if(k){bgLoad(k);if(!bgB[k].duration)return;if(kv_){bgLoad(kv_);if(!bgB[kv_].duration)return}}bgPlay(k,kv_,n,0)}
 function bgPlay(k,kv_,n,jump){

@@ -60,12 +60,13 @@ function mark(n){const a=seals;seals=Math.min(capS(),seals+n);if(seals>a){fx.pus
 // ジャスト回避のごほうび: 敵が空振りした0.5秒の間に、タップで一発。白をかわした時は体勢を削らない(早く倒せるのはパリィの役)
 const POKE=.5;let poke=0,pokeR=false;
 // 殴れる間の合図: 敵と背景の色が抜けてスロー(主人公と赤い攻撃の色は残す)。白黒=タップで一発、青い暗転=長押しで反撃。同じ連撃の2回目からは短く。受付そのもの(ゲーム内0.5秒)は変えない
-let jdS=1,jdC=0;const jdQ=()=>t<poke&&live()&&!op&&!knee?clamp((poke-t)/.06):0,jdRate=()=>1-(1-jdS)*jdQ();
-function jdTick(dt){const q=jdQ();jdC+=(q-jdC)*Math.min(1,dt*(q>jdC?45:stun>t?40:14));if(jdC<.01&&!q)jdC=0}
+// かわした瞬間がいちばん遅く、0.25秒かけて少し戻る。敵・雨・灯り・粒・曲まで、世界ごと遅くする
+let jdS=1,jdC=0,jdA=0;const jdQ=()=>t<poke&&live()&&!op&&!knee?clamp((poke-t)/.06):0,jdRate=()=>{const u=clamp(jdA/.25);return 1-(1-jdS*(.3+.7*u*u))*jdQ()};
+function jdTick(dt){const q=jdQ();jdA+=dt;jdC+=(q-jdC)*Math.min(1,dt*(q>jdC?45:stun>t?40:14));if(jdC<.01&&!q)jdC=0}
 function jab(){poke=0;down=null;W==='juu'?go('parryB',.1):go(W==='ken'?'jab':W==='tate'?'strikeS':'strike');wob(2);stun=t+.25;stop=.08;shake=.08;zoom=.6;if(W==='ken'){kup(false);fx.push({k:'hitk',t:0,d:.16,h:KH[SQ[0]],s:1,nw:1})}else burst(16,'#fff');se(W==='ken'||W==='juu'?'punch':'slash')||beep(520,.14,'sawtooth',.18);say('一発!',.4);harm(9*buf.pow,{cu:1,fin:!pokeR})}
 const RW=.16;     // 赤の受付(前後の秒)。左右はどちらへ振ってもよい代わりに、白の回避(.24)より短い: 色を見ずに全部スワイプすると当たる
 function dodge(dir){if(!live()||op||knee||t<lock&&!soft)return;const soft0=soft;soft=null;lock=0;const d=soft0==='hold'?hold0:Math.abs(t-chain.hit);
-if(d<(chain.red?RW:.24)){const p=d<.09;side=dir*(W==='ken'?dir>0?.35:.12:1.1);go(dir>0?'dodgeR':'dodgeL');stat.dodge++;say(p?'JUST回避!':'回避');se(p?'dodgeJ':'dodge')||beep(700,.25,'triangle',.2);zoom=(p?1:.4)*(W==='ken'?.5:1);stop=p?.1:.05;if(W==='kama')mark(1);const red=chain.red;if(red&&p){bolt();if(ehp<=0||gauge(15))return}done();if(p&&!op&&!knee&&isFinite(chain.hit)){chain.hit+=POKE;poke=t+POKE;pokeR=red;jdS=chain.jd?.8:.4;chain.jd=1;say('JUST回避! 今だ',.5)}}else{lock=t+.35;if(chain.red&&chain.hit-t>0&&chain.hit-t<.5)say('早い!',.4);beep(250,.1,'sine')}}
+if(d<(chain.red?RW:.24)){const p=d<.09;side=dir*(W==='ken'?dir>0?.35:.12:1.1);go(dir>0?'dodgeR':'dodgeL');stat.dodge++;say(p?'JUST回避!':'回避');se(p?'dodgeJ':'dodge')||beep(700,.25,'triangle',.2);zoom=(p?1:.4)*(W==='ken'?.5:1);stop=p?.1:.05;if(W==='kama')mark(1);const red=chain.red;if(red&&p){bolt();if(ehp<=0||gauge(15))return}done();if(p&&!op&&!knee&&isFinite(chain.hit)){chain.hit+=POKE;poke=t+POKE;pokeR=red;jdS=chain.jd?.8:.4;chain.jd=1;jdA=0;stop=0;slo=0;say('JUST回避! 今だ',.5)}}else{lock=t+.35;if(chain.red&&chain.hit-t>0&&chain.hit-t<.5)say('早い!',.4);beep(250,.1,'sine')}}
 // 反撃: 勝ち負けは離した瞬間に決まる
 function release(){if(ch===null)return;const h=t-ch;let bst=false;if(knee){finish(h>=FULL);return}if(!op){ch=null;return}
 if(W==='juu'){volley();return}
@@ -299,7 +300,7 @@ const q=[...Object.keys(GOD).filter(lv).map(k=>GOD[k][0]+lv(k))].join('　');if(
 if(knee){$('msg').textContent='';msgT=0}}
 let lastN=performance.now();
 for(const k in FOE_N)TY[k].name=FOE_N[k];
-function frame(now){if(!window.__stopLoop)requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastN)/1000);lastN=now;if(hw&&!window.__stopLoop)return;seCut();rd=dt;TT+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}$('fl').style.opacity=Math.max(0,$('fl').style.opacity-dt*4);
+function frame(now){if(!window.__stopLoop)requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastN)/1000);lastN=now;if(hw&&!window.__stopLoop)return;seCut();const wr=stop>0?1:jdRate();rd=dt*wr;TT+=dt*wr;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}$('fl').style.opacity=Math.max(0,$('fl').style.opacity-dt*4);
 const real=dt;if(stop>0){stop-=dt;dt=0}else if(slo>0){slo-=real;dt*=.3}else if(t<poke)dt*=jdRate();if(CF_())dt=0;if(dt)step(dt);opTick(real);jdTick(real);
 el+=(cur.startsWith('strike')||cur==='land'||cur.startsWith('hiji')||W==='ken'&&(cur.startsWith('dodge')||cur.startsWith('parry')))&&el<.10?real:dt;if(W==='katana'&&cur==='strike'&&el>=.545&&!noto){noto=1;se('noto')}else if(cur!=='strike'||el<.5)noto=0;motes.forEach((m,i)=>{m.position.y=(m.position.y+dt*(.15+i%5*.04))%5});side*=Math.exp(-dt*5);enemy(dt);if(ch!==null)shake=Math.max(shake,Math.min(1,(t-ch)/FULL)*.03);
 sparks.forEach(s=>{s.m.position.addScaledVector(s.v,dt);s.life-=dt;if(s.life<=0)S.remove(s.m)});for(let i=sparks.length;i--;)if(sparks[i].life<=0){sparks[i].m.geometry.dispose();sparks[i].m.material.dispose();sparks.splice(i,1)}
