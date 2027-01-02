@@ -1,0 +1,18 @@
+// 立体の軌跡: 敵を回り込む帯を、ゲームと同じカメラで床からの高さに置く。模様を流し、尾から欠けて消える
+let tv=1,TR=null;const trTex=()=>{if(TR||!vI.complete||!vI.width)return TR;const[o,w,h,n]=VFX.m.R,k=document.createElement('canvas');k.width=w*n;k.height=h;const q=k.getContext('2d');q.drawImage(vI,o,0,w*n,h,0,0,w*n,h);const d=q.getImageData(0,0,w*n,h).data;TR=Array.from({length:n},(_,i)=>{const a=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)a[y*w+x]=d[(y*w*n+i*w+x)*4];return a});return TR};
+const trS=(i,u,v)=>TR[i][(((v*64)|0)&63)*192+((((u*192)|0)%192+192)%192)]/255;
+const TP={kama:[[38,16,79],[90,43,192],[154,108,255],[216,194,255],[255,255,255]],taiken:[[107,50,8],[208,106,18],[255,166,43],[255,217,106],[255,251,230]],katana:[[91,35,80],[192,79,140],[255,143,187],[255,208,226],[255,255,255]]};
+// 刃が通った面: 敵の体(中心c)のまわりを、U・V の2方向で張った楕円に沿って a0→a1 へ回る。外側の縁が刃先
+const TC=document.createElement('canvas');let TG=null,TI=null;
+function trail3(half,c,U,V,R,a0,a1,W,head,tail,P,a,b,T){if(head-tail<.015)return;const D=TI.data,at=(u,r)=>{const g=a0+(a1-a0)*u,x=Math.cos(g)*r,y=Math.sin(g)*r,p=pr3(c[0]+U[0]*x+V[0]*y,c[1]+U[1]*x+V[1]*y,c[2]+U[2]*x+V[2]*y);return[p[0]*rw,(1-p[1])*rh]};let len=0,q=at(0,R);for(let i=1;i<=16;i++){const e=at(i/16,R);len+=Math.hypot(e[0]-q[0],e[1]-q[1]);q=e}const n=Math.min(1100,Math.ceil(len*2.2));
+for(let i=0;i<=n;i++){const u=i/n;if(u>head||u<tail)continue;const g=a0+(a1-a0)*u;if((U[2]*Math.cos(g)+V[2]*Math.sin(g)>=0)!==half)continue;const k=(u-tail)/(head-tail),w=W*Math.pow(k,.55)*Math.min(1,(1-k)/.1+.12),A=at(u,R-w),B=at(u,R),m=Math.max(2,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])*1.6));
+for(let j=0;j<=m;j++){const v=j/m,x=Math.round(A[0]+(B[0]-A[0])*v),y=Math.round(A[1]+(B[1]-A[1])*v);if(x<0||y<0||x>=rw||y>=rh)continue;const e=trS(4,u*1.5-T*1.1,v*.7+T*.2),d=(e-.5)*.3,s=Math.max(trS(a,u*1.3-T*1.6,clamp(v+d,0,.99)),trS(b,u*.9-T*2.3+.4,clamp(1-v+d,0,.99))*.85),th=LB[(y&3)*4+(x&3)],edge=v>1-1.6/m-.05*k,z=edge?1:s*.75+v*.55*k-Math.max(0,e*1.25-k*1.05)*1.1;if(z<.2+th*.22)continue;const o=(y*rw+x)*4,C_=P[edge?k>.35?4:3:Math.min(4,Math.floor((z*.62+v*.3+k*.12)*4.2+(th-.5)*.7))];if(D[o+3]&&D[o+2]+D[o+1]>C_[1]+C_[2])continue;D[o]=C_[0];D[o+1]=C_[1];D[o+2]=C_[2];D[o+3]=255}}}
+function slash3(k,q,T,n){if(!trTex())return;if(TC.width!==rw||TC.height!==rh||!TG){TC.width=rw;TC.height=rh;TG=TC.getContext('2d');TI=TG.createImageData(rw,rh)}const P=TP[W],hd=clamp(q*3),tl=clamp((q-.3)/.7)**1.2,p=KR.p,L=[];
+if(k==='reap')L.push([[p[0],1.36,p[2]],[.96,.28,0],[.12,-.36,.92],1.12,3.7,-.7,.26+n*.06,hd,tl,P,3,1,T]);
+if(k==='toki')L.push([[p[0]+.3,1.2,p[2]+.1],[.42,.9,-.1],[-.8,.32,.5],1.4,-.5,2.95,.9,hd,tl,P,3,0,T]);
+if(k==='iai')L.push([[p[0],1.42,p[2]],[.96,.29,0],[.06,-.13,.98],1.45,3.5,-.4,.62,clamp(q*5),tl,P,2,1,T]);
+if(k==='fin')L.push([[p[0],1.3,p[2]],[.95,.31,0],[.14,-.46,.88],1.5,4.6,-1.5,.62,hd,tl,P,3,1,T],[[p[0],1.42,p[2]],[.95,-.31,0],[-.14,-.46,.88],1.3,-1.4,4.4,.42,clamp((q-.16)*3.2),clamp((q-.46)/.54)**1.2,P,1,3,T+.4]);
+g.imageSmoothingEnabled=false;for(const f of[false,true]){TI.data.fill(0);L.forEach(a=>trail3(f,...a));TG.putImageData(TI,0,0);TG.globalCompositeOperation='destination-out';TG.imageSmoothingEnabled=false;
+if(!f&&FOE.tx&&FOE.tx.image){const m=FOE.tx.image,w=m.width/FOE.cols,h=m.height/FOE.rows;TG.save();TG.translate(KR.x+(kflip<0?KR.w:0),KR.y);if(kflip<0)TG.scale(-1,1);{const f=FOE.of?FOE.of[kf]:[0,0],s=KR.w/(FOE.of?FOE.n:w);TG.drawImage(m,kf%FOE.cols*w,Math.floor(kf/FOE.cols)*h,w,h,f[0]*s,f[1]*s,w*s,h*s)}TG.restore()}
+if(tex&&tex.image)TG.drawImage(tex.image,curF%NC*SZ[0],Math.floor(curF/NC)*SZ[1],SZ[0],SZ[1],Math.round(hx-164*hs2),Math.round(hy-384*hs2),Math.round(SZ[0]*hs2),Math.round(SZ[1]*hs2));
+TG.globalCompositeOperation='source-over';g.drawImage(TC,0,0)}}
