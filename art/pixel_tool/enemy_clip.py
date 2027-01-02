@@ -69,13 +69,21 @@ if TOWN or KIND in('omo','ren','gen','kisi'):
                 s=cl(X_,'0 .1 .2 .3 .4 .5 .58 .66 .74 .8 .85 .9 .94 .97 .99 1.01 1.04 1.08 1.13 1.2')+bl(X_+'|1.2',D2+'|1','1.28 1.36')+cl(D2,'1 1.08 '+hi,.44)+bl(D2+'|2',I0,'2.56 2.68 2.8 2.92 3.04')+[[3.16,I0]],
                 sa=[[0,X_+'|1.2']]+bl(X_+'|1.2',I0,'.12 .24 .36 .48 .6')+[[.72,I0]],
                 d=bl(I0,D2+'|0.1','-.1 0')+cl(D2,'.1 .2 .28 .35 .42 .5 .57 .64 .71 .78 .85 .92 1 1.08 '+hi)+bl(D2+'|2',I0,'2.12 2.24 2.36 2.48 2.6')+[[2.72,I0]],fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333))
-        if KIND=='cho':     # 審問長: 素手。右腕の振り回し(zp)、両手の叩きつけ(za)、しゃがみから爪で裂き上げて両腕を開く(Skill_01)。歩きは前かがみの重い足取り
-            z_,a_,k_='X:zp','X:za','M:Skill_01';I0=z_+'|3.8'
+        if KIND=='cho':     # 審問長: 素手。z=左の払い→右腕の振り回し m=引っかき→鉤爪→大振り b=両手の叩きつけ(赤) vj=跳びかかり(赤) ra=本気になる瞬間(Skill_01。攻撃ではない)。zs,zb,bz,hj は技から技へ姿勢を飛ばさず移るためのつなぎ
+            z_,a_,k_,s_,h_,p_,v_='X:zp','X:za','M:Skill_01','U:Zombie_Scratch','U:Melee_Hook',NN+'pitch_baseball',NN+'volleyball';I0=z_+'|3.8';SQ.pop('side')
+            SC='.1 .2 .28 .35 .42 .48 .52 .545 .57 .59 .61 .64 .68 .74';HK='.04 .1 .15 .19 .22 .245 .27 .295 .33 .38 .45';VB='1.6 1.68 1.74 1.8 1.86 1.92 1.98 2.03 2.07 2.11 2.14 2.17 2.2 2.24 2.28 2.4';AT=' '.join('.7 .75 .8 .86 .94 1.02 1.1 1.18 1.24 1.29 1.33 1.37 1.4 1.43 1.47 1.5 1.53 1.57'.split())
             SQ.update(idle=cl(z_,'3 3.17 3.33 3.5 3.67 3.8'),
-                z=bl(I0,z_+'|0.15','-.05 .03 .09')+cl(z_,'.15 .25 .35 .45 .55 .68 .8 .87 .9 .93 .96 1 1.04 1.08 1.12 1.15 1.18 1.21 1.24 1.27 1.3 1.33 1.36 1.4 1.45 1.55 1.65 1.75 1.85 1.95 2.1 2.3 2.5')+bl(z_+'|2.5',I0,'2.62 2.72')+[[2.82,I0]],
-                b=bl(I0,a_+'|0.15','-.05 .03 .09')+cl(a_,'.15 .25 .35 .45 .55 .63 .7 .75 .8 .86 .94 1.02 1.1 1.18 1.24 1.29 1.33 1.37 1.4 1.43 1.47 1.5 1.53 1.57 1.63 1.75 1.9 2.05 2.15 2.25 2.35 2.45 2.55 2.65')+bl(a_+'|2.65',I0,'2.75 2.85')+[[2.95,I0]],
-                k=bl(I0,k_+'|0','-.7 -.58 -.46 -.35 -.25 -.15 -.07')+cl(k_,'0 .02 .035 .05 .065 .08 .1 .14 .2 .27 .32 .345 .365 .385 .4 .415 .43 .45 .47 .5 .57 .7 .9 1.04')+bl(k_+'|1.04',I0,'1.14 1.24 1.34 1.44')+[[1.54,I0]],
-                ka=[[0,k_+'|0.14']]+bl(k_+'|0.14',I0,'.12 .24 .36 .48 .6')+[[.72,I0]],
+                z=bl(I0,z_+'|0.15','-.05 .03 .09')+cl(z_,'.15 .25 .35 .45 .55 .68 .8 .87 .9 .93 .96 1.01 1.04 1.08 1.12 1.15 1.18 1.21 1.24 1.27 1.3 1.33 1.36 1.42 1.5 1.6 1.75 1.95 2.1 2.3 2.5')+bl(z_+'|2.5',I0,'2.62 2.72')+[[2.82,I0]],
+                b=bl(I0,a_+'|0.15','-.05 .03 .09')+cl(a_,'.15 .3 .45 .55 .63 '+AT+' 1.63 1.75 1.9 2.05 2.15 2.25 2.35 2.45 2.55 2.65')+bl(a_+'|2.65',I0,'2.75 2.85')+[[2.95,I0]],
+                m=bl(I0,s_+'|0.1','-.1 -.03 .03')+cl(s_,SC)+bl(s_+'|0.74',h_+'|0.04','.82 .9 .98')+cl(h_,HK,1.02)+bl(h_+'|0.45',p_+'|1.56','1.55 1.63 1.71')+cl(p_,'1.56 1.62 1.68 1.73 1.77 1.8 1.83 1.85 1.87 1.89 1.92 1.97 2.05 2.2',.23)+bl(p_+'|2.2',I0,'2.55 2.67 2.79 2.91')+[[3.03,I0]],
+                ms=cl(s_,'.74 .85 1 1.15 1.3 1.45 1.6',-.74)+bl(s_+'|1.6',I0,'.96 1.06')+[[1.15,I0]],mh=[[0,h_+'|0.45']]+bl(h_+'|0.45',I0,'.12 .24 .36 .48 .6')+[[.72,I0]],
+                h=bl(I0,h_+'|0.04','-.35 -.27 -.19 -.11 -.03')+cl(h_,HK),
+                zs=[[0,z_+'|1.42']]+bl(z_+'|1.42',s_+'|0.28','.07 .14 .21')+cl(s_,SC[6:]),
+                zb=[[0,z_+'|1.42']]+bl(z_+'|1.42',a_+'|0.7','.08 .16 .24 .32 .4')+cl(a_,AT,-.22),
+                bz=[[0,a_+'|1.57']]+bl(a_+'|1.57',z_+'|0.55','.09 .18 .27 .36 .45')+cl(z_,'.55 .68 .8 .87 .9 .93 .96 1.01'),
+                vj=bl(I0,v_+'|1.6','-.35 -.27 -.19 -.11')+cl(v_,VB,-1.6),hj=[[0,h_+'|0.45']]+bl(h_+'|0.45',v_+'|1.6','.08 .16 .24 .32')+cl(v_,VB,-1.2),
+                jr=[[0,v_+'|2.28'],[.1,v_+'|2.4']]+bl(v_+'|2.4',I0,'.25 .37 .49 .61 .73')+[[.85,I0]],
+                ra=bl(I0,k_+'|0','.08 .16 .24')+cl(k_,'0 .035 .065 .1 .14 .2 .27 .32 .345 .365 .385 .4 .415 .43 .45 .5 .6 .8 1.04',.32)+bl(k_+'|1.04',I0,'1.85 1.97 2.09 2.21')+[[2.33,I0]],
                 fwd=[[round(i*.1,2),f'M:Slow_Orc_Walk|{i*2.75/12:.4f}'] for i in range(12)])
     elif KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
         # 技は、当たる瞬間に剣先が正面を向く物だけを選ぶ(片手の km_attack_slash_sword は刃が体の外へ落ちて横振りに見えた)。剣先の向き: o1=-7度 o2=9度
@@ -121,19 +129,20 @@ if sys.argv[1]=='list':
         def at(q):c,t=q.split('|');x=m.at(c,float(t));x['o']=[x['hip'][0],x['hip'][2]];return x
     for k,T in SQ.items():
         for i,(t,q) in enumerate(T):
-            if q not in B:B[q]=at(q)
+            if q in B:continue     # 同じ姿勢は1枚だけ描いて使い回す
+            B[q]=at(q)
             L.append([f'{k}_{i}',*((q,0) if kn else (q.split('|')[0],round(t,3)))])
     if kn:B={q+'|0':x for q,x in B.items()}
     json.dump(B,open(sys.argv[4],'w'));json.dump({'opt':{'w':N*SS,'h':N*SS,'span':SPAN,'cy':1.2,'pass':1,**BODY[KIND],**({'kn':1,**({'skin':os.environ['SKIN']} if TOWN else {})} if kn else {'skin':sys.argv[3]}),'bake':sys.argv[4],'follow':[]},'list':L},open(sys.argv[2],'w'));print(len(L))
 else:
     from multiprocessing import Pool
-    D,O,Q=sys.argv[2:5];COL=16;I=json.load(open(D+'/info.json'));B=json.load(open(Q));nm=[f'{k}_{i}' for k,T in SQ.items() for i in range(len(T))]
+    D,O,Q=sys.argv[2:5];COL=16;I=json.load(open(D+'/info.json'));B=json.load(open(Q));RP={};[RP.setdefault(q,f'{k}_{i}') for k,T in SQ.items() for i,(t,q) in enumerate(T)];nm=list(RP.values())
     def g(x):return paint(D,x)
     with Pool(4) as P:im=P.map(g,nm,8)
     W=Image.new('RGBA',(N*COL,N*-(-len(nm)//COL)));[W.paste(x,(i%COL*N,i//COL*N)) for i,x in enumerate(im)];ix={n:i for i,n in enumerate(nm)}
     edge=[n for n,x in zip(nm,im) if (lambda a:a[0].any() or a[:,0].any() or a[:,-1].any() or a[-1].any())(np.array(x)[...,3]>0)];print('端で切れたコマ',edge)
     a=np.array(W);m=a[...,3]>127;pal=Image.fromarray(a[...,:3]).quantize(47,method=2,dither=0);r=np.array(pal);r[~m]=47;o=Image.fromarray(r,'P');pp=pal.getpalette()[:141];o.putpalette(pp+[0]*(768-len(pp)));o.save(O+'.png',transparency=47,optimize=True)
-    sq={k:[[round(t,3),ix[f'{k}_{i}'],round(B[q if q in B else q+'|0']['o'][1],3)] for i,(t,q) in enumerate(T)] for k,T in SQ.items()};mv={};fr={k:[q[1] for q in v] for k,v in sq.items()};fr.setdefault('back',fr['fwd'][::-1])
+    sq={k:[[round(t,3),ix[RP[q]],round(B[q if q in B else q+'|0']['o'][1],3)] for i,(t,q) in enumerate(T)] for k,T in SQ.items()};mv={};fr={k:[q[1] for q in v] for k,v in sq.items()};fr.setdefault('back',fr['fwd'][::-1])
     for k in WK:     # 着いている足が動かないように、体の方を進める(foot lock)
         if k not in fr or fr[k][0] is None:continue
         f=[I[nm[i]]['ft'] for i in fr[k]];R=[]

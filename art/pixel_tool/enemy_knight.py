@@ -11,7 +11,7 @@ KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou','kari','ochi
 if KIND in('ren','mou'):F['idle']=[('km_attack_thrust',x) for x in(.05,.12,.2,.28,.2,.12)]
 if KIND=='gen':F['idle']=[('km_rising_cut',x) for x in(.05,.15,.25,.35,.25,.15)]
 if KIND=='kisi':F['idle']=[('km_idle_combat',x) for x in(0,.7,1.4,2.1,1.4,.7)]
-N=224 if KIND in('mou','ochi') else 296 if KIND=='kari' else 368 if KIND in('kubi','syo','tor','cho') else 320;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
+N=224 if KIND in('mou','ochi') else 296 if KIND=='kari' else 368 if KIND in('kubi','syo','tor') else 320;COLS=8;SS=3;SPAN=3.46*N/224     # 1マス=ゲーム画面の1.5ドット(敵と背景だけ粗くする)
 R_=lambda *a:np.array([[int(h[k:k+2],16) for k in(0,2,4)] for h in a],float)
 # 種類ごとの色(暗→明の6段): 鉄, 錆や飾り, 下の布, 着せた布
 PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b16','341d26','5e342e','8e563a','c08858','e8c492'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c')),
