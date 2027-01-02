@@ -20,15 +20,15 @@ class S_:     # 素材1つ: bind=基本の姿勢 world(動き,秒) nm=騎士の�
         elif k=='X':     # Mixamo の動き(FBX)。MX=そのフォルダ。X:za なら MX/za.fbx
             from cgfbx import Scene,Model;s.S=Scene;s.pat=os.environ['MX']+'/{}.fbx';s.bind=Model(sorted(glob.glob(os.environ['MX']+'/*.fbx'))[0]).bind;t=next(n for n in s.bind if n.endswith('Hips'))[:-4]
             s.nm=MXM(t);s.wp={}
-        elif k=='M':     # Meshyで体に付けた動き(mixamorigの骨)。MM=そのGLB
-            s.m=s.b=Glb(os.environ['MM']);sk=s.b.j['skins'][0];I=np.linalg.inv(s.b.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1));s.bind={s.b.n[j]['name']:I[i] for i,j in enumerate(sk['joints'])};t=next(n for n in s.bind if n.endswith('Hips'))[:-4]
+        elif k in'MY':     # Meshyで体に付けた動き(mixamorigの骨)。MM=そのGLB。Y: は別の体に付けた動きも一緒に使う時(MY=そのGLB)
+            s.m=s.b=Glb(os.environ['M'+('M' if k=='M' else 'Y')]);sk=s.b.j['skins'][0];I=np.linalg.inv(s.b.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1));s.bind={s.b.n[j]['name']:I[i] for i,j in enumerate(sk['joints'])};t=next(n for n in s.bind if n.endswith('Hips'))[:-4]
             s.nm={b:t+x for b,x in dict(pelvis='Hips',spine_01='Spine',spine_02='Spine1',spine_03='Spine2',neck_01='Neck',head='Head').items()};s.nm.update({f'{b}_{e}':t+A+x for e,A in(('l','Left'),('r','Right')) for b,x in(('clavicle','Shoulder'),('upperarm','Arm'),('lowerarm','ForeArm'),('hand','Hand'),('thigh','UpLeg'),('calf','Leg'),('foot','Foot'),('ball','ToeBase'))});s.wp={}
         elif k=='N':s.m=s.b=Glb(os.environ['KN']);sk=s.b.j['skins'][0];I=np.linalg.inv(s.b.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1));s.bind={s.b.n[j]['name']:I[i] for i,j in enumerate(sk['joints'])};s.nm={b:b for b in BN};s.wp={}
         else:s.m=s.b=Glb(os.environ['KK']+'/Barbarian.glb');s.bind=s.raw(s.b.world(s.b.tracks('T-Pose'),0));s.nm=KK_;s.wp={'r':('handslot.r',1,2),'l':('handslot.l',1,2)}
     def raw(s,W):return {k:F@m for k,m in W.items()}
     def world(s,n,t):
         if n not in s.c:s.c[n]=s.S(glob.glob(s.pat.format(n),recursive=True)[0]) if s.k in'GX' else s.m.tracks(n)
-        return s.c[n].world(t) if s.k in'GX' else s.raw(s.b.world(s.c[n],t,None if s.k in'KNM' else s.m))
+        return s.c[n].world(t) if s.k in'GX' else s.raw(s.b.world(s.c[n],t,None if s.k in'KNMY' else s.m))
 class Knight:
     def __init__(s,glb):
         g=Glb(glb);sk=g.j['skins'][0];B=np.linalg.inv(g.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1));s.P={g.n[j]['name']:B[i] for i,j in enumerate(sk['joints'])};s.s={}
