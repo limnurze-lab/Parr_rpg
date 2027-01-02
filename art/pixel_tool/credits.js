@@ -3,7 +3,7 @@ const CREDIT=[['敵の姿',[
 ['騎士団の体と動き、狩人・審問長などの動き','Dark Fantasy Characters: Knight','Bento Pack (magicalgothgirrl)'],
 ['堕ちた聖騎士','Stylized Paladin','Hawtor Studio','CC BY、色と服を変更'],
 ['狩人','Horror City','Natan','AI生成と明記、色と顔を変更'],
-['処刑人、審問官たちの体と面と頭、その一部の動き','','作者が Meshy で作成','AI生成']]],
+['処刑人、審問官たち、断頭の執行官の体と面と頭と得物、その一部の動き','','作者が Meshy で作成','AI生成']]],
 ['主人公の姿',[['6人の体','','VRoid Studio で自作'],['盾','','Cethiel','CC0']]],
 ['動き',[['大剣の子、堕ちた聖騎士、剣の審問官','CombatGirls シリーズ','Unity Asset Store で購入'],['剣・拳・決め技・審問長','Universal Animation Library 2','Quaternius','CC0'],['審問長','Mixamo','Adobe'],['回避・町民','KayKit','Kay Lousberg','CC0'],['盾の構えとパリィ','Human Melee Animations','Kevin Iglesias']]],
 ['武器',[['重装の大剣','Heavy Greatsword','Viktor Kraus','CC0']]],

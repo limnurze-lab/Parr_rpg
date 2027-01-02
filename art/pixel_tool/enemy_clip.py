@@ -19,14 +19,14 @@ SQ=dict(
 # 騎士団: [コマの時刻, 'U:動き|秒'(記号は knight_motion.py)]。bl()=別の動きへ移る間のつなぎ。時刻は clipfoe.js の CF と合わせる
 def cl(n,t,o=0):return [[round(x+o,3),f'{n}|{x:g}'] for x in (A(t) if isinstance(t,str) else t)]
 def bl(a,b,t):t=A(t);m=len(t)+1;return [[x,f'{a}>{b}>{(lambda u:u*u*(3-2*u))((i+1)/m):.3f}'] for i,x in enumerate(t)]
-TOWN=KIND in('nou','tai','nit','kubi',*INQ)
+TOWN=KIND in('nou','tai','nit','kubi','dan',*INQ)
 if TOWN or KIND in('omo','ren','gen','kisi'):
     G,U_,NN='G:','U:Sword_','N:';C,D_,HV=U_+'Regular_Combo',U_+'Dash',U_+'Heavy_Combo';lp=lambda n,d,m=8,o=0:cl(n,[round(o+i*d/m,4) for i in range(m)])
     com=dict(hit=cl(G+'Hit_L','.06 .14 .24 .36 .55 .8 1.05 1.3'),kneel=cl(G+'Die','.1 .35 .6 .85 1 1.1'),death=cl(G+'Die','1.2 1.3 1.4 1.5 1.6 1.7 1.85 2.1'))
     wk=dict(fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333),side=lp(NN+'km_walk_left',1.0667,8,1.6))
     if TOWN:     # 町民3種: 倒れ方と横歩きは騎士の素材、技はKayKit・UAL2・騎士の素材の、当たる瞬間に得物の先が正面を向く物
         F_=NN+'km_death_forward';V='K:';zw='U:Zombie_Walk_Fwd_Loop'
-        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),'kubi':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),**dict.fromkeys(INQ,('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'))}[KIND]
+        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),'kubi':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'dan':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),**dict.fromkeys(INQ,('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'))}[KIND]
         SQ=dict(hit=cl(NN+hh[0],hh[1]),kneel=cl(F_,'.5 .8 1 1.15 1.3 1.45'),death=cl(F_,'1.7 1.9 2.1 2.2 2.3 2.45 2.7 3.5',-.5),side=wk['side'])
         ba=lambda n,t,I,ts:bl(f'{n}|{t}',I,ts)+[[round(A(ts)[-1]+(A(ts)[1]-A(ts)[0]),3),I]]
         if KIND=='nou':
@@ -94,6 +94,17 @@ if TOWN or KIND in('omo','ren','gen','kisi'):
                 ra=bl(I0,k_+'|0','.08 .16 .24')+cl(k_,'0 .035 .065 .1 .14 .2 .27 .32 .345 .365 .385 .4 .415 .43 .45 .5 .6 .8 1.04',.32)+bl(k_+'|1.04',I0,'1.85 1.97 2.09 2.21')+[[2.33,I0]],
                 fwd=[[round(i*.1,2),f'M:Slow_Orc_Walk|{i*2.75/12:.4f}'] for i in range(12)],
                 hit2=cl(NN+'hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),hit3=cl(NN+'hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'))     # よろけ方は3通り
+        if KIND=='dan':     # 断頭台を背負う大男(3週目の精鋭): q=薙ぎ下ろし→返し→叩き込みの3連 c=叩き込みだけ j=深く沈んでから跳ね起き、刃を頭上に掲げて止め、落とす(赤) t=断頭台ごと体当たり(赤)。j2,t2 は前の技の終わりから移るつなぎ
+            m_,X_,T_=NN+'km_attack_combo','M:Axe_Stance',NN+'km_shoulder_charge';I0=m_+'|0';re=lambda a:[[0,a]]+bl(a,I0,'.14 .28 .42 .56 .7')+[[.84,I0]]
+            C3='2.1 2.16 2.22 2.3 2.4 2.48 2.53 2.57 2.6 2.63 2.66 2.7 2.74 2.79 2.85 3 3.2 3.4 3.6 3.8 3.95';JX='2.3 2.42 2.52 2.6 2.68 2.76 2.84 2.92 3 3.1 3.2 3.3 3.42 3.55 3.7';TX='.3 .4 .5 .6 .68 .76 .84 .9 .95 1 1.05 1.1 1.15'
+            J=lambda a:bl(a,X_+'|2.3','.1 .2 .3 .4')+cl(X_,JX,-1.8)+bl(X_+'|3.7',m_+'|2.3','1.98 2.06 2.14')+cl(m_,C3[C3.index('2.3'):],-.08)+bl(m_+'|3.95',I0,'3.99 4.11')+[[4.23,I0]]
+            SQ.update(idle=cl(m_,'0 .05 .1 .15 .1 .05'),
+                q=cl(m_,'0 .1 .2 .3 .4 .5 .6 .7 .78 .86 .92 .96 1 1.04 1.08 1.12 1.15 1.18 1.21 1.24 1.27 1.3 1.33 1.36 1.4 1.44 1.47 1.5 1.525 1.55 1.58 1.61 1.65 1.7 1.75 1.85 1.95 2.04 '+C3)+bl(m_+'|3.95',I0,'4.07 4.19')+[[4.31,I0]],
+                qa=re(m_+'|1.4'),qb=re(m_+'|1.75'),
+                c=[[1.5,I0]]+bl(I0,m_+'|2.1','1.6 1.7 1.8 1.9 2')+cl(m_,C3)+bl(m_+'|3.95',I0,'4.07 4.19')+[[4.31,I0]],
+                j=[[0,I0]]+J(I0),j2=[[0,m_+'|2.85']]+J(m_+'|2.85'),
+                t=[[0,I0]]+bl(I0,T_+'|0.3','.07 .15 .23')+cl(T_,TX),t2=[[0,m_+'|1.75']]+bl(m_+'|1.75',T_+'|0.3','.07 .15 .23')+cl(T_,TX),tr=re(T_+'|1.15'),
+                fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333),hit2=cl(NN+'hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),hit3=cl(NN+'hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'))
     elif KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
         # 技は、当たる瞬間に剣先が正面を向く物だけを選ぶ(片手の km_attack_slash_sword は刃が体の外へ落ちて横振りに見えた)。剣先の向き: o1=-7度 o2=9度
         S_,K_,F_=NN+'km_attack_slash_sword',NN+'slash',NN+'km_death_forward';I0=S_+'|0'
@@ -152,7 +163,7 @@ else:
     edge=[n for n,x in zip(nm,im) if (lambda a:a[0].any() or a[:,0].any() or a[:,-1].any() or a[-1].any())(np.array(x)[...,3]>0)];print('端で切れたコマ',edge)
     a=np.array(W);m=a[...,3]>127;pal=Image.fromarray(a[...,:3]).quantize(47,method=2,dither=0);r=np.array(pal);r[~m]=47;o=Image.fromarray(r,'P');pp=pal.getpalette()[:141];o.putpalette(pp+[0]*(768-len(pp)));o.save(O+'.png',transparency=47,optimize=True)
     TR={}
-    if KIND=='cho':     # コマが多いので余白を詰めて並べる(展開した時の大きさが半分以下になる)。of=そのコマの左上が元のマスのどこか。見た目は変わらない
+    if KIND in('cho','dan'):     # コマが多いので余白を詰めて並べる(展開した時の大きさが半分以下になる)。of=そのコマの左上が元のマスのどこか。見た目は変わらない
         R=np.array(o);bx=[]
         for i in range(len(nm)):y,x=np.where(R[i//COL*N:i//COL*N+N,i%COL*N:i%COL*N+N]!=47);bx.append((x.min(),y.min(),x.max()+1,y.max()+1))
         cw,ch=(max(b[k+2]-b[k] for b in bx)+4 for k in(0,1));cw+=cw%2;ch+=ch%2;C2=int(5120//cw);rw=-(-len(nm)//C2);Z=np.full((rw*ch,C2*cw),47,np.uint8);of=[]
