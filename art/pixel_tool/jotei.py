@@ -7,7 +7,9 @@ import vroid as v
 from vroid import t,np,json,Image,M,FLIP,K,DT,Pool,ID,u_
 ORN=os.environ['ORN']+'/';Image.MAX_IMAGE_PIXELS=None
 H=lambda s:np.array([int(s[i:i+2],16) for i in(0,2,4)])/255
-GOLD,STEEL,HIDE,LACQ,WOOL=H('c79a56'),H('2f2c38'),H('3a2622'),H('292029'),H('6a1526')     # 敵の赤攻撃と紛れないよう、マントは暗い深紅
+GOLD,STEEL,HIDE,LACQ,WOOL=H('bb9050'),H('2e2d39'),H('3a2622'),H('292029'),H('6c1727')     # 敵の赤攻撃と紛れないよう、マントは暗い深紅
+# 質感は同梱の設定(Knight_Final)に寄せる: 鋼は縁の光が強く、マントは起毛の鈍い光、髪と肌は縁と影が暖かい色
+M.HAIRHI='fff0d8';M.TONE={1:((.065,.044,.039),(.93,.80,.80),(.80,.62,.66)),2:((.25,.25,.27),(.62,.60,.68),(.44,.42,.54)),4:((.15,.13,.10),(.76,.66,.63),(.56,.45,.45)),5:((.16,.06,.08),(.68,.56,.64),(.46,.34,.46))}
 gray=lambda n,s:np.array(Image.open(ORN+n).convert('L').resize((s,s),Image.LANCZOS),float)/255
 def inlay(base,g,k):g=np.clip(g*k,0,1)[...,None];a=base*(1-g)+GOLD*g;return np.dstack([a,np.ones(a.shape[:2])])
 flat=lambda c:np.dstack([np.tile(c,(8,8,1)),np.ones((8,8))])
@@ -20,7 +22,7 @@ for q in v.MS:
     if 'GOLD_' in nm:c=[((x<-.5)&(x>-1.5),208,3),(~((x<-.5)&(x>-1.5)),207,3)]
     elif 'Black steel' in nm:c=[(x>.001,200,2),(x<=.001,202,2)]
     elif 'Lacquer' in nm:c=[(x>.001,201,2),(x<-2.5,203,2),((x>=-2.5)&(x<=.001),204,2)]
-    elif 'Garnet' in nm:c=[(x<=1.5,205,2),(x>1.5,206,2)]
+    elif 'Garnet' in nm:c=[(x<=1.5,205,5),(x>1.5,206,5)]
     if c is None:L.append(q);continue
     for m,tx,i in c:
         if m.any():uv=q['uv'];uv=uv.copy();uv[:,0]=np.clip(uv[:,0],0,1) if tx!=206 else .5;L.append({**q,'f':q['f'][m],'t':tx-60,'id':i,'uv':uv})
@@ -29,7 +31,7 @@ for i in {q['t'] for q in v.MS if q['id']==4}:     # 髪: 同梱の髪の設定�
     a=v.TX[i];u=np.clip(.84+.95*(a[...,:1]-.57),.01,1);v.TX[i]=np.dstack([H('47342f')*(1-u)+H('efdcc0')*u,a[...,3]])
 for i in {q['t'] for q in v.MS if 'Brow' in q['nm']}:a=v.TX[i];l=a[...,:3].mean(-1,keepdims=True);v.TX[i]=np.dstack([H('4f3b34')*(1-l)+H('b59a82')*l,a[...,3]])     # 眉も髪に合わせる
 CAPE=np.array(['Cape' in v.ND[c[0]]['name'] for c in v.CH]);v.CH[CAPE,3]=2     # マントは髪と別の硬さで揺らす
-RIG=dict(kh=.085,bend=.45,vbend=.93);TAU=2*np.pi
+RIG=dict(kh=.085,bend=.45,vbend=.93,vtop=(3,.985));TAU=2*np.pi     # マントは肩側の3節を固め、裾側だけ遅らせる(同梱の drape.gd と同じ考え)
 SOLE=v.P0[ID['L_ToeBase']][1]-min(q['v'][:,1].min() for q in v.MS);BALL=v.BD['ball_l'][1,3]
 def ground(X,W):     # 新しい靴の底を、前の姿の足の高さに合わせる
     d=min(W[k][1,3] for k in('ball_l','ball_r'))-BALL+SOLE-min(X[ID[k]][1] for k in('L_ToeBase','R_ToeBase'));return {i:x+[0,d,0] for i,x in X.items()}

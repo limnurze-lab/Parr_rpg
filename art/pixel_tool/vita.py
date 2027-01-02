@@ -12,7 +12,7 @@ BLACK,INK2,CRIM,RUBY,GOLD_,PALE,WHITE,GLOW=[HX(c) for c in('17131f','2c2438','8e
 class Bones:   # VRMを使わず、骨の位置だけで同じポーズ処理を使う時の入れ物
     def __init__(s,n,par):s.n=n;s.par=par;s.acc=None
 G=Glb(os.environ['VITA']) if 'VITA' in os.environ else Bones([],{});_a=G.acc;_c={}
-WD=dict(hip=1.12,th=1.17,sh=1.10,head=.95);IVORY=False;HAIRHI='b79ad8';RIM=V(.20,.13,.26);TRAIL=(1.36,.7,1.38,'ff4f86')
+WD=dict(hip=1.12,th=1.17,sh=1.10,head=.95);IVORY=False;HAIRHI='b79ad8';RIM=V(.20,.13,.26);TRAIL=(1.36,.7,1.38,'ff4f86');TONE={}     # TONE=材質ごとの色味の差し替え {番号:(縁の光,影1,影2)}
 def acc(i):
     if i not in _c:_c[i]=_a(i)
     return _c[i]
@@ -226,8 +226,13 @@ def post(f,t):
     """影は2段、影色は赤紫寄り。ドットは材質ごとの平均色でぼかさずに作る"""
     A,L,Z=[np.array(Image.open(f'{f}_{t}{i}.png').convert('RGB')).astype(float) for i in range(3)];h,w=A.shape[0]//4,A.shape[1]//4;bk=lambda x:x.reshape(h,4,w,4,-1).transpose(0,2,1,3,4).reshape(h,w,16,-1)
     ID=np.round(L[...,0]/20).astype(int);l=L[...,1]/255;sp=L[...,2]>=127;r=np.where(sp,0,L[...,2]/255);c=A/255;sh=l<np.choose(np.clip(ID,0,9),[0,.50,.55,.45,.52,0,0,0,0,.25]);dk=(l<.27)&(ID<6)
-    sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));iv=((ID==2)&(c.min(-1)>.62)&IVORY)[...,None];k=np.where(iv&dk[...,None],[.60,.50,.62],np.where(iv&sh[...,None],[.84,.76,.80],k));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));c=c*k
-    glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX(HAIRHI)*.4,c);c=c+(r>.30)[...,None]*RIM*(ID!=8)[...,None]
+    sk=(ID==1)&(c[...,0]>.6)&(c[...,1]>.45);t1=np.where(sk[...,None],[.90,.66,.72],[.60,.46,.66]);t2=np.where(sk[...,None],[.74,.48,.60],[.42,.30,.52]);k=np.where(dk[...,None],t2,np.where(sh[...,None],t1,1.));iv=((ID==2)&(c.min(-1)>.62)&IVORY)[...,None];k=np.where(iv&dk[...,None],[.60,.50,.62],np.where(iv&sh[...,None],[.84,.76,.80],k));k=np.where((ID==8)[...,None],1.,np.where((ID==3)[...,None],k*.55+.45,k));
+    for i,(_,a,b) in TONE.items():
+        m=ID==i;k=np.where(m[...,None],np.where(dk[...,None],b,np.where(sh[...,None],a,1.)),k)
+    c=c*k
+    glow=(np.abs(A/255-GLOW).sum(-1)<.12)&(ID==3);c=np.where(glow[...,None],GLOW,c);c=np.where((sp&(ID==3)&~glow)[...,None],c*.45+.55,c);c=np.where((sp&(ID==4))[...,None],c*.6+HX(HAIRHI)*.4,c);R_=np.tile(RIM,(10,1)).astype(float)
+    for i,(a,_,_) in TONE.items():R_[i]=a
+    c=c+(r>.30)[...,None]*R_[np.clip(ID,0,9)]*(ID!=8)[...,None]
     I=bk(ID)[...,0];cnt=np.stack([(I==i).sum(-1) for i in range(10)],-1).astype(float);on=cnt[...,1:].sum(-1)>=7;cnt[...,0]=0;cnt[...,3]*=1.4;K=cnt.argmax(-1);m=(I==K[...,None])[...,None];C=(bk(c)*m).sum(2)/np.maximum(m.sum(2),1)
     # 材質内で一番近い実際の色を拾い、線をくっきり残す
     df=np.abs(bk(c)-C[:,:,None]).sum(-1)+(~m[...,0])*9;C=np.take_along_axis(bk(c),df.argmin(-1)[...,None,None],2)[:,:,0]*.7+C*.3

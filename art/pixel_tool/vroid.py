@@ -39,7 +39,8 @@ if not V1:
 SB=[c for c in SB if 'Bust' not in ND[c[0]]['name'] and len(c)>1]     # 胸は揺らさず、体と一緒に動かす
 CH=np.concatenate([[(c[k],c[k+1],k,0 if 'Skirt' in ND[c[0]]['name'] else 2 if 'Veil' in ND[c[0]]['name'] else 1) for k in range(len(c)-1)] for c in SB]) if SB else np.zeros((0,4),int);SEC={i for c in SB for i in c[:-1]}
 class Rig:
-    p=None;kh=.045;sk=0;bend=None;sbend=None;vbend=None     # kh=髪の硬さ sk=スカートの根元を太ももから骨盤へ付け替える割合(VRoidでは太ももの骨にぶら下がっているため、骨盤を傾けても裾がついてこない) bend=髪が元の向きから離れてよい角度の余弦 sbend=同じくスカート
+    p=None;kh=.045;sk=0;bend=None;sbend=None;vbend=None;vtop=(0,None)     # vtop=(付け根から何節, その余弦) 布の付け根だけ固くする
+    # kh=髪の硬さ sk=スカートの根元を太ももから骨盤へ付け替える割合(VRoidでは太ももの骨にぶら下がっているため、骨盤を傾けても裾がついてこない) bend=髪が元の向きから離れてよい角度の余弦 sbend=同じくスカート
     def pose(s,W,step=True,RB=None):
         """体の骨を写す → 揺れる骨を1/120秒進める → {骨:(回転,位置)}"""
         R={};X={};root=W['pelvis'][:3,3] if RB is None else P0[ID['C_Hips']]
@@ -65,7 +66,7 @@ class Rig:
                 p=s.p[m];p=p+(O+d0-p)*np.where(kind==0,.10,np.where(kind==2,.10,s.kh/(1+k)))[:,None]
                 for A,B_,r in cap:
                     ab=B_-A;tt=np.clip((p-A)@ab/(ab@ab),0,1);c=A+tt[:,None]*ab;e=p-c;l=np.linalg.norm(e,axis=1)+1e-6;p=np.where((l<r)[:,None],c+e/l[:,None]*r,p)
-                for bd,kd in((s.bend,1),(s.sbend,0),(s.vbend,2)):
+                for bd,kd in((s.bend,1),(s.sbend,0),(s.vtop[1] if k<s.vtop[0] else s.vbend,2)):
                     if bd is None:continue
                     e=(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9);a=d0/L[:,None];c=(e*a).sum(1);t_=e-a*c[:,None];t_/=np.linalg.norm(t_,axis=1)[:,None]+1e-9;p=np.where(((kind==kd)&(c<bd))[:,None],O+(a*bd+t_*np.sqrt(1-bd**2))*L[:,None],p)
                 p=O+(p-O)/(np.linalg.norm(p-O,axis=1)[:,None]+1e-9)*L[:,None];s.p[m]=p
