@@ -1,0 +1,16 @@
+// 頭から垂れる布(ヴェール)の骨を、体の姿勢に合わせて垂らす。Meshyの自動の骨は頭に固く付くだけなので、かがむと板のように跳ね上がる
+// 頭から真下へ落ち、床に着いたら外へ広がる形を目標にして、少し遅れて追いかける。体(胴と脚)より内側へは入らない。腕には当てない(引っかかって跳ねる)
+// 使い方: const v=veil(THREE,モデル); v.reset() で今の姿勢に置く。毎コマ、体の姿勢を当てた後に v(秒)
+window.veil=(T,U,o={})=>{const V=T.Vector3,Q=T.Quaternion,wp=b=>b.getWorldPosition(new V()),wq=b=>b.getWorldQuaternion(new Q()),B=n=>U.getObjectByName('mixamorig'+n)||U.getObjectByName('mixamorig:'+n),FL=.03;
+U.updateMatrixWorld(true);const H=B('Head'),N=[],go=(b,p)=>{const i=N.length;N.push({b,p,w:wp(b),q:wq(b),kid:[]});if(p>=0)N[p].kid.push(i);b.children.filter(c=>c.isBone).forEach(c=>go(c,i))};H.children.filter(c=>c.isBone&&/^Bone/.test(c.name)).forEach(c=>go(c,-1));
+const hq0=wq(H).invert(),h0=wp(H),ang=()=>{const a=wp(B('LeftUpLeg')).sub(wp(B('RightUpLeg'))).add(wp(B('LeftArm')).sub(wp(B('RightArm'))).multiplyScalar(.6));return Math.atan2(-a.z,a.x)},a0=ang(),yaw=()=>new Q().setFromAxisAngle(new V(0,1,0),ang()-a0);
+N.forEach(n=>{n.r=n.w.clone().sub(h0);n.len=n.p<0?0:n.w.distanceTo(N[n.p].w);n.d=n.p<0?null:n.w.clone().sub(N[n.p].w).normalize();n.front=n.r.z>.03;n.out=new V(n.r.x,0,n.front?.25:-.22).normalize();n.x=n.w.clone()});
+const cap=[['Hips','Spine1',.15],['Spine1','Spine2',.15],['Spine2','Neck',.12],['LeftUpLeg','LeftLeg',.1],['RightUpLeg','RightLeg',.1],['LeftLeg','LeftFoot',.07],['RightLeg','RightFoot',.07]].map(([a,b,r])=>[B(a),B(b),r]).filter(c=>c[0]&&c[1]);
+const clear=(x,n,C,Y)=>{const away=n.out.clone().applyQuaternion(Y);for(const[a,b,r]of C){const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,x.clone().sub(a).dot(ab)/ab.lengthSq())),c=a.clone().addScaledVector(ab,t),q=x.clone().sub(c);if(q.length()<r||q.dot(away)<0&&q.clone().addScaledVector(away,-q.dot(away)).length()<r){const s=q.dot(away),m=Math.sqrt(Math.max(0,r*r-Math.min(r*r,q.lengthSq()-s*s)));x.addScaledVector(away,m-s)}}};
+const aim=()=>{const Y=yaw(),hq=wq(H).multiply(hq0),hp=wp(H),C=cap.map(([a,b,r])=>[wp(a),wp(b),r]);N.forEach(n=>{if(n.p<0){n.g=hp.clone().add(n.r.clone().applyQuaternion(hq));return}const p=N[n.p].g;let d=n.d.clone().applyQuaternion(Y);const g=p.clone().addScaledVector(d,n.len);
+clear(g,n,C,Y);d=g.clone().sub(p).normalize();g.copy(p).addScaledVector(d,n.len);
+if(g.y<FL){const dy=Math.min(n.len,Math.max(0,p.y-FL)),k=Math.sqrt(Math.max(0,n.len*n.len-dy*dy));g.copy(p).addScaledVector(n.out.clone().applyQuaternion(Y),k);g.y=p.y-dy}n.g=g});return Y};
+const put=Y=>{N.forEach(n=>{if(n.p<0)return;let q;if(n.kid.length){const d0=new V(),d1=new V();n.kid.forEach(k=>{d0.add(N[k].d);d1.add(N[k].x.clone().sub(n.x).normalize())});n.lq=new Q().setFromUnitVectors(d0.normalize().applyQuaternion(Y),d1.normalize()).multiply(Y);q=n.lq.clone().multiply(n.q)}else q=(N[n.p].lq||Y).clone().multiply(n.q);
+n.b.quaternion.copy(wq(n.b.parent).invert().multiply(q));n.b.position.copy(n.b.parent.worldToLocal(n.x.clone()));n.b.updateWorldMatrix(false,true)})};
+const f=dt=>{const Y=aim();let i=0;N.forEach(n=>{if(n.p<0){n.x.copy(n.g);n.dp=0;return}n.dp=N[n.p].dp+1;n.x.lerp(n.g,1-Math.exp(-dt*(26-1.6*Math.min(11,n.dp))));const p=N[n.p].x,d=n.x.clone().sub(p).normalize();n.x.copy(p).addScaledVector(d,n.len);if(n.x.y<FL)n.x.y=FL});put(Y)};
+f.reset=()=>{const Y=aim();N.forEach(n=>n.x.copy(n.g));put(Y)};return f};
