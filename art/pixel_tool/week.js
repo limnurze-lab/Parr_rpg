@@ -24,14 +24,15 @@ if(use.some(u=>u.size<2)||e.reduce((a,x)=>a+x.size,0)<14)continue;const ty=use.m
 let ok=ty.flatMap(m=>Object.values(m)).filter(x=>x==='kyou').length>=2;e.forEach((s,d)=>s.forEach(q=>{const[a,b]=q.split('>');if(ty[d][a]==='shizu'&&ty[d+1][b]==='shizu')ok=false;if(ty[d][a]===ty[d+1][b]&&ty[d][a]!=='osou')ok=false}));
 if(ok)return{ty,e:e.map(s=>[...s].map(q=>q.split('>').map(Number)))}}}
 const HPD=[50,65,85,105,130,150];
-// 週ごとの敵。t=日が進むと増える種類(1〜2日目、3〜4日目、5〜6日目) n=襲撃の数 e=強襲 b=7日目の主 m=霞で迷い込む、次の週の敵 h,z=体力と体勢の倍率
+// 週ごとの敵。t=日が進むと増える種類(1〜2日目、3〜4日目、5〜6日目) n=襲撃の数 e=強襲 b=7日目の主 g=強襲の前に出る雑魚の数 m=霞で迷い込む、次の週の敵 h,z=体力と体勢の倍率
 const WK=[{t:[['nou'],['nou','tai'],['tai','nit','nou']],n:[1,2,3],e:'kubi',b:NUSHI,m:['ren','gen'],h:1,z:1},
-{t:[['omo'],['omo','ren'],['gen','omo','ren']],n:[2,3,4],e:'kisi',b:['ochi',1000,420],m:['mou'],h:1.45,z:1.3}],tier=d=>d<2?0:d<4?1:2;
+{t:[['omo'],['omo','ren'],['gen','omo','ren']],n:[2,3,4],e:'kisi',b:['ochi',1000,420],m:['sin','syo','tor'],h:1.45,z:1.3},
+{t:[['sin'],['sin','syo'],['tor','sin','syo']],n:[3,4,5],e:'dan',g:1,b:['cho',1700,620],m:['mou'],h:2.3,z:1.8}],tier=d=>d<2?0:d<4?1:2;
 // その夜の敵。襲撃は続けて来る。種類が2つ以上ある日は同じ敵が続かず、最後の1体だけ少し硬い
-function foesOf(k,d){const Q=WK[run?run.wk:0],f=(ty,h,z)=>[ty,Math.round(h*Q.h),Math.round(z*Q.z)];if(k==='nushi')return[Q.b];if(k==='kyou')return[f(Q.e,HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(Q.m),HPD[d]*1.1,HPD[d]*.95)];
+function foesOf(k,d){const Q=WK[run?run.wk:0],f=(ty,h,z)=>[ty,Math.round(h*Q.h),Math.round(z*Q.z)];if(k==='nushi')return[Q.b];if(k==='kyou')return[...Array.from({length:Q.g||0},()=>f(pick(Q.t[tier(d)]),HPD[d]*.65,HPD[d]*.55)),f(Q.e,HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(Q.m),HPD[d]*1.1,HPD[d]*.95)];
 const n=Q.n[tier(d)],L=Q.t[tier(d)],k0=Math.random()*L.length|0;return Array.from({length:n},(_,i)=>{const e=n>1&&i===n-1?1.15:n>1?.9:1;return f(L[(k0+i)%L.length],HPD[d]*(n>1?.72:1)*e,HPD[d]*(n>1?.62:.85)*e)})}
 const opts=()=>run.day===6?[1]:run.day===0?Object.keys(run.map.ty[0]).map(Number):run.map.e[run.day-1].filter(q=>q[0]===run.pos).map(q=>q[1]);
-function startWeek(k=0){run={wk:k,map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};if(k){for(let i=0;i<5;i++){const g=pick(GK());god[g]=lv(g)+1}FORGE.pow[2]();run.cure.push(FORGE.pow[0])}toMap();if(!k)koe('hajime')}     // k=1は試す用。1週目で得るくらいの権能を持って2週目から
+function startWeek(k=0){run={wk:k,map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};for(let i=0;i<k*6-1;i++){const g=pick(GK());god[g]=lv(g)+1}for(let i=0;i<k;i++){FORGE.pow[2]();run.cure.push(FORGE.pow[0])}toMap();if(!k)koe('hajime')}     // k=1,2は試す用。それまでの週で得るくらいの権能を持って、2週目・3週目から
 // 週が明ける: 傷が癒え、呪いが解け、権能を1つ得て次の図へ
 function weekEnd(){for(const c of CURSE)while(run.cure.includes(c[0])){run.cure.splice(run.cure.indexOf(c[0]),1);c[3]()}hp=mh;scene='rest';panel('yoake')}
 const nextWeek=()=>{Object.assign(run,{wk:run.wk+1,map:makeMap(),day:0,pos:null,path:[],kind:null});toMap()};
