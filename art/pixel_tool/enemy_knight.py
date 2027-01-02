@@ -44,7 +44,7 @@ BODY=dict(omo=dict(sword=1.42,blade=dict(json='dk/bl_heavy.json',len=1.02,wide=2
  sin=dict(sword=1.2,blade=dict(json='dk/bl_hoso.json',len=1.12,wide=.62,grip=.72,thick=1.1,bevel=.5,two=1),hat='none',mask=['dk/mask_tate.json',.52,.05,.115],hem=[['Bone_014','Bone_013','Bone_012'],['Bone_017','Bone_016','Bone_015'],['Bone_020','Bone_019','Bone_018'],['Bone_023','Bone_022','Bone_021']]),
  syo=dict(sword=1.25,blade=dict(json='dk/bl_tuchi.json',len=1.0,wide=1,grip=1,thick=1),hat='none',mask=['dk/mask_kaku.json',.40,.05,.10],hem=[['Bone_014','Bone_013','Bone_012'],['Bone_017','Bone_016','Bone_015'],['Bone_020','Bone_019','Bone_018'],['Bone_023','Bone_022','Bone_021']]),     # 書記: 四角い面、大槌
  tor=dict(sword=1.55,hunch=8,blade=dict(json='dk/bl_kagi.json',len=1.05,wide=1.1,grip=1,thick=1.2),hat='none',mask=['dk/mask_wara.json',.40,.05,.13],hem=[['Bone_014','Bone_013','Bone_012'],['Bone_017','Bone_016','Bone_015'],['Bone_020','Bone_019','Bone_018'],['Bone_023','Bone_022','Bone_021']]),     # 捕り手: 笑う丸い面、長柄の鉤
- cho=dict(bare=1,hat='none',mask=['dk/mask_cho.json',.66,.17,.0,20]),     # 審問長: 素手。頭は肋骨の檻に入った白い顔(glb_slim.py で元の頭を外して付ける)
+ cho=dict(bare=1,hat='none',mask=['dk/mask_cho.json',.52,.14,.0,20]),     # 審問長: 素手。頭は肋骨の檻に入った白い顔(glb_slim.py で元の頭を外して付ける)
  kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['crown']))
 TH=(104,3,26);EDGE=(9,7,20);RT=14
 def smooth(a,m,idm):     # 同じ部品の中だけで、面の向きをならす
@@ -94,11 +94,9 @@ def paint(D,k):
     if KIND in INQ:     # 審問官: 黒い法衣。元の白い布(肩布と縁)を種類ごとの色に。面の飾りは骨色
         cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);mk=(idm>236)&(idm<240);wh=(ll>112)&~sword&~mk;br=(cr-cb>20)&(ll>34)&~wh&~sword&~mk
         o=np.where(sword[...,None],PAL['omo'][0][lv],np.where(mk[...,None],np.where((l>58)[...,None],R_('3a3630','5e584c','8a8270','b0a88e','d0c8ac','e8e2ca')[lv],IRON[lv]),np.where(wh[...,None],DRESS[lv],np.where(br[...,None],RUST[lv],CLOTH[lv]))))
-    if KIND=='cho':     # 白い顔: 目とくちびるの影が残るように、元の絵の明るさも使う。骨の檻は顔より一段暗く
-        fc,dk=idm==237,idm==239;wl=(ll>92)&~mk&~wh;o=np.where(wl[...,None],DRESS[lv],o)
-        ml=np.clip(np.floor((.16+.46*np.clip(dif,-.1,1)+.55*np.clip((l-70)/175,0,1)+.35*np.clip((l-blur(l,2))/30,-1,1))*6),0,5).astype(int);o=np.where(mk[...,None],np.where((l>75)[...,None],R_('1c1820','453f46','7d746f','b0a798','dcd5c3','fbf8ec')[ml],IRON[np.minimum(lv,3)]),o)
-        o=np.where((mk&~fc)[...,None],np.where((l>75)[...,None],R_('14111a','2e2a32','544d4e','7a7169','9a907f','b4aa94')[ml],IRON[np.minimum(lv,2)]),o)
-        o=np.where(fc[...,None],R_('6f6868','9a928a','c2baac','e0d9c8','f2ecdc','fffaee')[np.clip(np.floor((.36+.56*dif)*6),0,5).astype(int)],o);o=np.where(dk[...,None],np.array([34,28,40.]),o)
+    if KIND=='cho':     # 頭(肋骨の檻と白い顔)は、元の絵の色のまま。面の向きで明るさを6段に分けるだけ
+        wl=(ll>92)&~mk&~wh;o=np.where(wl[...,None],DRESS[lv],o);sh=np.array([.38,.58,.78,.95,1.08,1.16])[np.clip(np.floor((.48+.55*dif)*6),0,5).astype(int)]
+        o=np.where(mk[...,None],np.clip(col*sh[...,None]+np.array([6,4,14.])*(1-sh[...,None]),0,255),o)
     o=np.where(((rim>.62)&(lv<4)&~sword)[...,None],np.array([112,92,190.]),o)     # 奥からの紫の照り返し
     P=np.pad(dep*m,1);I=np.pad(idm*m,1);jump=np.zeros((N,N),bool)
     for a,b in((0,1),(2,1),(1,0),(1,2)):q=P[a:a+N,b:b+N];jump|=(q-P[1:-1,1:-1]>8)&m
