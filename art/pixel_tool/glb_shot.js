@@ -1,6 +1,6 @@
 // 使い方: node glb_shot.js three.jsの場所 軽いGLB 出力フォルダ 注文.json → [[名前, 動き, 秒], ...] を1枚ずつPNGにする。カメラの向きはゲームと同じ
 const {chromium}=require('playwright'),fs=require('fs');const[,,TH,GLB,OUT,REQ]=process.argv,job=JSON.parse(fs.readFileSync(REQ)),opt=job.opt||{},L=job.list||job;
-const BK=opt.bake?JSON.parse(fs.readFileSync(opt.bake)):null;if(opt.blade)opt.blade={...JSON.parse(fs.readFileSync(opt.blade.json)),...opt.blade};
+const BK=opt.bake?JSON.parse(fs.readFileSync(opt.bake)):null;if(opt.mask)opt.maskd=JSON.parse(fs.readFileSync(opt.mask[0]));if(opt.blade)opt.blade={...JSON.parse(fs.readFileSync(opt.blade.json)),...opt.blade};
 (async()=>{fs.mkdirSync(OUT,{recursive:true});const b=await chromium.launch(),W=opt.w||512,H=opt.h||512,NP=Math.min(3,L.length);let k=0;const INFO={};
 await Promise.all(Array.from({length:NP},async()=>{const p=await b.newPage({viewport:{width:W,height:H}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log(m.text()));
 await p.route('http://x/**',r=>{const f=r.request().url().slice(9);r.fulfill(f==='k.glb'?{body:fs.readFileSync(GLB)}:f==='u.glb'?{body:fs.readFileSync(opt.skin)}:{body:'<body style="margin:0;background:transparent">',contentType:'text/html'})});await p.goto('http://x/');

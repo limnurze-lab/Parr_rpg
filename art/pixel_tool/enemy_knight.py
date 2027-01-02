@@ -6,7 +6,7 @@ F=dict(idle=[('km_warrior_idle_b_sword',x) for x in(0,1.3,2.6,4,5.3,6.6)],up=[(O
  redup=[(SL,x) for x in(.05,.2)],redcut=[(SL,x) for x in(.62,.8,.93,1.02,1.16)],hit=[(HF,x) for x in(.3,.55,.8,1.05,1.5)],raise_=[('km_spin_slash',.1)],kneel=[(KN,x) for x in(.9,1.25,1.5,1.75,2.1,2.6)],death=[(DE,x) for x in(.1,.35,.6,.85,1.1,1.4,1.7,2.1)],
  side=[('km_walk_left@.42',1.6+i*1.0667/10) for i in range(10)],back=[('km_walk_backward@.5',.3667+i*1.1667/8) for i in range(8)],fwd=[('km_walk_forward_sword@.5',1.0333+i*1.2/8) for i in range(8)])
 WALK=('side','back','fwd')
-KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou','kari','ochi','nou','tai','nit','kubi') else 'omo'
+KIND=sys.argv[-1] if sys.argv[-1] in('omo','ren','gen','kisi','mou','kari','ochi','nou','tai','nit','kubi','sin') else 'omo'
 if KIND in('ren','mou'):F['idle']=[('km_attack_thrust',x) for x in(.05,.12,.2,.28,.2,.12)]
 if KIND=='gen':F['idle']=[('km_rising_cut',x) for x in(.05,.15,.25,.35,.25,.15)]
 if KIND=='kisi':F['idle']=[('km_idle_combat',x) for x in(0,.7,1.4,2.1,1.4,.7)]
@@ -23,6 +23,7 @@ PAL=dict(omo=(R_('0d0c1a','222236','3e4158','686d82','a4a8b2','e2e2dc'),R_('140b
  tai=(R_('0b0d18','1b2234','303a52','4c5a74','74849c','a8b8c4'),R_('120c12','2a1c1e','4a342c','6c4e3e','947056','c0a07c'),R_('10140f','263024','42523c','657858','8fa27c','c0cda4'),R_('1c1820','443a3a','74645a','a08c78','c8b498','ece0c4')),
  nit=(R_('130c14','2e2028','50383c','78564f','a07c6a','ccae90'),R_('120c12','2e1e1c','523628','7a5238','a67a52','d0a87c'),R_('10140f','263024','42523c','657858','8fa27c','c0cda4'),R_('1c1a20','42404a','74727a','a09ea0','c8c4bc','ece8dc')),
  kubi=(R_('0c0b14','1c1b26','343440','53535e','7c7c84','b4b4b2'),R_('110d14','251d22','40332f','5e4c42','82705e','ac9c84'),R_('0b0a12','17151e','282430','3c3642','564e56','776e70'),R_('1a1824','3a3742','66625f','938d7e','c0b8a0','e6dec6')),
+ sin=(R_('0a0a12','1a1b26','31333f','4f525c','7c7e82','b6b4ac'),R_('110d12','2a2220','4a3c2e','70604a','9a8868','c6b48e'),R_('08080f','11121b','1b1d29','292c3a','3d4150','5b5f6c'),R_('12191a','26332f','415049','627264','88977f','b2bc9e')),     # 剣の審問官: 黒い法衣、肩布と縁は灰緑
  kisi=(R_('09080f','17151f','2b2833','484450','7c7680','cfc6b8'),R_('1a0f12','48290f','825018','b98228','e0b450','fbe8a0'),R_('0b0914','161222','261e32','3a2e44','544458','6e5c6c'),R_('0a0f1c','131f36','1e3350','2e4c6c','4a6f8a','7898a8')))
 IRON,RUST,CLOTH,DRESS=PAL[KIND]
 # 種類ごとの体つき(布 cape/robe/mantle/veil/scarf/tail/loin は質感が合わないので今は着せない)
@@ -35,6 +36,8 @@ BODY=dict(omo=dict(sword=1.42,blade=dict(json='dk/bl_heavy.json',len=1.02,wide=2
  # 町民3種(Horror Cityの町民の体に、動き付き素材をそのまま移す)。得物は farm_tools.py
  nou=dict(sword=1.75,hunch=8,hat='straw',blade=dict(json='dk/bl_fork.json',len=1,wide=1.25,grip=1.3,thick=1.3)),tai=dict(sword=.85,hunch=8,hat='sack',blade=dict(json='dk/bl_torch.json',len=1,wide=1.15,grip=1.3,thick=1.2)),nit=dict(sword=.66,dual=1,hunch=8,hat='wrap',blade=dict(json='dk/bl_cleaver.json',len=1,wide=1.25,grip=1.3,thick=1.5)),
  kubi=dict(sword=1.35,hunch=-3,neck=1.75,skull=1.16,hat='none',blade=dict(json='dk/bl_axe.json',len=1,wide=1.15,grip=1.5,thick=2)),     # 処刑人(Meshyで作った大男)。得物は大斧
+ # 剣の審問官(Meshyで作った体と面)。裾は脚に合わせて動かす
+ sin=dict(sword=1.2,blade=dict(json='dk/bl_hoso.json',len=1.12,wide=.62,grip=.72,thick=1.1,bevel=.5,two=1),hat='none',mask=['dk/mask_tate.json',.52,.05,.115],hem=[['Bone_014','Bone_013','Bone_012'],['Bone_017','Bone_016','Bone_015'],['Bone_020','Bone_019','Bone_018'],['Bone_023','Bone_022','Bone_021']]),
  kisi=dict(sword=1.6,bones=dict(pauldron_l=1.5,pauldron_r=1.5,hand_l=1.18,hand_r=1.18),cloth=['crown']))
 TH=(104,3,26);EDGE=(9,7,20);RT=14
 def smooth(a,m,idm):     # 同じ部品の中だけで、面の向きをならす
@@ -56,6 +59,7 @@ def paint(D,k):
     dif=V@L;sp=np.clip(V@H,0,1)**14;rim=np.clip(V@np.array([.85,.25,-.25]),0,1)
     sword=idm>240;v=.06+.50*np.clip(dif,-.1,1)+.42*sp**1.6+.10*det;v=np.where(sword,v+.16+(.30*np.clip((l-blur(l,2))/22,-1,1) if BODY[KIND].get('blade') else 0),v);v=np.where((idm>195)&(idm<215),.12+.62*np.clip(dif*.5+.5,0,1)+.05*sp,v)
     y=(np.arange(N)[:,None]/N);v-=.10*np.clip((y-.52)/.3,0,1)     # 足元ほど暗くして、床になじませる
+    if KIND=='sin':v=np.where(sword,.30+.34*np.clip(dif,-.2,1)+.18*sp,np.where((idm>236)&(idm<240),v+.13,v))     # 細い剣は模様を拾うと点々になるので、面の向きだけで塗る
     if KIND=='mou':ll=blur(l,1);v=v+np.where(sword,0,np.where(ll>TH[0],.17,.03))+np.where((ll>140)&~sword,.1,0)     # 骨の肌と包帯は明るく
     if KIND=='ochi':v=v*1.12+np.where(sword,.04,np.where((idm>126)&(idm<162),.20,np.where((idm>54)&(idm<90),.16,np.where(idm<54,.05+.17*np.clip((l-60)/120,0,1),.02))))     # 髪と肌と明るい板金を浮かせる
     lv=np.clip(np.floor(v*6.2),0,5).astype(int)
@@ -80,6 +84,9 @@ def paint(D,k):
         cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);hair=(idm>126)&(idm<162);skin=(idm>54)&(idm<90);tig=(idm>90)&(idm<126);ar=idm<54;au=ar&(cr-cb>34);na=ar&~au&(cb-cr>3)
         o=np.where(hair[...,None],DRESS[lv],np.where(skin[...,None],np.array(R_('1a1420','3a2c36','6a5258','94797a','b9a09c','d8c6be'))[lv],np.where(tig[...,None],CLOTH[np.minimum(lv,2)],np.where(au[...,None],RUST[lv],np.where(na[...,None],CLOTH[lv],IRON[np.clip(lv+(ll>120)*(lv>1),0,5)])))))
         o=np.where(sword[...,None],np.where(rust[...,None],RUST[lv],PAL['omo'][0][lv]),o)
+    if KIND=='sin':     # 審問官: 黒い法衣。元の白い布(肩布と縁)を種類ごとの色に。面の飾りは骨色
+        cr,cg,cb=(blur(col[...,j],1) for j in range(3));ll=blur(l,1);mk=(idm>236)&(idm<240);wh=(ll>112)&~sword&~mk;br=(cr-cb>20)&(ll>34)&~wh&~sword&~mk
+        o=np.where(sword[...,None],PAL['omo'][0][lv],np.where(mk[...,None],np.where((l>58)[...,None],R_('3a3630','5e584c','8a8270','b0a88e','d0c8ac','e8e2ca')[lv],IRON[lv]),np.where(wh[...,None],DRESS[lv],np.where(br[...,None],RUST[lv],CLOTH[lv]))))
     o=np.where(((rim>.62)&(lv<4)&~sword)[...,None],np.array([112,92,190.]),o)     # 奥からの紫の照り返し
     P=np.pad(dep*m,1);I=np.pad(idm*m,1);jump=np.zeros((N,N),bool)
     for a,b in((0,1),(2,1),(1,0),(1,2)):q=P[a:a+N,b:b+N];jump|=(q-P[1:-1,1:-1]>8)&m

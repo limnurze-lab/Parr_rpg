@@ -19,14 +19,14 @@ SQ=dict(
 # 騎士団: [コマの時刻, 'U:動き|秒'(記号は knight_motion.py)]。bl()=別の動きへ移る間のつなぎ。時刻は clipfoe.js の CF と合わせる
 def cl(n,t,o=0):return [[round(x+o,3),f'{n}|{x:g}'] for x in (A(t) if isinstance(t,str) else t)]
 def bl(a,b,t):t=A(t);m=len(t)+1;return [[x,f'{a}>{b}>{(lambda u:u*u*(3-2*u))((i+1)/m):.3f}'] for i,x in enumerate(t)]
-TOWN=KIND in('nou','tai','nit','kubi')
+TOWN=KIND in('nou','tai','nit','kubi','sin')
 if TOWN or KIND in('omo','ren','gen','kisi'):
     G,U_,NN='G:','U:Sword_','N:';C,D_,HV=U_+'Regular_Combo',U_+'Dash',U_+'Heavy_Combo';lp=lambda n,d,m=8,o=0:cl(n,[round(o+i*d/m,4) for i in range(m)])
     com=dict(hit=cl(G+'Hit_L','.06 .14 .24 .36 .55 .8 1.05 1.3'),kneel=cl(G+'Die','.1 .35 .6 .85 1 1.1'),death=cl(G+'Die','1.2 1.3 1.4 1.5 1.6 1.7 1.85 2.1'))
     wk=dict(fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333),side=lp(NN+'km_walk_left',1.0667,8,1.6))
     if TOWN:     # 町民3種: 倒れ方と横歩きは騎士の素材、技はKayKit・UAL2・騎士の素材の、当たる瞬間に得物の先が正面を向く物
         F_=NN+'km_death_forward';V='K:';zw='U:Zombie_Walk_Fwd_Loop'
-        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),'kubi':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5')}[KIND]
+        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),'kubi':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'sin':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6')}[KIND]
         SQ=dict(hit=cl(NN+hh[0],hh[1]),kneel=cl(F_,'.5 .8 1 1.15 1.3 1.45'),death=cl(F_,'1.7 1.9 2.1 2.2 2.3 2.45 2.7 3.5',-.5),side=wk['side'])
         ba=lambda n,t,I,ts:bl(f'{n}|{t}',I,ts)+[[round(A(ts)[-1]+(A(ts)[1]-A(ts)[0]),3),I]]
         if KIND=='nou':
@@ -46,6 +46,13 @@ if TOWN or KIND in('omo','ren','gen','kisi'):
             SQ.update(idle=cl(a_,'0 .08 .16 .24 .16 .08'),sl=cl(a_,'0 .1 .2 .3 .36 .42 .48 .55 .62 .68 .74 .8 .86 .92 .96 .99 1.02 1.045 1.07 1.09 1.11 1.15 1.25 1.35 1.45 1.55 1.7 1.95 2.2 2.45')+ba(a_,2.45,I0,'2.53 2.61'),
                 tw=bl(a_+'|1.35',b_+'|0.2','-.1 0 .1')+cl(b_,'.2 .28 .33 .36 .38 .4 .42 .44 .47 .52 .58 .68 .8 .95 1.08')+ba(b_,1.08,I0,'1.18 1.26 1.34'),
                 sp=bl(I0,c_+'|0.3','0 .1 .2')+cl(c_,'.3 .4 .5 .6 .64 .67 .7 .73 .76 .8 .84 .88 .93 .98 1.03 1.08 1.13 1.17 1.2 1.23 1.25 1.28 1.32 1.38 1.46 1.55 1.7 1.85 2 2.15')+ba(c_,2.15,I0,'2.25 2.33 2.41'),fwd=wk['fwd'])
+        if KIND=='sin':     # 剣の審問官: 斬り下ろし→斬り返し→横薙ぎ→突き。赤は高く掲げて止めてから振り下ろす。どれも当たる瞬間に剣先が正面を向く
+            m_,h_,s_,v_=NN+'km_attack_combo',V+'1H_Melee_Attack_Slice_Horizontal',V+'1H_Melee_Attack_Stab',V+'1H_Melee_Attack_Chop';I0=m_+'|0'
+            re=lambda a:[[0,a]]+bl(a,I0,'.1 .2 .3 .4 .5')+[[.6,I0]]
+            SQ.update(idle=cl(m_,'0 .05 .1 .15 .1 .05'),
+                q=cl(m_,'0 .1 .2 .3 .38 .45 .52 .58 .62 .65 .68 .7 .72 .74 .77 .82 .9 .95 1 1.05 1.1 1.14 1.17 1.19 1.21 1.23 1.25 1.27 1.3 1.35 1.4')+bl(m_+'|1.4',h_+'|0.18','1.46 1.52')+cl(h_,'.18 .21 .23 .25 .265 .28 .295 .31 .33 .37 .45',1.4)+bl(h_+'|0.45',s_+'|0.22','1.91 1.97')+cl(s_,'.22 .29 .34 .37 .39 .41 .43 .46 .5 .6 .75',1.81)+bl(s_+'|0.75',I0,'2.66 2.76 2.86 2.96')+[[3.06,I0]],
+                qa=re(m_+'|0.9'),qb=re(m_+'|1.35'),qc=re(h_+'|0.45'),
+                v=bl(I0,v_+'|0.2','0 .07 .14')+cl(v_,'.2 .28 .36 .43 .5 .53 .55 .565 .58 .59 .6 .615 .635 .66 .72 .85 1')+bl(v_+'|1',I0,'1.1 1.2 1.3 1.4')+[[1.5,I0]],fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333))
     elif KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
         # 技は、当たる瞬間に剣先が正面を向く物だけを選ぶ(片手の km_attack_slash_sword は刃が体の外へ落ちて横振りに見えた)。剣先の向き: o1=-7度 o2=9度
         S_,K_,F_=NN+'km_attack_slash_sword',NN+'slash',NN+'km_death_forward';I0=S_+'|0'
