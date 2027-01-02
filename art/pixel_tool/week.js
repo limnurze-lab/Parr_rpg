@@ -21,7 +21,7 @@ const WK=[{t:[['nou'],['nou','tai'],['tai','nit','nou']],n:[1,2,3],e:'kubi',b:NU
 function foesOf(k,d){const Q=WK[run?run.wk:0],f=(ty,h,z)=>[ty,Math.round(h*Q.h),Math.round(z*Q.z)];if(k==='nushi')return[Q.b];if(k==='kyou')return[f(Q.e,HPD[d]*1.9,HPD[d]*1.45)];if(k==='mayoi')return[f(pick(Q.m),HPD[d]*1.1,HPD[d]*.95)];
 const n=Q.n[tier(d)],L=Q.t[tier(d)],k0=Math.random()*L.length|0;return Array.from({length:n},(_,i)=>{const e=n>1&&i===n-1?1.15:n>1?.9:1;return f(L[(k0+i)%L.length],HPD[d]*(n>1?.72:1)*e,HPD[d]*(n>1?.62:.85)*e)})}
 const opts=()=>run.day===6?[1]:run.day===0?Object.keys(run.map.ty[0]).map(Number):run.map.e[run.day-1].filter(q=>q[0]===run.pos).map(q=>q[1]);
-function startWeek(k=0){run={wk:k,map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};if(k){for(let i=0;i<5;i++){const g=pick(GK());god[g]=lv(g)+1}FORGE.pow[2]();run.cure.push(FORGE.pow[0])}toMap()}     // k=1は試す用。1週目で得るくらいの権能を持って2週目から
+function startWeek(k=0){run={wk:k,map:makeMap(),day:0,pos:null,path:[],kind:null,cure:[]};if(k){for(let i=0;i<5;i++){const g=pick(GK());god[g]=lv(g)+1}FORGE.pow[2]();run.cure.push(FORGE.pow[0])}toMap();if(!k)koe('hajime')}     // k=1は試す用。1週目で得るくらいの権能を持って2週目から
 // 週が明ける: 傷が癒え、呪いが解け、権能を1つ得て次の図へ
 function weekEnd(){for(const c of CURSE)while(run.cure.includes(c[0])){run.cure.splice(run.cure.indexOf(c[0]),1);c[3]()}hp=mh;scene='rest';panel('yoake')}
 const nextWeek=()=>{Object.assign(run,{wk:run.wk+1,map:makeMap(),day:0,pos:null,path:[],kind:null});toMap()};
