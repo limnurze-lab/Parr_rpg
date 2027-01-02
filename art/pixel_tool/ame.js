@@ -1,5 +1,5 @@
 // 雨と雷の戦場: 堕ちた聖騎士だけ。暗闇の雨 → 目が灯る → 落雷で影と名が浮かぶ → 灯りが戻って戦いへ。待ちきれない人は、画面に触れるとすぐ雷が落ちる
-const AM1=1.5,AMW=2;let am=null,amB=null,amR=null;     // AM1=雷が落ちる秒 AMW=雷から最初の構えまで
+const AM1=2.4,AMW=2;let am=null,amB=null,amR=null;     // AM1=雷が落ちる秒 AMW=雷から最初の構えまで
 const amA=()=>!!am&&am.f===foe&&(scene==='fight'||scene==='over'||scene==='win'),amT=()=>t-am.t0,amDark=()=>amA()?1-clamp((amT()-AM1)/.95):0;
 function amIn(){if(amB===null)amB=bv;setBg(0);am={f:foe,t0:t,z:0,l:null,nx:TT+16,q:1};$('ttl').className=''}
 function amOut(){am=null;if(amB!==null){setBg(amB);amB=null}}

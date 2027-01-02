@@ -116,7 +116,7 @@ addEventListener('blur',()=>{held=false;down=null});
 // 画面の文字はできるだけ出さない。弾き・回避・反撃は、火花と音と止めで伝わるので文字にしない
 // 中央の帯(TT_): 撃破・敗北・主の名乗り。小さな一行(NT_): しくじった理由と、成否が見えにくい技だけ
 const TT_=/^(撃破|敗北|主が本気)/,NT_=/早い|遅い|威力2倍|グレイス|聖壁|弾切れ|撃ち切った|赤は|離し遅れ|立て直|耐えた/;
-function title(s,c=''){const e=$('ttl');e.textContent=s;e.className=c+(s.length>5?' long':'');void e.offsetWidth;e.classList.add('on')}
+function title(s,c=''){NU.className='';const e=$('ttl');e.textContent=s;e.className=c+(s.length>5?' long':'');void e.offsetWidth;e.classList.add('on')}
 function say(s,d=.7){s=s.replace(/[!！]+$/,'');if(TT_.test(s)){title(s,d>9?'pale stay':s[0]==='撃'?'':'gold');s=''}else if(!NT_.test(s))return;$('msg').textContent=s;msgT=d}
 let numI=1;const NCL={'#fff':'#ece3cf','#ffd23f':'#ecd08a','#7dffb0':'#b7cfa8','#9fe4ff':'#bfdcea','#d98aff':'#c9addb'};
 function num(n,c,big,me){const e=document.createElement('div');e.className='num'+(big>1?' big fin':big?' big':'');e.textContent=n;e.style.color=NCL[c]||c;e.style.left=(me?30:50+(numI=-numI)*rnd(5,17))+'%';e.style.top=(me?62:40+rnd(-3,5))+'%';document.body.appendChild(e);setTimeout(()=>e.remove(),900)}
