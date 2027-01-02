@@ -170,5 +170,8 @@ set('tate','heki',{},.03);foe.max=60;ehp=5;press(200);lift();ok('聖壁 返す�
 rel('none',60,.7,{hou:1});ok('盾 豊穣',ehp===1000-Math.round(34*1.2),ehp);set('tate','none',{},.03);sg=60;foe.max=60;ehp=1;harm(9);nextFoe();ok('盾 光は次の敵へ残る',sg===60);begin('tate','none');ok('盾 出撃で光は0',sg===0);
 did('盾 専用の音',()=>{set('tate','none',{},.03);press(200);lift()},['tateJ']);did('盾 GOODの音',()=>{set('tate','none',{},.13);press(200);lift()},['tateG']);did('盾 反射の音',()=>{set('tate','heki',{},0);sg=100;adv(.3)},['wall']);
 ok('盾 赤は使わない',!/#ff2|#f00|#ff3/.test(tateFx+''+tateGlow));begin('tate','none');sg=100;ok('盾 光の位置は全コマ分',HP.length===NF&&HP.every(q=>q.length===3&&q[0][0]>0&&q[1][0]>5));ok('盾 剣を握る手の位置も全コマ分',HP.every(q=>q[2].length===2&&q[2][0]>0&&q[2][0]<320&&q[2][1]>0&&q[2][1]<384));hud();ok('盾 ゲージのバーは出さない',$('own').children.length===0)}
+// 避けた後の敵は、弾かれた動き(振りの逆再生)をせず、振り切って立て直す
+{const go_=(k,am)=>{set('taiken','none');foe.k=k;foe.max=foe.pz=1000;ehp=1000;dead=0;stun=0;O.foe=null;chain.hit=Infinity;clipFoe(.016,9);const Y=CF[TY[k].spr],P=MV_(Y,am);O.ch=null;O.foe=foe;O.pv={m:am,t:t};O.n=P[0];O.u=P[2]-.02;O.ops=null;op={t0:t,D:1.2,k:0,dg:1};O.mode='mv';O.mv=am;const u=[];for(let i=0;i<55;i++){t+=.01;O.ch=chain;O.i=chain.i;clipFoe(.01,9);u.push([O.n,O.u])}return[P,u]},MV_=(Y,m)=>Y.mv[m];
+for(const k in CF){if(!TY[k])continue;const sv=FOE;FOE=ORDER[TY[k].spr]||FOE;const bad=[];for(const am in CF[k].mv){const[P,u]=go_(k,am);if(!u.every(([n,x],i)=>n&&(i===0?n===P[0]&&x>=P[2]-.03:n!==u[i-1][0]||x>=u[i-1][1]-1e-6)))bad.push(am)}FOE=sv;ok('避けた後に巻き戻らない '+k,!bad.length,bad)}op=null;O.dg=null}
 return o});console.log(out.join('\n'));
 console.log('errors',errs);await b.close()})()
