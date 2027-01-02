@@ -18,7 +18,7 @@ O.face=false;kflip=1;const ring=live()&&lf<9;
 if(B.ch!==chain||B.i!==chain.i||!B.cu){const same=B.ch===chain,q=chain.pt&&!chain.free?chain.pt[chain.i]:null,k=chain.red?ph?'q':'r':q&&(q[3]==='N'||q[3]==='M')?q[3]:ph?'t':'b';if(same&&B.f){B.pv=B.cu;B.tp=B.f.hit}else if(!same){B.pv=null;B.far=chain.pt&&!chain.free&&T().far[chain.pt[0][3]]?chain.pt[0][3]:null}B.cu=shuHit(k,same&&B.pv&&B.pv.k===k&&SU[k]?(B.pv.i+1)%SU[k].H.length:0);B.ch=chain;B.i=chain.i;B.t0=t}
 const D=B.cu,own_=D.k==='N'||D.k==='M';let c='idle',u=0,z=Z0,gh=0;
 // 拳: 判定の瞬間ごとに1つ(赤は2つ、薙ぎ払いは無し)。結果が出たら、弾かれた/すり抜けた/当たった で行き先を変える
-if(ring&&(!B.f||B.f.hit!==chain.hit||B.f.ch!==chain)){if(!B.f||B.f.done||B.f.ch!==chain||B.f.i!==chain.i){B.f={ch:chain,i:chain.i,hit:chain.hit,red:chain.red,D,own:own_,ap:chain.red?1.25:Math.min(.62,chain.hit-t),s:(D.k==='t'?D.i:chain.i)%2?-1:1,j:D.k==='t'?D.i:0,a:stat.just+stat.good,d:stat.dodge,h:stat.hurt};SF.push(B.f)}else B.f.hit=chain.hit}
+if(ring&&(!B.f||B.f.hit!==chain.hit||B.f.ch!==chain)){if(!B.f||B.f.done||B.f.ch!==chain||B.f.i!==chain.i){B.f={ch:chain,i:chain.i,hit:chain.hit,red:chain.red,D,own:own_,ap:chain.red?.95:Math.min(.48,(chain.hit-t)*(ph?1:.62)),s:(D.k==='t'?D.i:chain.i)%2?-1:1,j:D.k==='t'?D.i:0,a:stat.just+stat.good,d:stat.dodge,h:stat.hurt};SF.push(B.f)}else B.f.hit=chain.hit}
 for(const f of SF)if(!f.done){const par=stat.just+stat.good>f.a,dg=stat.dodge>f.d,hu=stat.hurt>f.h;if(par||dg||hu){f.done=par?'par':dg?'dg':'hu';f.t1=t}else if(f!==B.f||!live()&&t>f.hit+.3||dead||knee||fin){f.done='off';f.t1=t}}
 for(let i=SF.length;i--;)if(SF[i].done&&t-SF[i].t1>.6&&SF[i].hitd)SF.splice(i,1);else if(SF[i].done&&t-SF[i].t1>1.5)SF.splice(i,1);
 const back=q=>{const x=B.xs;set('rec');c=x[0];u=x[1]+(x[2]-x[1])*clamp(q)},idle=()=>{if(B.ex>t&&B.xs)back(1-(B.ex-t)/.46);else{set('idle');c='idle';u=TT%2.4}};
@@ -44,8 +44,8 @@ if(B.xt&&t<B.xt)z=-2.8;
 for(const f of SF)if(!f.hitd&&t>=f.hit-.01){f.hitd=1;B.ex=t+.46;B.xs=f.D.x;if(f.own)B.xt=t+.3;shake=Math.max(shake,f.red?.3:f.own?.06:.12);puff(f.red?20:9,f.red?1.9:1.2)}
 if(!dead&&scene!=='win')O.y=0;const S_=FOE.sq[c];let i=0;while(i<S_.length-1&&S_[i+1][0]<=u+1e-3)i++;const k0=kf;kf=S_[i][1];if(own_&&(c==='n'||c==='m')&&k0!==kf&&B.c===c&&u>D.P&&u<D.Z)O.tr.push([k0,kf,0,false]);B.c=c;B.u=u;B.gh=gh;
 if(kst==='walk')KP.z=z;else KP.z+=(z-KP.z)*(z<KP.z-2?1:Math.min(1,dt*10));KP.x=0;KP.o=(KP.z+1.4)*.17-.08;
-// 魔法陣: 次の拳が来る側で開く。だだをこねる間は両側とも開きっぱなし
-const tan=ph&&ring&&D.k==='t'&&lf<(B.pv?9:.9);for(const s of[1,-1]){const q=SC[s],f=B.f,on=ring&&f&&!f.done&&!f.own&&f.hit-t<f.ap+.28&&(f.red||f.s===s)||tan;q.o=clamp(q.o+dt*(on?5:-3.2));if(on)q.r=f&&f.red?1:0}}
+// 魔法陣: 先に開ききって、少し置いてから拳が出てくる。続く攻撃の分は、前の拳が落ちる間に開いておく。だだをこねる間は左右とも開きっぱなし
+const nx=ring&&chain.pt&&!chain.free&&chain.pt[chain.i+1],ns=nx&&nx[0]==='w'&&!nx[3]&&lf<.3?(chain.i+1)%2?-1:1:0,tan=ph&&ring&&D.k==='t'&&lf<(B.pv?9:.9);for(const s of[1,-1]){const q=SC[s],f=B.f,on=ring&&f&&!f.done&&!f.own&&f.hit-t<f.ap+(f.red?.65:.6)&&(f.red||f.s===s)||tan||ns===s;q.o=clamp(q.o+dt*(on?5:-3.2));if(on)q.r=f&&!f.done&&f.red?1:0}}
 // 拳の置き場所。[x,y,z,間引き,赤み,大きさ]  魔法陣から出てくる→少し引く→落ちてくる。弾くと主の体へ跳ね返る
 const SG=[.12,2.2,-1.25],smx=z=>{const a=pr3(0,2,z)[0];return(.5-a)/(pr3(1,2,z)[0]-a)};     // smx: 画面の真ん中に見える横位置
 const shuA=(s,red)=>[smx(-5.4)+s*(red?1.15:1.12),red?3.75:3.5,-5.4];
