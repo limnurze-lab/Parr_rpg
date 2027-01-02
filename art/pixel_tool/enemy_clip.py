@@ -19,14 +19,14 @@ SQ=dict(
 # 騎士団: [コマの時刻, 'U:動き|秒'(記号は knight_motion.py)]。bl()=別の動きへ移る間のつなぎ。時刻は clipfoe.js の CF と合わせる
 def cl(n,t,o=0):return [[round(x+o,3),f'{n}|{x:g}'] for x in (A(t) if isinstance(t,str) else t)]
 def bl(a,b,t):t=A(t);m=len(t)+1;return [[x,f'{a}>{b}>{(lambda u:u*u*(3-2*u))((i+1)/m):.3f}'] for i,x in enumerate(t)]
-TOWN=KIND in('nou','tai','nit','kubi','sin')
+TOWN=KIND in('nou','tai','nit','kubi',*INQ)
 if TOWN or KIND in('omo','ren','gen','kisi'):
     G,U_,NN='G:','U:Sword_','N:';C,D_,HV=U_+'Regular_Combo',U_+'Dash',U_+'Heavy_Combo';lp=lambda n,d,m=8,o=0:cl(n,[round(o+i*d/m,4) for i in range(m)])
     com=dict(hit=cl(G+'Hit_L','.06 .14 .24 .36 .55 .8 1.05 1.3'),kneel=cl(G+'Die','.1 .35 .6 .85 1 1.1'),death=cl(G+'Die','1.2 1.3 1.4 1.5 1.6 1.7 1.85 2.1'))
     wk=dict(fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333),side=lp(NN+'km_walk_left',1.0667,8,1.6))
     if TOWN:     # 町民3種: 倒れ方と横歩きは騎士の素材、技はKayKit・UAL2・騎士の素材の、当たる瞬間に得物の先が正面を向く物
         F_=NN+'km_death_forward';V='K:';zw='U:Zombie_Walk_Fwd_Loop'
-        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),'kubi':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'sin':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6')}[KIND]
+        hh={'nou':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),'tai':('hit_to_stomach','.15 .3 .42 .5 .7 .95 1.2 1.45'),'nit':('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'),'kubi':('hit_to_body_02','.15 .3 .42 .5 .7 .95 1.2 1.5'),**dict.fromkeys(INQ,('hit_to_head','.2 .35 .5 .6 .8 1.05 1.3 1.6'))}[KIND]
         SQ=dict(hit=cl(NN+hh[0],hh[1]),kneel=cl(F_,'.5 .8 1 1.15 1.3 1.45'),death=cl(F_,'1.7 1.9 2.1 2.2 2.3 2.45 2.7 3.5',-.5),side=wk['side'])
         ba=lambda n,t,I,ts:bl(f'{n}|{t}',I,ts)+[[round(A(ts)[-1]+(A(ts)[1]-A(ts)[0]),3),I]]
         if KIND=='nou':
@@ -53,6 +53,20 @@ if TOWN or KIND in('omo','ren','gen','kisi'):
                 q=bl(I0,H_+'|0.1','-.1 0')+cl(H_,'.1 .17 .23 .3 .36 .41 .44 .47 .49 .505 .52 .54 .58 .65 .72')+bl(H_+'|0.72',R_g+'|0.1','.8 .88 .96')+cl(R_g,'.1 .14 .18 .21 .23 .25 .27 .29 .33 .38 .44 .5 .57 .63 .67 .7 .72 .735 .75 .77 .8 .86',.94)+bl(R_g+'|0.86',D_g+'|0.2','1.88 1.96')+cl(D_g,'.2 .24 .27 .29 .305 .32 .335 .35 .37 .41 .5 .8 1.15 1.45',1.84)+bl(D_g+'|1.45',I0,'3.37 3.45 3.53')+[[3.61,I0]],
                 qa=re(H_+'|0.65'),qb=re(R_g+'|0.33'),qc=re(R_g+'|0.86'),
                 v=bl(I0,s_+'|0.1','-.16 -.08 0')+cl(s_,'.1 .2 .3 .4 .5 .56 .61 .65 .68 .7 .73 .77 .81 .85 .9 .95 1 1.05 1.1 1.15 1.2 1.24 1.28 1.31 1.34 1.37 1.41 1.5 1.8 2.3 2.5 2.62 2.72 2.82 2.95 3.1')+bl(s_+'|3.1',I0,'3.18 3.26 3.34')+[[3.42,I0]],fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333))
+        # 書記と捕り手: Meshyで体に付けた動き。当たる瞬間に得物が真正面を通る時刻は測って決めた(ずれ5度以内)
+        if KIND=='syo':     # 大槌を 薙ぐ→頭上から叩き込む→すくい上げる。赤は沈んで溜め、跳び上がって地面へ叩きつける
+            T_,J_='M:Triple_Combo_Attack','M:Basic_Jump';I0=T_+'|0'
+            re=lambda a:[[0,a]]+bl(a,I0,'.12 .24 .36 .48 .6')+[[.72,I0]]
+            SQ.update(idle=cl(T_,'0 .04 .08 .12 .08 .04'),
+                w=cl(T_,'0 .12 .24 .34 .44 .52 .6 .65 .69 .72 .75 .78 .81 .86 .95 1.05 1.15 1.25 1.35 1.42 1.47 1.5 1.525 1.54 1.56 1.59 1.62 1.66 1.74 1.85 1.95 2.05 2.12 2.17 2.21 2.23 2.245 2.265 2.3 2.34 2.42 2.6 2.9 3.2 3.5 3.8 4.05')+[[4.3,I0]],
+                wa=re(T_+'|0.86'),wb=re(T_+'|1.66'),
+                j=bl(I0,J_+'|1.5','1.1 1.2 1.3 1.4')+cl(J_,'1.5 1.6 1.68 1.74 1.8 1.86 1.92 1.98 2.05 2.12 2.2 2.27 2.33 2.37 2.41 2.44 2.455 2.47 2.5 2.7 3 3.3 3.45 3.6 3.75 4')+bl(J_+'|4',I0,'4.1 4.2 4.3')+[[4.4,I0]],fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333))
+        if KIND=='tor':     # 長柄の鉤: 背を向けて一回転して薙ぐ→跳んで振り下ろす。赤は低く構えてから、回りながら跳び込む。フェイントは背を向けた所で止まる
+            X_,D2='M:Axe_Spin_Attack','M:Double_Blade_Spin';I0=X_+'|0';hi='1.16 1.24 1.32 1.4 1.46 1.5 1.53 1.56 1.585 1.61 1.635 1.66 1.7 1.76 1.85 2'
+            SQ.update(idle=cl(X_,'0 .04 .08 .12 .08 .04'),
+                s=cl(X_,'0 .1 .2 .3 .4 .5 .58 .66 .74 .8 .85 .9 .94 .97 .99 1.01 1.04 1.08 1.13 1.2')+bl(X_+'|1.2',D2+'|1','1.28 1.36')+cl(D2,'1 1.08 '+hi,.44)+bl(D2+'|2',I0,'2.56 2.68 2.8 2.92 3.04')+[[3.16,I0]],
+                sa=[[0,X_+'|1.2']]+bl(X_+'|1.2',I0,'.12 .24 .36 .48 .6')+[[.72,I0]],
+                d=bl(I0,D2+'|0.1','-.1 0')+cl(D2,'.1 .2 .28 .35 .42 .5 .57 .64 .71 .78 .85 .92 1 1.08 '+hi)+bl(D2+'|2',I0,'2.12 2.24 2.36 2.48 2.6')+[[2.72,I0]],fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333))
     elif KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
         # 技は、当たる瞬間に剣先が正面を向く物だけを選ぶ(片手の km_attack_slash_sword は刃が体の外へ落ちて横振りに見えた)。剣先の向き: o1=-7度 o2=9度
         S_,K_,F_=NN+'km_attack_slash_sword',NN+'slash',NN+'km_death_forward';I0=S_+'|0'
@@ -88,6 +102,10 @@ if sys.argv[1]=='list':
                     r['o']=[r['hip'][0],r['hip'][2]]
                 return r
             m.at=turn
+        if KIND=='syo':     # 跳ぶ高さだけを半分にする(そのままだと画面の上へ消える)。姿勢は変えない
+            at0=m.at
+            def low(n,t):r=dict(at0(n,t));h=r['hip'];r['hip']=[h[0],round(min(h[1],.9+(h[1]-.9)*.5),4),h[2]] if h[1]>.9 and 'Jump' in n else h;return r
+            m.at=low
     else:
         from foe_motion import Mover;cg=os.environ['CG'];m=Mover(sys.argv[3],glob.glob(cg+'/**/CombatGirl_GreatSword.fbx',recursive=True)[0],cg+'/**/GS_{}.fbx')
         def at(q):c,t=q.split('|');x=m.at(c,float(t));x['o']=[x['hip'][0],x['hip'][2]];return x

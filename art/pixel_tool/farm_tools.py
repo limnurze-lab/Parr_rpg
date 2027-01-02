@@ -50,3 +50,26 @@ def axe():
     return V,U
 make('axe',-.1,ax,tex('#4a3526','#868c9a'))
 f=sys.argv[1]+'_axe.json';j=json.load(open(f));V,U=axe();j['v']+=V;j['uv']+=U;json.dump(j,open(f,'w'));print('axe',len(j['v'])//9)
+
+# 審問官の得物: 書記の大槌(裁きの木槌を鉄で固めた物)、捕り手の長柄の鉤
+ring=lambda y,r:[(.40+r*math.cos(a),y,r*math.sin(a)) for a in[2*math.pi*(i+.5)/8 for i in range(8)]]
+def head():
+    V=[];U=[]
+    def q(a,b,c,d,v):
+        for p in(a,b,c,a,c,d):V.extend(round(x,4) for x in p);U.extend([round(p[0]+.5,3),v])
+    P=[(-.22,.082),(-.185,.1),(-.16,.1),(-.15,.082),(.15,.082),(.16,.1),(.185,.1),(.22,.082)]
+    for n,((y0,a),(y1,b)) in enumerate(zip(P,P[1:])):
+        A,B=ring(y0,a),ring(y1,b)
+        for i in range(8):j=(i+1)%8;q(A[i],B[i],B[j],A[j],W if n==3 else I)
+    for y,r in(P[0],P[-1]):
+        A=ring(y,r)
+        for i in range(1,7):q(A[0],A[i],A[i+1],A[i+1],I)
+    return V,U
+make('tuchi',-.1,[(rod(-.5,.5,.019),7,None,W),([(-.5,0,0,.03,.03),(-.45,0,0,.03,.03)],6,.5,I),([(.25,0,0,.028,.028),(.31,0,0,.028,.028)],6,.5,I)],tex('#43382f','#858b98'))
+f=sys.argv[1]+'_tuchi.json';j=json.load(open(f));V,U=head();j['v']+=V;j['uv']+=U;json.dump(j,open(f,'w'))
+K_=[(.20,0),(.29,.03),(.40,.035),(.50,.0),(.555,-.065),(.55,-.14),(.49,-.185),(.42,-.17)]     # 先で大きく曲がる鉤
+k=[(rod(-.5,.27,.0125),7,None,W),([(-.5,0,0,.02,.02),(-.46,0,0,.02,.02)],6,.5,I),([(.17,0,0,.021,.021),(.22,0,0,.021,.021)],6,.5,I)]
+for n,((x0,y0),(x1,y1)) in enumerate(zip(K_,K_[1:])):
+    r=lambda m:.021*(1-m/8.2)+.002;k.append(([(x0,y0,0,r(n)*1.5,r(n)*.8),(x1,y1,0,r(n+1)*1.5,r(n+1)*.8)],6,.5,I))
+k.append(([(.27,.03,0,.02,.012),(.30,.13,0,.003,.003)],5,.5,I))
+make('kagi',-.1,k,tex('#43382f','#858b98'))
