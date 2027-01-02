@@ -54,7 +54,7 @@ if(O.f!==idx){const pr=O.f;O.f=idx;if(n){KP.x+=((Y.sx&&Y.sx[n]||0)*kflip+.02-KP.
 KP.o=(KP.z+1.4)*.17-.08;O.y=n==='s2'&&u>1.68&&u<2.42?-.5*Math.sin(Math.PI*clamp((u-1.68)/.74,0,1))**.6:0;kf=idx}     // 輪の真後ろに立たせる。跳んだ時は、剣が画面の上へ出ない高さに抑える
 // 最後の一撃を避けられた時: 弾かれていないので跳ね返らない。最後まで振り切って、そのまま体勢を立て直し、次の構えへつなぐ
 function missed(a,left){const{P,m,u}=O.dg,C=Z_.rc&&Z_.rc[m],s=Math.max(1,(P[3]-u)/.2),e=(P[3]-u)/s;if(kst!=='rec'){kst='rec';kt=0}O.mode='hit';if(a<e)return[P[0],u+a*s];
-const k=clamp((a-e)/Math.max(.05,a-e+left));if(C)return[C[0],C[1]+(C[2]-C[1])*k];const d=MR_(P[0])-P[3],w=a-e+left;return[P[0],P[3]+Math.min(d,w*2.6)*k]}
+const k=clamp((a-e)/Math.max(.05,a-e+left));if(C)return[C[0],C[1]+(C[2]-C[1])*k**1.25];const d=MR_(P[0])-P[3],w=a-e+left;return[P[0],P[3]+Math.min(d,w*2.6)*k**1.25]}
 const MR_=n=>Z_.mr[n][0];
 // 剣の通り道: 前のコマの刃と今のコマの刃の間を、段のある光で埋める
 function clipTrail(q0){if(!O.tr)return;for(let i=O.tr.length;i--;){const r=O.tr[i];r[2]+=KP.dt||.016;if(r[2]>.14){O.tr.splice(i,1);continue}const A=FOE.p[r[0]],B=FOE.p[r[1]],v=1-r[2]/.14;for(const c of A.length>6?[2,6]:[2]){const a0=q0(A[c],A[c+1]),a1=q0(A[c+2],A[c+3]),b0=q0(B[c],B[c+1]),b1=q0(B[c+2],B[c+3]);g.globalAlpha=v>.6?.7:v>.3?.42:.2;for(let k=0;k<=14;k++){const s=k/14,w=1+s*3*v,L=(p,c)=>[p[0]+(c[0]-p[0])*s,p[1]+(c[1]-p[1])*s],m=1-(1-v)*.5,x=(p,c)=>[p[0]+(c[0]-p[0])*m,p[1]+(c[1]-p[1])*m],P0=L(x(a0,a1),x(b0,b1)),P1=L(a1,b1);line(...P0,...P1,w,r[3]?k%3?'#c02018':'#ff6a4a':k%3?'#7f86b4':'#e8ebff')}}}g.globalAlpha=1}     // 二刀(nit)は左手の刃も
