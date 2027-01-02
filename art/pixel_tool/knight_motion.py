@@ -8,6 +8,8 @@ u_=lambda v:v/(np.linalg.norm(v)+1e-9);nr=lambda m:m[:3,:3]/np.linalg.norm(m[:3,
 CH=dict(clavicle='upperarm',upperarm='lowerarm',lowerarm='hand',thigh='calf',calf='foot',foot='ball')
 BN=['pelvis','spine_01','spine_02','spine_03','neck_01','head']+[f'{b}_{s}' for s in 'lr' for b in('clavicle','upperarm','lowerarm','hand','thigh','calf','foot','ball')]
 KK_=dict(pelvis='hips',spine_01='spine',spine_02='spine',spine_03='chest',neck_01='chest',head='head');KK_.update({f'{a}_{s}':f'{b}.{s}' for s in 'lr' for a,b in(('upperarm','upperarm'),('lowerarm','lowerarm'),('hand','wrist'),('thigh','upperleg'),('calf','lowerleg'),('foot','foot'),('ball','toes'))})
+def MXM(t):
+    d={b:t+x for b,x in dict(pelvis='Hips',spine_01='Spine',spine_02='Spine1',spine_03='Spine2',neck_01='Neck',head='Head').items()};d.update({f'{b}_{e}':t+A+x for e,A in(('l','Left'),('r','Right')) for b,x in(('clavicle','Shoulder'),('upperarm','Arm'),('lowerarm','ForeArm'),('hand','Hand'),('thigh','UpLeg'),('calf','Leg'),('foot','Foot'),('ball','ToeBase'))});return d
 class S_:     # 素材1つ: bind=基本の姿勢 world(動き,秒) nm=騎士の骨→素材の骨 wp=武器の向き(刃,刃の面)を取る骨
     def __init__(s,k):
         s.k=k;s.c={}
@@ -15,6 +17,9 @@ class S_:     # 素材1つ: bind=基本の姿勢 world(動き,秒) nm=騎士の�
             from cgfbx import Scene,Model;s.S=Scene;d=os.environ['CG'];s.pat=d+'/**/GS_{}.fbx';s.bind=Model(glob.glob(d+'/**/CombatGirl_GreatSword.fbx',recursive=True)[0]).bind;s.nm={b:b for b in BN};s.wp={'r':('add_weapon_r',2,1)}
         elif k=='U':
             d=os.environ['UAL2'];s.m=Glb(d+'/Unreal-Godot/UAL2_Standard.glb');s.b=Glb(d+'/Female Mannequin/Unreal-Godot/Mannequin_F.glb');s.bind=s.raw(s.b.world());s.nm={b:'Head' if b=='head' else b for b in BN};s.wp={'r':('hand_r',2,1)}
+        elif k=='X':     # Mixamo の動き(FBX)。MX=そのフォルダ。X:za なら MX/za.fbx
+            from cgfbx import Scene,Model;s.S=Scene;s.pat=os.environ['MX']+'/{}.fbx';s.bind=Model(sorted(glob.glob(os.environ['MX']+'/*.fbx'))[0]).bind;t=next(n for n in s.bind if n.endswith('Hips'))[:-4]
+            s.nm=MXM(t);s.wp={}
         elif k=='M':     # Meshyで体に付けた動き(mixamorigの骨)。MM=そのGLB
             s.m=s.b=Glb(os.environ['MM']);sk=s.b.j['skins'][0];I=np.linalg.inv(s.b.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1));s.bind={s.b.n[j]['name']:I[i] for i,j in enumerate(sk['joints'])};t=next(n for n in s.bind if n.endswith('Hips'))[:-4]
             s.nm={b:t+x for b,x in dict(pelvis='Hips',spine_01='Spine',spine_02='Spine1',spine_03='Spine2',neck_01='Neck',head='Head').items()};s.nm.update({f'{b}_{e}':t+A+x for e,A in(('l','Left'),('r','Right')) for b,x in(('clavicle','Shoulder'),('upperarm','Arm'),('lowerarm','ForeArm'),('hand','Hand'),('thigh','UpLeg'),('calf','Leg'),('foot','Foot'),('ball','ToeBase'))});s.wp={}
@@ -22,8 +27,8 @@ class S_:     # 素材1つ: bind=基本の姿勢 world(動き,秒) nm=騎士の�
         else:s.m=s.b=Glb(os.environ['KK']+'/Barbarian.glb');s.bind=s.raw(s.b.world(s.b.tracks('T-Pose'),0));s.nm=KK_;s.wp={'r':('handslot.r',1,2),'l':('handslot.l',1,2)}
     def raw(s,W):return {k:F@m for k,m in W.items()}
     def world(s,n,t):
-        if n not in s.c:s.c[n]=s.S(glob.glob(s.pat.format(n),recursive=True)[0]) if s.k=='G' else s.m.tracks(n)
-        return s.c[n].world(t) if s.k=='G' else s.raw(s.b.world(s.c[n],t,None if s.k in'KNM' else s.m))
+        if n not in s.c:s.c[n]=s.S(glob.glob(s.pat.format(n),recursive=True)[0]) if s.k in'GX' else s.m.tracks(n)
+        return s.c[n].world(t) if s.k in'GX' else s.raw(s.b.world(s.c[n],t,None if s.k in'KNM' else s.m))
 class Knight:
     def __init__(s,glb):
         g=Glb(glb);sk=g.j['skins'][0];B=np.linalg.inv(g.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1));s.P={g.n[j]['name']:B[i] for i,j in enumerate(sk['joints'])};s.s={}

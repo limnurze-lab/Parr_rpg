@@ -36,7 +36,7 @@ if(M){const bk=n==='side'&&KP.d<0,q=M[bk?(i+1)%M.length:i],p=M[(i+M.length-1)%M.
 if(cut||n==='up'||n==='redup'||n==='kneel'||n==='raise_')KP.x+=(.02-KP.x)*.6;     // 構える時に中央へ踏み直す(武器を画面に収める)
 const w=n==='kneel'?.62:n==='death'?.35:cut||n==='rec'?.5*(.5-FOE.p[FOE.a[cut?n:'cut'].at(-2)][0])*5.1*KC()/224*kflip+.1:0;KP.o+=(w-KP.o)*(cut?.6:.5);if(Math.abs(w-KP.o)<.04)KP.o=w;
 if(cut){const s=clamp(-1.5-KP.z,0,.3);KP.z+=s;if(i===(n==='cut'?1:3))puff(9,1.2)}else if(n==='hit'&&i<3){KP.z=Math.max(Math.min(-2.9,KP.z),KP.z-.17);puff(4,.8)}else if(n==='kneel'&&i===2||n==='death'&&i===5)puff(12,1.3)}
-}KR.k=SP==='ochi'?1.06:SP==='kisi'?1.125:SP==='kubi'?.8:1;KR.p=[KP.x+KP.o,FOE.sq?O.y:0,KP.z];KS.position.set(KP.x+KP.o,.02,KP.z);
+}KR.k=SP==='ochi'?1.06:SP==='kisi'?1.125:SP==='kubi'?.8:SP==='cho'?1.06:1;KR.p=[KP.x+KP.o,FOE.sq?O.y:0,KP.z];KS.position.set(KP.x+KP.o,.02,KP.z);
 for(let i=DU.length;i--;){const d=DU[i];d.t+=dt;if(d.t>.5)DU.splice(i,1);else{d.x+=d.v*dt*(1-d.t*2);d.h+=dt*.35}}}
 // ぼかさない粗いドットで置く。大きさは段階で変え、ドットの並びを崩さない
 function drawFoe(){if(!KR.on)return;const[x,y,z]=KR.p,a=pr3(x,y,z),b=pr3(x,y+1,z);let K=(b[1]-a[1])*rh/64.7*1.0*KR.k;K=Math.abs(K-1)<.09?1:Math.round(K*16)/16;const w=Math.round(KC()*K*1.5/ZZ),x0=Math.round(a[0]*rw/ZZ-w/2),y0=Math.round(a[1]*rh/ZZ-w*(1-KG()));KR.w=w*ZZ;KR.x=x0*ZZ;KR.y=rh-(y0+w)*ZZ;
@@ -45,7 +45,7 @@ if((cur==='strike'||cur==='jab'||cur.startsWith('hiji'))&&t<stun&&kt<.25&&Math.f
 U.ol.value.set(1/w,opc);knee?U.oc.value.set(1,.84,.48):U.oc.value.set(.86,.94,1);hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam)}
 // 目の光と、赤い攻撃・斬り返しの前の刃の光
 function foeGlow(){if(!KR.on)return;for(const d of DU){const[x,y]=pr3(d.x,d.h,d.z),v=1-d.t*2,w=Math.ceil((2+4*d.t*2)*d.s);g.globalAlpha=v>.6?.75:v>.3?.5:.25;px(x*rw-w/2,(1-y)*rh-w/2,w,w,'#8f95b4')}g.globalAlpha=1;const p=FOE.p[kf],q=(u,v)=>[KR.x+(kflip<0?1-u:u)*KR.w,KR.y+v*KR.w];
-const rg=foe.ph>0&&T().pat2,red=kst==='red'&&chain.hit-t<chain.dur-.12,sg=op&&!op.sh&&op.t0+op.D-t<.22;if(FOE.sq)clipTrail(q);if(kst!=='death'&&kst!=='kneel'&&(!FOE.sq||O.face)&&!(am&&amA()&&amT()<.65)){const[x,y]=q(p[0],p[1]),c=red?'#ff3020':rg?'#fff6dc':'#ffb060';if(rg&&!red){g.globalAlpha=.3+.15*Math.sin(TT*9);px(x-6,y-1,13,3,'#e8dcb8');g.globalAlpha=1}px(x-3,y,2,1,c);px(x+1,y,2,1,c);if(red)px(x-4,y-1,8,1,'#ff302066')}
+const rg=foe.ph>0&&T().pat2,red=kst==='red'&&chain.hit-t<chain.dur-.12,sg=op&&!op.sh&&op.t0+op.D-t<.22;if(FOE.sq)clipTrail(q);if(kst!=='death'&&kst!=='kneel'&&(!FOE.sq||O.face)&&FOE!==ORDER.cho&&!(am&&amA()&&amT()<.65)){const[x,y]=q(p[0],p[1]),c=red?'#ff3020':rg?'#fff6dc':'#ffb060';if(rg&&!red){g.globalAlpha=.3+.15*Math.sin(TT*9);px(x-6,y-1,13,3,'#e8dcb8');g.globalAlpha=1}px(x-3,y,2,1,c);px(x+1,y,2,1,c);if(red)px(x-4,y-1,8,1,'#ff302066')}
 if(FOE===ORDER.tai&&kst!=='death'){const[x,y]=q(p[4],p[5]),n=14,C=['#1c5a54','#3fa88e','#a6f0c8','#f2fff0'];g.globalAlpha=.16;px(x-13,y-18,26,26,'#58d8b0');g.globalAlpha=.1;px(x-22,y-28,44,44,'#58d8b0');g.globalAlpha=.95;     // 松明の火: 赤い攻撃と見間違えない、病んだ青緑
 for(let i=0;i<n;i++){const u=i/n,s=Math.sin(TT*13+i*1.9)*.6+Math.sin(TT*21+i)*.4,w=Math.round((1-u)*11*(.8+.2*Math.sin(TT*17+i*3))+1);px(x-w/2+s*u*7,y+3-i*2.1,w,3,C[Math.min(3,Math.floor((1-u)*3.9))]);if(u<.55)px(x-w*.25+s*u*5,y+3-i*1.7,w*.5,2,C[3])}g.globalAlpha=1}
 if(red||sg)for(const c of p.length>6?[2,6]:[2]){const a=q(p[c],p[c+1]),b=q(p[c+2],p[c+3]),f=.75+.25*Math.sin(TT*30);g.globalAlpha=.45*f;line(...a,...b,11,red?'#ff2010':'#fff');g.globalAlpha=.95;line(...a,...b,4,red?'#ff6a4a':'#fff');g.globalAlpha=1}}
