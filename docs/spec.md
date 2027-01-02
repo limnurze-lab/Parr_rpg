@@ -562,7 +562,7 @@ JUSTの重い弾き音・GOOD・刀「時空断ち」・大剣の溜めの音は
 |---|---|---|---|
 | Stylized Paladin（白髪の女騎士） | Hawtor Studio | CC-BY（**作者名の表記が必須**）、AI生成ではない | あり |
 | Stylized Dark Witch | Hawtor Studio | CC-BY（表記必須）、AI生成ではない | なし |
-| Free Stylized Assassin | LapaModels | CC-BY（表記必須）、AI生成 | あり（2体。骨と動きなし）。3週目の雑魚「暗殺者」に頭巾の方を使う。赤は黄土に塗り替え |
+| Free Stylized Assassin | LapaModels | CC-BY（表記必須）、AI生成 | あり（2体）。骨と動きがないので**使わない** |
 | Demon Bull（Free Sample） | PolyReady | Fab Standard License、AI生成と表示。**使わない**（下記） | あり（`idle_fbx.zip`） |
 | Paragon: Sevarog | Epic Games | Fab Standard License。Unreal専用の形。商品説明にUnreal以外で使えない条件がないか要確認 | なし |
 
