@@ -13,6 +13,6 @@ if(k==='toki')L.push([[p[0]+.3,1.2,p[2]+.1],[.42,.9,-.1],[-.8,.32,.5],1.4,-.5,2.
 if(k==='iai')L.push([[p[0],1.42,p[2]],[.96,.29,0],[.06,-.13,.98],1.45,3.5,-.4,.62,clamp(q*5),tl,P,2,1,T]);
 if(k==='fin')L.push([[p[0],1.3,p[2]],[.95,.31,0],[.14,-.46,.88],1.5,4.6,-1.5,.62,hd,tl,P,3,1,T],[[p[0],1.42,p[2]],[.95,-.31,0],[-.14,-.46,.88],1.3,-1.4,4.4,.42,clamp((q-.16)*3.2),clamp((q-.46)/.54)**1.2,P,1,3,T+.4]);
 g.imageSmoothingEnabled=false;for(const f of[false,true]){TI.data.fill(0);L.forEach(a=>trail3(f,...a));TG.putImageData(TI,0,0);TG.globalCompositeOperation='destination-out';TG.imageSmoothingEnabled=false;
-if(!f&&FOE.tx&&FOE.tx.image){const m=FOE.tx.image,w=m.width/FOE.cols,h=m.height/FOE.rows;TG.save();TG.translate(KR.x+(kflip<0?KR.w:0),KR.y);if(kflip<0)TG.scale(-1,1);TG.drawImage(m,kf%FOE.cols*w,Math.floor(kf/FOE.cols)*h,w,h,0,0,KR.w,KR.w);TG.restore()}
+if(!f&&FOE.tx&&FOE.tx.image){const m=FOE.tx.image,w=m.width/FOE.cols,h=m.height/FOE.rows;TG.save();TG.translate(KR.x+(kflip<0?KR.w:0),KR.y);if(kflip<0)TG.scale(-1,1);{const f=FOE.of?FOE.of[kf]:[0,0],s=KR.w/(FOE.of?FOE.n:w);TG.drawImage(m,kf%FOE.cols*w,Math.floor(kf/FOE.cols)*h,w,h,f[0]*s,f[1]*s,w*s,h*s)}TG.restore()}
 if(tex&&tex.image)TG.drawImage(tex.image,curF%NC*SZ[0],Math.floor(curF/NC)*SZ[1],SZ[0],SZ[1],Math.round(hx-164*hs2),Math.round(hy-384*hs2),Math.round(SZ[0]*hs2),Math.round(SZ[1]*hs2));
 TG.globalCompositeOperation='source-over';g.drawImage(TC,0,0)}}

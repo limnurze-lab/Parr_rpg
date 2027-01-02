@@ -69,9 +69,10 @@ if TOWN or KIND in('omo','ren','gen','kisi'):
                 s=cl(X_,'0 .1 .2 .3 .4 .5 .58 .66 .74 .8 .85 .9 .94 .97 .99 1.01 1.04 1.08 1.13 1.2')+bl(X_+'|1.2',D2+'|1','1.28 1.36')+cl(D2,'1 1.08 '+hi,.44)+bl(D2+'|2',I0,'2.56 2.68 2.8 2.92 3.04')+[[3.16,I0]],
                 sa=[[0,X_+'|1.2']]+bl(X_+'|1.2',I0,'.12 .24 .36 .48 .6')+[[.72,I0]],
                 d=bl(I0,D2+'|0.1','-.1 0')+cl(D2,'.1 .2 .28 .35 .42 .5 .57 .64 .71 .78 .85 .92 1 1.08 '+hi)+bl(D2+'|2',I0,'2.12 2.24 2.36 2.48 2.6')+[[2.72,I0]],fwd=lp(NN+'km_walk_forward_sword',1.2,8,1.0333))
-        if KIND=='cho':     # 審問長: 素手。z=左の払い→右腕の振り回し m=引っかき→鉤爪→大振り b=両手の叩きつけ(赤) vj=跳びかかり(赤) t=引いて溜めてから体ごと突く(赤) pl=左腕の大振り ra=本気になる瞬間(Skill_01。攻撃ではない)。zs,zb,bz,hj,pp,zt は技から技へ姿勢を飛ばさず移るためのつなぎ
+        if KIND=='cho':     # 審問長: 素手。z=左の払い→右腕の振り回し m=引っかき→鉤爪→大振り b=両手の叩きつけ(赤) hj=跳びかかり(赤) zt=引いて溜めてから体ごと突く(赤) pp=右の大振りから左へ ra=本気になる瞬間(Skill_01。攻撃ではない)。zs,zb,bz,hj,pp,zt は技から技へ姿勢を飛ばさず移るためのつなぎ
             z_,a_,k_,s_,h_,p_,v_='X:zp','X:za','M:Skill_01','U:Zombie_Scratch','U:Melee_Hook',NN+'pitch_baseball',NN+'volleyball';I0=z_+'|3.8';SQ.pop('side')
             q_,t_=NN+'pitch_baseball_mirror',NN+'km_attack_thrust';PT='1.56 1.62 1.68 1.73 1.77 1.8 1.83 1.85 1.87 1.89 1.92 1.97 2.05 2.2';TT='.4 .55 .7 .85 .95 1.02 1.07 1.1 1.13 1.17 1.22 1.32 1.45 1.6 1.8'     # 剣の振りのうち、ほかの敵が使っておらず体ごと踏み込む物は突きだけ。左の大振りは素材に付いている左腕版
+            n_,e_,g_,x_='M:Weapon_Combo','M:Weapon_Combo_2','M:Reaping_Swing','M:Right_Hand_Sword_Slash';re=lambda a:[[0,a]]+bl(a,I0,'.12 .24 .36 .48 .6')+[[.72,I0]]     # 体に付けてもらった剣の連撃。c=4連 e=3連 g=3連(最後は一回転) x=1振り。全部 白
             SC='.1 .2 .28 .35 .42 .48 .52 .545 .57 .59 .61 .64 .68 .74';HK='.04 .1 .15 .19 .22 .245 .27 .295 .33 .38 .45';VB='1.6 1.68 1.74 1.8 1.86 1.92 1.98 2.03 2.07 2.11 2.14 2.17 2.2 2.24 2.28 2.4';AT=' '.join('.7 .75 .8 .86 .94 1.02 1.1 1.18 1.24 1.29 1.33 1.37 1.4 1.43 1.47 1.5 1.53 1.57'.split())
             SQ.update(idle=cl(z_,'3 3.17 3.33 3.5 3.67 3.8'),
                 z=bl(I0,z_+'|0.15','-.05 .03 .09')+cl(z_,'.15 .25 .35 .45 .55 .68 .8 .87 .9 .93 .96 1.01 1.04 1.08 1.12 1.15 1.18 1.21 1.24 1.27 1.3 1.33 1.36 1.42 1.5 1.6 1.75 1.95 2.1 2.3 2.5')+bl(z_+'|2.5',I0,'2.62 2.72')+[[2.82,I0]],
@@ -82,11 +83,14 @@ if TOWN or KIND in('omo','ren','gen','kisi'):
                 zs=[[0,z_+'|1.42']]+bl(z_+'|1.42',s_+'|0.28','.07 .14 .21')+cl(s_,SC[6:]),
                 zb=[[0,z_+'|1.42']]+bl(z_+'|1.42',a_+'|0.7','.08 .16 .24 .32 .4')+cl(a_,AT,-.22),
                 bz=[[0,a_+'|1.57']]+bl(a_+'|1.57',z_+'|0.55','.09 .18 .27 .36 .45')+cl(z_,'.55 .68 .8 .87 .9 .93 .96 1.01'),
-                vj=bl(I0,v_+'|1.6','-.35 -.27 -.19 -.11')+cl(v_,VB,-1.6),hj=[[0,h_+'|0.45']]+bl(h_+'|0.45',v_+'|1.6','.08 .16 .24 .32')+cl(v_,VB,-1.2),
+                hj=[[0,h_+'|0.45']]+bl(h_+'|0.45',v_+'|1.6','.08 .16 .24 .32')+cl(v_,VB,-1.2),
                 jr=[[0,v_+'|2.28'],[.1,v_+'|2.4']]+bl(v_+'|2.4',I0,'.25 .37 .49 .61 .73')+[[.85,I0]],
-                pl=bl(I0,q_+'|1.56','-.3 -.2 -.1')+cl(q_,PT,-1.56)+bl(q_+'|2.2',I0,'.76 .88 1 1.12')+[[1.24,I0]],
                 pp=[[0,p_+'|1.97']]+bl(p_+'|1.97',q_+'|1.56','.1 .2 .3 .4')+cl(q_,PT,-1.06)+bl(q_+'|2.2',I0,'1.26 1.38 1.5 1.62')+[[1.74,I0]],
-                t=bl(I0,t_+'|0.4','-.35 -.26 -.17 -.08')+cl(t_,TT,-.4)+bl(t_+'|1.8',I0,'1.5 1.6 1.7')+[[1.8,I0]],zt=[[0,z_+'|1.42']]+bl(z_+'|1.42',t_+'|0.4','.08 .16 .24 .32')+cl(t_,TT[:TT.index(' 1.45')]),
+                zt=[[0,z_+'|1.42']]+bl(z_+'|1.42',t_+'|0.4','.08 .16 .24 .32')+cl(t_,TT)+bl(t_+'|1.8',I0,'1.9 2 2.1')+[[2.2,I0]],
+                c=bl(I0,n_+'|0.25','-.05 .03 .11 .19')+cl(n_,'.25 .35 .43 .5 .55 .59 .62 .645 .67 .7 .74 .8 .9 1 1.07 1.13 1.18 1.215 1.245 1.27 1.3 1.34 1.4 1.5 1.62 1.74 1.86 1.97 2.05 2.11 2.155 2.19 2.23 2.27 2.32 2.4 2.5 2.6 2.68 2.74 2.79 2.83 2.87 2.91 2.96 3.05 3.2 3.4')+bl(n_+'|3.4',I0,'3.52 3.64 3.76')+[[3.88,I0]],cr=re(n_+'|1.4'),
+                e=bl(I0,e_+'|0.6','.28 .36 .44 .52')+cl(e_,'.6 .72 .84 .93 1 1.05 1.09 1.13 1.17 1.22 1.3 1.42 1.55 1.65 1.75 1.83 1.89 1.94 1.97 2 2.03 2.08 2.15 2.27 2.42 2.56 2.7 2.8 2.88 2.94 2.99 3.03 3.07 3.13 3.25 3.4 3.6 3.8 4')+bl(e_+'|4',I0,'4.12 4.24 4.36')+[[4.48,I0]],er=re(e_+'|2.15'),
+                g=bl(I0,g_+'|2.1','1.7 1.8 1.9 2')+cl(g_,'2.1 2.2 2.3 2.38 2.44 2.49 2.53 2.57 2.61 2.66 2.74 2.84 2.94 3.03 3.1 3.15 3.19 3.23 3.27 3.32 3.4 3.5 3.6 3.7 3.8 3.88 3.95 4.01 4.06 4.1 4.14 4.2 4.3 4.45 4.6 4.8 5')+bl(g_+'|5',I0,'5.12 5.24 5.36')+[[5.48,I0]],gr=re(g_+'|3.4'),
+                x=bl(I0,x_+'|0.1','-.25 -.16 -.07 .02')+cl(x_,'.1 .2 .28 .35 .41 .46 .5 .53 .56 .6 .68 .8 .95 1.1 1.25 1.4')+bl(x_+'|1.4',I0,'1.5 1.6 1.7')+[[1.8,I0]],
                 ra=bl(I0,k_+'|0','.08 .16 .24')+cl(k_,'0 .035 .065 .1 .14 .2 .27 .32 .345 .365 .385 .4 .415 .43 .45 .5 .6 .8 1.04',.32)+bl(k_+'|1.04',I0,'1.85 1.97 2.09 2.21')+[[2.33,I0]],
                 fwd=[[round(i*.1,2),f'M:Slow_Orc_Walk|{i*2.75/12:.4f}'] for i in range(12)])
     elif KIND=='omo':     # 堕ちた聖騎士(購入した大剣の動き)と同じに見えないよう、全部 騎士の素材に付いている動きだけで作る
@@ -146,10 +150,19 @@ else:
     W=Image.new('RGBA',(N*COL,N*-(-len(nm)//COL)));[W.paste(x,(i%COL*N,i//COL*N)) for i,x in enumerate(im)];ix={n:i for i,n in enumerate(nm)}
     edge=[n for n,x in zip(nm,im) if (lambda a:a[0].any() or a[:,0].any() or a[:,-1].any() or a[-1].any())(np.array(x)[...,3]>0)];print('端で切れたコマ',edge)
     a=np.array(W);m=a[...,3]>127;pal=Image.fromarray(a[...,:3]).quantize(47,method=2,dither=0);r=np.array(pal);r[~m]=47;o=Image.fromarray(r,'P');pp=pal.getpalette()[:141];o.putpalette(pp+[0]*(768-len(pp)));o.save(O+'.png',transparency=47,optimize=True)
+    TR={}
+    if KIND=='cho':     # コマが多いので余白を詰めて並べる(展開した時の大きさが半分以下になる)。of=そのコマの左上が元のマスのどこか。見た目は変わらない
+        R=np.array(o);bx=[]
+        for i in range(len(nm)):y,x=np.where(R[i//COL*N:i//COL*N+N,i%COL*N:i%COL*N+N]!=47);bx.append((x.min(),y.min(),x.max()+1,y.max()+1))
+        cw,ch=(max(b[k+2]-b[k] for b in bx)+4 for k in(0,1));cw+=cw%2;ch+=ch%2;C2=int(5120//cw);rw=-(-len(nm)//C2);Z=np.full((rw*ch,C2*cw),47,np.uint8);of=[]
+        for i,b in enumerate(bx):
+            ox,oy=min(max(0,b[0]-2),N-cw),min(max(0,b[1]-2),N-ch);of.append([int(ox),int(oy)]);Z[i//C2*ch:i//C2*ch+ch,i%C2*cw:i%C2*cw+cw]=R[i//COL*N:i//COL*N+N,i%COL*N:i%COL*N+N][oy:oy+ch,ox:ox+cw]
+            assert (R[i//COL*N:i//COL*N+N,i%COL*N:i%COL*N+N]!=47).sum()==(Z[i//C2*ch:i//C2*ch+ch,i%C2*cw:i%C2*cw+cw]!=47).sum()
+        o=Image.fromarray(Z,'P');o.putpalette(pp+[0]*(768-len(pp)));o.save(O+'.png',transparency=47,optimize=True);TR=dict(of=of,cw=int(cw),ch=int(ch),cols=C2,rows=rw);print('詰めた',o.size,cw,ch)
     sq={k:[[round(t,3),ix[RP[q]],round(B[q if q in B else q+'|0']['o'][1],3)] for i,(t,q) in enumerate(T)] for k,T in SQ.items()};mv={};fr={k:[q[1] for q in v] for k,v in sq.items()};fr.setdefault('back',fr['fwd'][::-1])
     for k in WK:     # 着いている足が動かないように、体の方を進める(foot lock)
         if k not in fr or fr[k][0] is None:continue
         f=[I[nm[i]]['ft'] for i in fr[k]];R=[]
         for i in range(len(f)):a,b=f[i-1],f[i];j=2 if a[3]+b[3]<a[6]+b[6] else 5;R.append([round(((a[j]-a[0])-(b[j]-b[0]))*1.5,3),round(((a[j+2]-a[1])-(b[j+2]-b[1]))*1.5,3),j//5])
         mv[k]=R;print(k,[round(sum(x[c] for x in R),2) for c in(0,1)])
-    P=[[*I[n]['eye'],*I[n]['a'],*I[n]['b'],*I[n].get('a2',[]),*I[n].get('b2',[])] for n in nm];json.dump(dict(m=mv,a=fr,sq=sq,p=P,n=N,cols=COL,rows=-(-len(nm)//COL)),open(O+'.json','w'));print(len(nm),W.size)
+    P=[[*I[n]['eye'],*I[n]['a'],*I[n]['b'],*I[n].get('a2',[]),*I[n].get('b2',[])] for n in nm];json.dump(dict(m=mv,a=fr,sq=sq,p=P,n=N,**{'cols':COL,'rows':-(-len(nm)//COL),**TR}),open(O+'.json','w'));print(len(nm),W.size)

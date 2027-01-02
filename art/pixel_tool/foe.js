@@ -40,9 +40,10 @@ if(cut){const s=clamp(-1.5-KP.z,0,.3);KP.z+=s;if(i===(n==='cut'?1:3))puff(9,1.2)
 for(let i=DU.length;i--;){const d=DU[i];d.t+=dt;if(d.t>.5)DU.splice(i,1);else{d.x+=d.v*dt*(1-d.t*2);d.h+=dt*.35}}}
 // ぼかさない粗いドットで置く。大きさは段階で変え、ドットの並びを崩さない
 function drawFoe(){if(!KR.on)return;const[x,y,z]=KR.p,a=pr3(x,y,z),b=pr3(x,y+1,z);let K=(b[1]-a[1])*rh/64.7*1.0*KR.k;K=Math.abs(K-1)<.09?1:Math.round(K*16)/16;const w=Math.round(KC()*K*1.5/ZZ),x0=Math.round(a[0]*rw/ZZ-w/2),y0=Math.round(a[1]*rh/ZZ-w*(1-KG()));KR.w=w*ZZ;KR.x=x0*ZZ;KR.y=rh-(y0+w)*ZZ;
-const U=hm.uniforms,c=kf%FOE.cols,r=Math.floor(kf/FOE.cols);U.t.value=FOE.tx;U.r.value.set((c+(kflip<0?1:0))/FOE.cols,1-(r+1)/FOE.rows,kflip/FOE.cols,1/FOE.rows);
+const U=hm.uniforms,c=kf%FOE.cols,r=Math.floor(kf/FOE.cols);U.t.value=FOE.tx;if(FOE.of){const f=FOE.of[kf],n=FOE.n,A=FOE.cw*FOE.cols,B=FOE.ch*FOE.rows,X=c*FOE.cw,Y=r*FOE.ch;U.r.value.set((X-f[0]+(kflip<0?n:0))/A,1-(Y-f[1]+n)/B,kflip*n/A,n/B);U.cl.value.set(X/A,1-(Y+FOE.ch)/B,(X+FOE.cw)/A,1-Y/B)}     // 余白を詰めて並べた絵: 元のマスと同じ場所に来るようにずらし、隣のコマは切る
+else U.r.value.set((c+(kflip<0?1:0))/FOE.cols,1-(r+1)/FOE.rows,kflip/FOE.cols,1/FOE.rows);
 if((cur==='strike'||cur==='jab'||cur.startsWith('hiji'))&&t<stun&&kt<.25&&Math.floor(TT*24)%2)U.k.value.set(1,.92,.85,.7);else if(fin&&fin.s<2)U.k.value.set(.03,.02,.08,.5);else U.k.value.set(.2,.15,.42,.10);if(am)amK(U.k.value);     // うっすら場の色を混ぜる
-U.ol.value.set(1/w,opc);knee?U.oc.value.set(1,.84,.48):U.oc.value.set(.86,.94,1);hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam)}
+U.ol.value.set(1/w,opc);knee?U.oc.value.set(1,.84,.48):U.oc.value.set(.86,.94,1);hq.scale.set(w/cw,w/chh,1);hq.position.set((x0+w/2)/cw,(y0+w/2)/chh,0);R.render(hs,cam);U.cl.value.set(-9,-9,9,9)}
 // 目の光と、赤い攻撃・斬り返しの前の刃の光
 function foeGlow(){if(!KR.on)return;for(const d of DU){const[x,y]=pr3(d.x,d.h,d.z),v=1-d.t*2,w=Math.ceil((2+4*d.t*2)*d.s);g.globalAlpha=v>.6?.75:v>.3?.5:.25;px(x*rw-w/2,(1-y)*rh-w/2,w,w,'#8f95b4')}g.globalAlpha=1;const p=FOE.p[kf],q=(u,v)=>[KR.x+(kflip<0?1-u:u)*KR.w,KR.y+v*KR.w];
 const rg=foe.ph>0&&T().pat2,red=kst==='red'&&chain.hit-t<chain.dur-.12,sg=op&&!op.sh&&op.t0+op.D-t<.22;if(FOE.sq)clipTrail(q);if(kst!=='death'&&kst!=='kneel'&&(!FOE.sq||O.face)&&FOE!==ORDER.cho&&!(am&&amA()&&amT()<.65)){const[x,y]=q(p[0],p[1]),c=red?'#ff3020':rg?'#fff6dc':'#ffb060';if(rg&&!red){g.globalAlpha=.3+.15*Math.sin(TT*9);px(x-6,y-1,13,3,'#e8dcb8');g.globalAlpha=1}px(x-3,y,2,1,c);px(x+1,y,2,1,c);if(red)px(x-4,y-1,8,1,'#ff302066')}
